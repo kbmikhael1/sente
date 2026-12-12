@@ -312,11 +312,11 @@ const EXP = [
   ["food","Food & groceries"],["transport","Transport (boda, taxi)"],["data","Airtime & data"],
   ["rent","Rent"],["utilities","Yaka & water"],["family","Family support"],["giving","Church & giving"],
   ["subs","Subscriptions"],["learning","Books & courses"],["work","Work & tools"],["health","Health"],
-  ["fun","Going out"],["personal","Clothes & personal"],["other","Other"]];
+  ["fun","Going out"],["personal","Clothes & personal"],["loans","Loan interest & fees"],["other","Other"]];
 const INC = [["salary","Salary"],["freelance","Freelance & design work"],["gift","Gift"],["refund","Refund"],["other_in","Other income"]];
 const CATNAME = Object.fromEntries([...EXP,...INC,["transfer","Transfer"]]);
 const CATCOL = {food:"#E2572B",transport:"#F5A524",data:"#3C8DBC",rent:"#7B3F7A",utilities:"#1F8A70",family:"#D9467A",giving:"#B04A8C",
-  subs:"#5B6CC4",learning:"#2E9E9E",work:"#A0703B",health:"#E07A5F",fun:"#E3A92B",personal:"#9C5BB0",other:"#9A8C98",
+  subs:"#5B6CC4",learning:"#2E9E9E",work:"#A0703B",health:"#E07A5F",fun:"#E3A92B",personal:"#9C5BB0",loans:"#8F2E35",other:"#9A8C98",
   salary:"#1E8A63",freelance:"#3FB58A",gift:"#F5A524",refund:"#3C8DBC",other_in:"#7FB89A",transfer:"#7D6272",
   _fees:"#6B5B73",_kept:"#1E8A63",_draw:"#9A8C98",_rest:"#B9A7B3"};
 const ACCTCOL = ["#7B3F7A","#3C8DBC","#A0703B","#1F8A70","#D9467A","#5B6CC4"];
@@ -325,7 +325,7 @@ const MOOD = Object.fromEntries(MOODS.map(m=>[m[0],m]));
 const DEFAULT_CFG = {
   accounts:[{id:"momo",name:"MTN MoMo",opening:0},{id:"airtel",name:"Airtel Money",opening:0},{id:"cash",name:"Cash",opening:0},{id:"bank",name:"Bank",opening:0}],
   budgets:{}, goals:[], subs:[], usdRate:3700, lastBackup:null, incomeMonthly:null, hoursWeek:45, rateAuto:true, rateInfo:null,
-  capUrl:"", capKey:null, capSince:0, capChecked:null, capError:null, capSeen:[], capUnread:[], capV:2, autoAdd:false, inbox:[], gapSeen:{}
+  capUrl:"", capKey:null, capSince:0, capChecked:null, capError:null, capSeen:[], capUnread:[], capV:2, autoAdd:false, inbox:[], gapSeen:{}, ownNums:[], reread:false
 };
 // Live dollar rate. BoU's site can't be read by apps, so two independent public feeds are used; the second is a cross-check.
 const RATE_SRC=[
@@ -370,14 +370,21 @@ function subMonthly(s){return s.cur==="USD"?(Number(s.amount)||0)*(Number(S.cfg.
 function outOf(t){return (t.type==="expense"?Number(t.amount)||0:0)+(Number(t.fee)||0)}
 function inOf(t){return t.type==="income"?Number(t.amount)||0:0}
 function firstDate(){let m=null;for(const t of S.tx.values())if(t.date&&(!m||t.date<m))m=t.date;return m}
-function totalBal(){return Object.values(balances()).reduce((a,b)=>a+b,0)}
+// Debts are accounts too: a loan sits below zero (what you owe), money lent sits above zero (what you're owed).
+function isDebt(a){return !!a&&(a.kind==="loan"||a.kind==="lent")}
+function wallets(){return S.cfg.accounts.filter(a=>!isDebt(a))}
+function debts(){return S.cfg.accounts.filter(isDebt)}
+function totalBal(){const b=balances();return wallets().reduce((s,a)=>s+(b[a.id]||0),0)}
+function netWorth(){return Object.values(balances()).reduce((a,b)=>a+b,0)}
 function nice(n){if(n<=0)return 0;const p=Math.pow(10,Math.floor(Math.log10(n))-1);return Math.ceil(n/p)*p}
 
 // ---------- storage (on this phone) ----------
 function load(){
   try{const r=JSON.parse(localStorage.getItem(KEY)||"null");if(r){S.tx=new Map((r.tx||[]).map(t=>[t.id,t]));S.cfg=Object.assign(clone(DEFAULT_CFG),r.cfg||{});
     // Older versions threw away messages they couldn't read: fetch the whole Sheet once more. Fingerprints stop duplicates.
-    if(!r.cfg||r.cfg.capV!==2){S.cfg.capSince=0;S.cfg.capSeen=[];S.cfg.capV=2}}}
+    if(!r.cfg||r.cfg.capV!==2){S.cfg.capSince=0;S.cfg.capSeen=[];S.cfg.capV=2}
+    // Inbox items used to hold the raw reading; they now hold the entry ready to add.
+    S.cfg.inbox=(S.cfg.inbox||[]).map(i=>i.t?i:(i.p&&i.p.amount?{id:i.id,hash:i.hash,text:i.text,at:i.at,t:txFromSms(i.p,i.text,i.at)}:null)).filter(Boolean)}}
   catch(e){S.storageOk=false}
 }
 function persist(){
@@ -389,9 +396,9 @@ function deleteTx(id){S.tx.delete(id);persist();render()}
 function saveCfg(msg){persist();render();if(msg)toast(msg)}
 
 // ---------- calculations ----------
-function balances(){
+function balances(extra){
   const b={}; S.cfg.accounts.forEach(a=>b[a.id]=Number(a.opening)||0);
-  for(const t of S.tx.values()){
+  for(const t of extra?[...S.tx.values(),...extra]:S.tx.values()){
     const amt=Number(t.amount)||0, fee=Number(t.fee)||0;
     if(!(t.acct in b))b[t.acct]=0;
     if(t.type==="income")b[t.acct]+=amt-fee;
@@ -450,7 +457,12 @@ const KW=[[/umeme|yaka|electric|uedcl|power/,"utilities"],[/nwsc|water/,"utiliti
   [/school|tuition|course|book|university/,"learning"],[/hospital|clinic|pharmacy|medic|drug/,"health"],[/church|tithe|offering|mosque/,"giving"],
   [/\brent\b|landlord/,"rent"],[/supermarket|carrefour|shoprite|capital shoppers|quality|mega standard|restaurant|cafe|java|food|market/,"food"]];
 function titleCase(s){return s.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()).trim()}
-function findAcct(re,fallback){const a=S.cfg.accounts.find(x=>re.test(x.name.toLowerCase()));return a?a.id:fallback}
+function findAcct(re,fallback){const a=wallets().find(x=>re.test(x.name.toLowerCase()));return a?a.id:fallback}
+function walletFor(net){return net==="airtel"?findAcct(/airtel/,null):net==="momo"?findAcct(/mtn|momo/,null):null}
+function netOf(id){const a=S.cfg.accounts.find(x=>x.id===id);if(!a||isDebt(a))return null;const n=a.name.toLowerCase();return /airtel/.test(n)?"airtel":/mtn|momo/.test(n)?"momo":null}
+// Ugandan numbers: 076-079 are MTN, 070/074/075 are Airtel.
+function numNet(n){const p=n&&n.slice(3,5);return /^(76|77|78|79)$/.test(p)?"momo":/^(70|74|75)$/.test(p)?"airtel":null}
+const LENDERS=[[/kwasa/,"Kwasa Kwasa"],[/quick ?loan/,"Quick Loan"],[/wewole/,"Wewole"],[/mokash/,"MoKash"],[/xtra ?time/,"XtraTime"],[/airtime advance|\bkopa\b/,"Airtime advance"]];
 function parseSms(txt){
   const s=String(txt||"").replace(/\s+/g," ").trim(), lo=s.toLowerCase(); if(!s)return null;
   const num=v=>Math.round(parseFloat(v.replace(/,/g,"")));
@@ -461,12 +473,34 @@ function parseSms(txt){
     else if(/(bal|balance)[^.]*$/.test(ctx))bal=v;
     else if(!amount)amount=v}
   if(!amount)return null;
+  // Which wallet the message is about. Mentions of the other network as sender or receiver don't count.
+  const lo2=lo.replace(/\b(from|to|via|using) (airtel money|airtel|mtn mobile money|mtn momo|mtn|momo)\b/g," ");
+  const ms=(lo2.match(/y'?ello|mobile money|\bmomo\b|\*165|\bmtn\b|mokash|xtratime|transaction id/g)||[]).length;
+  const as=(lo2.match(/airtel|\btid\b|\*185|kwasa|wewole|myairtel|quick ?loan|bal ugx/g)||[]).length;
+  const net=ms>as?"momo":as>ms?"airtel":null;
+  const acct=net==="airtel"?findAcct(/airtel/,"airtel"):net==="momo"?findAcct(/mtn|momo/,"momo"):null;
+  const tid=(s.match(/\b(?:tid|trans(?:action)? ?id|txn ?id|id)[:.\s]*([A-Z0-9]{6,})/i)||[])[1]||null;
+  const pm=s.match(/(?:^|[^\d])(?:\+?256|0)(7\d{8})(?!\d)/), pnum=pm?"256"+pm[1]:null;
+  const via=(lo.match(/\bfrom (airtel|mtn)/)||[])[1], viaNet=via==="airtel"?"airtel":via==="mtn"?"momo":null;
+  const base={amount,fee,bal,acct,tid,num:pnum,via:viaNet,date:null,who:"",cat:"other",note:""};
+  // Loans: borrowing and repaying move money between your wallet and the debt; reminders and offers aren't payments.
+  const L=LENDERS.find(x=>x[0].test(lo)), lender=L?L[1]:/\bloan\b/.test(lo)?(net==="airtel"?"Airtel":net==="momo"?"MTN":"Mobile")+" loan":null;
+  if(lender){
+    base.anyLender=!L;
+    const moved=/deposit|received|credited|\bpaid\b|debited|repayment of/.test(lo), mo=r=>{const x=s.match(r);return x?num(x[1]):0};
+    if(!moved&&/up to|eligible|qualif|you can (now )?borrow|get loan|repaid your|cleared|clearing/.test(lo))return Object.assign(base,{type:"ignore",lender});
+    if(!moved&&/overdue|is due|due (on|by|date)|reminder|outstanding (loan )?balance/.test(lo)){
+      const od=lo.match(/overdue by (\d+)\s*day/);return Object.assign(base,{type:"loandue",lender,overdueDays:od?Number(od[1]):null})}
+    if(/interest/.test(lo)&&/loan request|has been sent to your|disburs/.test(lo)){
+      const d=s.match(/before (\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
+      return Object.assign(base,{type:"loaninfo",lender,interest:mo(/interest of ugx\.?\s?([\d,]+)/i),total:mo(/total of ugx\.?\s?([\d,]+)/i),due:d?d[3]+"-"+pad(+d[2])+"-"+pad(+d[1]):null})}
+    if(/\bpaid\b|repayment|repaid|debited/.test(lo))return Object.assign(base,{type:"repay",lender,note:"Repaid "+loanName(lender)});
+    if(/deposit|received|credited|disburs/.test(lo))return Object.assign(base,{type:"borrow",lender,note:"Borrowed from "+lender});
+  }
   let type="expense";
-  const sentByYou=/you have sent|you sent|you have paid|you paid|payment of|paid to|sent to/.test(lo);
+  const sentByYou=/you have sent|you sent|you have paid|you paid|payment of|paid to|sent to|^sent\b|^paid\b|\bdebited\b/.test(lo);
   if(/withdr[ae]wn?|withdrawal|cash ?out/.test(lo))type="withdraw";
   else if(!sentByYou&&/received|credited|cash ?in|deposit|sent you/.test(lo))type="income";
-  const net=/airtel/.test(lo)?"airtel":/mtn|momo|y'?ello/.test(lo)?"momo":null;
-  const acct=net==="airtel"?findAcct(/airtel/,"airtel"):net==="momo"?findAcct(/mtn|momo/,"momo"):null;
   const stop="(?=\\s*(?:\\(|\\+?\\d|,|\\.\\s|\\.$|\\bon\\b|\\bat\\b|\\bref|\\breason|\\bfee|\\bid\\b|\\btid|\\btxn|$))";
   const nm=s.match(new RegExp((type==="income"?"\\bfrom":"\\bto")+"\\s+(?:\\+?\\d[\\d ]{6,}\\s*)?([A-Za-z][A-Za-z .'&-]{1,40}?)"+stop,"i"));
   const who=nm?titleCase(nm[1]):"";
@@ -480,11 +514,20 @@ function parseSms(txt){
     if(who){const prev=sortTx(allTx()).find(t=>t.type==="expense"&&t.note&&t.note.toLowerCase().includes(who.toLowerCase()));if(prev)cat=prev.cat}
   }
   const note=(who?(type==="income"?"From ":"To ")+who:"")+(reason?(who?" · ":"")+reason.trim():"");
-  return {type,amount,fee,bal,acct,who,date,cat,note:note.slice(0,120)};
+  return Object.assign(base,{type,who,date,cat,note:note.slice(0,120)});
 }
 function applySms(p){
   const hint=$("sms-hint");
   if(!p){hint.className="hint";hint.textContent="Couldn't find an amount in that. Check it's the full MoMo or Airtel SMS.";return}
+  if(p.type==="ignore"||p.type==="loandue"){
+    if(p.type==="loandue")noteLoanDue(p,new Date().toISOString());
+    hint.className="hint";hint.textContent=p.type==="loandue"?"That's a loan reminder, not a payment. Sente noted you owe "+ugx(p.amount)+" to "+p.lender+" (see Budgets → Debts).":"That's a notice or offer, not a payment, so there's nothing to log.";return}
+  if(p.type==="repay"||p.type==="borrow"||p.type==="loaninfo"){
+    const t=txFromSms(p,"",null); fillSelect($("f-acct"),t.acct); fillSelect($("f-to"),t.toAcct||$("f-to").value);
+    if(t.type==="transfer"){setType("transfer");$("f-acct").value=t.acct;$("f-to").value=t.toAcct}else{S.fcat="loans";setType("expense");$("f-acct").value=t.acct}
+    $("f-amount").value=plain(t.amount); $("f-amount").dispatchEvent(new Event("input")); $("f-fee").value=t.fee?plain(t.fee):""; $("f-note").value=t.note;
+    S.smsBal=p.bal!=null&&t.acct===p.acct?{acct:t.acct,bal:p.bal}:null; S.smsHash=smsHash($("sms-text").value);
+    hint.className="hint ok";hint.textContent="✓ "+(p.type==="repay"?"Loan repayment: moves money from your wallet to the "+p.lender+" debt.":p.type==="borrow"?"Loan received: it's a debt, so it doesn't count as income.":"Interest on your "+p.lender+" loan counts as spending.")+" Check, then Save.";return}
   if(p.type==="withdraw"){setType("transfer");if(p.acct)$("f-acct").value=p.acct;$("f-to").value=findAcct(/cash/,$("f-to").value)}
   else{S.fcat=p.cat;setType(p.type);if(p.acct)$("f-acct").value=p.acct}
   $("f-amount").value=plain(p.amount); $("f-amount").dispatchEvent(new Event("input"));
@@ -495,13 +538,63 @@ function applySms(p){
 }
 // Same message text gives the same fingerprint, so a message is never added twice.
 function smsHash(t){t=String(t||"").replace(/\s+/g," ").trim().toLowerCase();let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return (h>>>0).toString(36)+t.length}
+function loanName(lender){return /loan|advance/i.test(lender)?lender:lender+" loan"}
+function loanId(lender){return "loan_"+lender.toLowerCase().replace(/[^a-z0-9]+/g,"")}
+function ensureLoan(lender,wallet){
+  const id=loanId(lender); let a=S.cfg.accounts.find(x=>x.id===id);
+  if(!a){a={id,name:loanName(lender),opening:0,kind:"loan",lender,wallet:wallet||null,auto:true};S.cfg.accounts.push(a)}
+  return a;
+}
+function pendingTx(){return (S.cfg.inbox||[]).map(i=>i.t).filter(Boolean)}
+// A reminder states what you owe: a new debt starts there; a bigger figure than Sente's means extra charges were added.
+function noteLoanDue(p,at){
+  const fresh=!S.cfg.accounts.some(a=>a.id===loanId(p.lender)), L=ensureLoan(p.lender,p.acct), ts=Date.parse(at)||Date.now();
+  if(p.overdueDays!=null)L.due=isoDate(addDays(new Date(ts),-p.overdueDays));
+  if(fresh){L.opening=-p.amount;return null}
+  const owed=-(balances(pendingTx())[L.id]||0), extra=p.amount-owed;
+  if(extra<100||owed<=0)return null;
+  return {id:uid(),type:"expense",cat:"loans",amount:Math.round(extra),fee:0,acct:L.id,date:isoDate(new Date(ts)),note:"Extra charge on "+L.name+" (from reminder)",ts};
+}
 function txFromSms(p,text,at){
-  const ts=Date.parse(at)||Date.now();
+  const ts=Date.parse(at)||Date.now(), w=p.acct||(wallets()[0]||{}).id;
   const t={id:uid(),amount:p.amount,fee:p.fee||0,date:p.date||isoDate(new Date(ts)),note:p.note||"",ts,src:"sms",smsHash:smsHash(text)};
+  if(p.tid)t.tid=p.tid; if(p.num)t.num=p.num; if(p.via)t.via=p.via;
   if(p.type==="withdraw"){t.type="transfer";t.cat="transfer";t.acct=p.acct||findAcct(/mtn|momo/,"momo");t.toAcct=findAcct(/cash/,"cash")}
-  else{t.type=p.type;t.cat=p.cat;t.acct=p.acct||(S.cfg.accounts[0]||{}).id}
-  if(p.bal!=null)t.smsBal=p.bal;
+  else if(p.type==="repay"){const L=ensureLoan(p.lender,w);Object.assign(t,{type:"transfer",cat:"transfer",acct:w,toAcct:L.id})}
+  else if(p.type==="borrow"){const L=ensureLoan(p.lender,w);Object.assign(t,{type:"transfer",cat:"transfer",acct:L.id,toAcct:w})}
+  else if(p.type==="loaninfo"){const L=ensureLoan(p.lender,w);if(p.due)L.due=p.due;
+    Object.assign(t,{type:"expense",cat:"loans",acct:L.id,amount:p.interest,fee:0,note:"Interest on "+L.name+(p.amount?" ("+Math.round(p.interest/p.amount*100)+"%)":"")})}
+  else{t.type=p.type;t.cat=p.cat;t.acct=w}
+  if(p.bal!=null){if(t.type==="transfer"&&t.toAcct===w&&t.acct!==w)t.smsBalTo=p.bal;else if(t.acct===w)t.smsBal=p.bal}
   return t;
+}
+// MTN -> Airtel (or back) arrives as two messages: money out of one wallet, money into the other.
+// Same amount within 20 minutes, with a number or wording pointing at the other network, makes them one move.
+const PAIR_MS=20*60e3;
+function pairMatch(snd,rcv){
+  const own=new Set(S.cfg.ownNums||[]), a=netOf(snd.acct), b=netOf(rcv.acct);
+  if(!a||!b||a===b||Number(snd.amount)!==Number(rcv.amount)||Math.abs((snd.ts||0)-(rcv.ts||0))>PAIR_MS)return false;
+  return numNet(snd.num)===b||numNet(rcv.num)===a||rcv.via===a||own.has(snd.num)||own.has(rcv.num);
+}
+function learnNums(...n){S.cfg.ownNums=[...new Set([...(S.cfg.ownNums||[]),...n.filter(Boolean)])].slice(-10)}
+function dropEntry(id){if(S.tx.has(id))S.tx.delete(id);else S.cfg.inbox=S.cfg.inbox.filter(i=>i.t.id!==id)}
+function makeMove(snd,rcv){
+  snd.type="transfer";snd.cat="transfer";snd.toAcct=rcv.acct;snd.pairHash=rcv.smsHash;delete snd.awaitPair;delete snd.mood;delete snd.worth;
+  if(rcv.smsBal!=null)snd.smsBalTo=rcv.smsBal; snd.note="Moved to "+acctName(rcv.acct); learnNums(snd.num,rcv.num);
+}
+// Returns true when t turned out to be the other half of an entry already logged.
+function pairUp(t){
+  const all=[...allTx(),...pendingTx()].filter(x=>x!==t&&x.src==="sms");
+  if(t.type==="income"){
+    const s=all.find(x=>x.type==="expense"&&pairMatch(x,t))||all.find(x=>x.type==="transfer"&&x.awaitPair&&x.toAcct===t.acct&&Number(x.amount)===Number(t.amount)&&Math.abs(x.ts-t.ts)<=PAIR_MS);
+    if(s){makeMove(s,t);return true}
+  }else if(t.type==="expense"){
+    const r=all.find(x=>x.type==="income"&&pairMatch(t,x));
+    if(r){makeMove(t,r);dropEntry(r.id);return false}
+    const to=numNet(t.num), toW=walletFor(to);
+    if((S.cfg.ownNums||[]).includes(t.num)&&toW&&to!==netOf(t.acct)){t.type="transfer";t.cat="transfer";t.toAcct=toW;t.awaitPair=true;t.note="Moved to "+acctName(toW)}
+  }
+  return false;
 }
 
 // ---------- auto-capture: MacroDroid -> your Google Sheet -> Sente ----------
@@ -546,17 +639,48 @@ function capScript(){return [
 '}'].join("\n")}
 function capLink(){return S.cfg.capUrl+"?key="+S.cfg.capKey}
 function ingest(rows){
-  const seen=new Set([...allTx().map(t=>t.smsHash).filter(Boolean),...S.cfg.inbox.map(i=>i.hash),...(S.cfg.capSeen||[])]);
+  const seen=new Set([...allTx().flatMap(t=>[t.smsHash,t.pairHash]),...S.cfg.inbox.flatMap(i=>[i.hash,i.t.pairHash]),...(S.cfg.capSeen||[])].filter(Boolean));
+  const skip=h=>{S.cfg.capSeen=[...(S.cfg.capSeen||[]),h].slice(-500)};
+  const put=(t,text,at,h)=>{if(S.cfg.autoAdd)S.tx.set(t.id,t);else S.cfg.inbox.push({id:uid(),hash:h,text:text.slice(0,600),at,t})};
   let n=0;
-  for(const r of rows){const text=String(r.text||""),h=smsHash(text); if(seen.has(h))continue; seen.add(h);
+  for(const r of rows.slice().sort((a,b)=>(Date.parse(a.at)||0)-(Date.parse(b.at)||0))){
+    const text=String(r.text||""),h=smsHash(text); if(seen.has(h))continue; seen.add(h);
     const p=parseSms(text);
     // Keep messages Sente can't read, so they can be checked and read again after a fix.
     if(!p){S.cfg.capUnread=[...(S.cfg.capUnread||[]).filter(u=>u.hash!==h),{hash:h,text:text.slice(0,600),at:r.at}].slice(-30);continue}
-    if(S.cfg.autoAdd){const t=txFromSms(p,text,r.at);S.tx.set(t.id,t)}
-    else S.cfg.inbox.push({id:uid(),hash:h,text:text.slice(0,600),at:r.at,p});
-    n++}
+    if(p.type==="ignore"){skip(h);continue}
+    if(p.type==="loandue"){const x=noteLoanDue(p,r.at);skip(h);if(x){x.src="sms";x.smsHash=h;put(x,text,r.at,h);n++}continue}
+    if(p.type==="loaninfo"&&!p.interest){skip(h);continue}
+    // "Your loan request was successful" often doesn't name the lender: use the loan that just landed.
+    if(p.anyLender&&(p.type==="loaninfo"||p.type==="repay")){const ts=Date.parse(r.at)||Date.now();
+      const near=[...allTx(),...pendingTx()].filter(x=>x.type==="transfer"&&Math.abs((x.ts||0)-ts)<=30*60e3&&(p.type==="loaninfo"?x.toAcct&&isDebt(S.cfg.accounts.find(a=>a.id===x.acct))&&Number(x.amount)===Number(p.amount):false))[0];
+      if(near){const a=S.cfg.accounts.find(x=>x.id===near.acct);p.lender=a.lender||a.name}}
+    // Airtel often sends two messages for one payment, with the same transaction ID.
+    if(p.tid){const d=[...allTx(),...pendingTx()].find(x=>x.tid===p.tid&&(x.acct===p.acct||x.toAcct===p.acct));
+      if(d){if(!d.num&&p.num)d.num=p.num;if(!d.note&&p.note)d.note=p.note;skip(h);continue}}
+    const t=txFromSms(p,text,r.at);
+    // Repaying more than Sente knew you owed means the debt was older than Sente: record it as owed before.
+    if(p.type==="repay"){const L=S.cfg.accounts.find(a=>a.id===t.toAcct),owed=-(balances(pendingTx())[L.id]||0);if(owed<t.amount)L.opening=(Number(L.opening)||0)-(t.amount-Math.max(0,owed))}
+    if(pairUp(t)){skip(h);continue}
+    put(t,text,r.at,h); n++}
   return n;
 }
+// Re-read every message in the Sheet with the current reader, replacing the entries made from them.
+async function rereadAll(){
+  if(!S.cfg.capUrl||!S.cfg.capKey)return toast("Connect auto-capture first");
+  let j; try{j=await (await fetch(capLink()+"&since=0",{cache:"no-store"})).json()}catch(_){return toast("Couldn't reach your Sheet. Check your internet.")}
+  if(!j.ok)return toast("Your Sheet refused the request. Check the setup.");
+  const hs=new Set(j.rows.map(r=>smsHash(String(r.text||"")))); let removed=0;
+  for(const t of allTx())if(t.src==="gap"||(t.src==="sms"&&(hs.has(t.smsHash)||hs.has(t.pairHash)))){S.tx.delete(t.id);removed++}
+  const used=new Set(allTx().flatMap(t=>[t.acct,t.toAcct]));
+  S.cfg.accounts=S.cfg.accounts.filter(a=>!a.auto||used.has(a.id));
+  Object.assign(S.cfg,{inbox:[],capUnread:[],capSeen:[],gapSeen:{},ownNums:[],reread:true});
+  const keep=S.cfg.autoAdd; S.cfg.autoAdd=true; const n=ingest(j.rows); S.cfg.autoAdd=keep;
+  S.cfg.capSince=j.last; S.cfg.capChecked=Date.now(); syncOpenings(); persist(); render();
+  toast("Re-read "+j.rows.length+" messages: "+n+" entries, balances matched to your latest SMS");
+}
+// Set each wallet's start balance so Sente agrees with the balance printed in its latest SMS.
+function syncOpenings(){for(const a of wallets()){const m=lastMark(a.id);if(m){a.opening=(Number(a.opening)||0)-Math.round(balAt(a.id,m.t)-m.bal)}}}
 function retryUnread(){
   const u=S.cfg.capUnread||[]; if(!u.length)return 0;
   S.cfg.capUnread=[]; return ingest(u);
@@ -578,35 +702,50 @@ async function fetchCapture(o){
   }finally{S.capBusy=false}
 }
 function acceptInbox(id){
-  const i=S.cfg.inbox.find(x=>x.id===id); if(!i)return;
-  const t=txFromSms(i.p,i.text,i.at); S.tx.set(t.id,t); S.cfg.inbox=S.cfg.inbox.filter(x=>x.id!==id);
+  const i=S.cfg.inbox.find(x=>x.id===id); if(!i)return null;
+  S.tx.set(i.t.id,i.t); S.cfg.inbox=S.cfg.inbox.filter(x=>x.id!==id); return i.t;
+}
+function entryKind(t){
+  const to=S.cfg.accounts.find(a=>a.id===t.toAcct), from=S.cfg.accounts.find(a=>a.id===t.acct);
+  if(t.type==="transfer")return isDebt(to)?"Loan repayment":isDebt(from)?"Borrowed":"Moved";
+  return t.type==="income"?"Received":"Spent";
 }
 function inboxCard(){
   const box=(S.cfg.inbox||[]).slice().sort((a,b)=>(Date.parse(a.at)||0)-(Date.parse(b.at)||0)); if(!box.length)return "";
-  const show=S.inboxOpen?box:box.slice(0,3), kind={expense:"Spent",income:"Received",withdraw:"Withdrawal"};
+  const show=S.inboxOpen?box:box.slice(0,3);
   return '<div class="card"><div class="row"><h2>📥 '+box.length+' new from your messages</h2>'+(box.length>1?'<button class="linkbtn" id="inbox-all">Accept all</button>':'')+'</div>'+
     '<p class="lead" style="margin-bottom:4px">Read automatically from your MoMo and Airtel SMS. Check each guess.</p>'+
-    show.map(i=>{const p=i.p,isIn=p.type==="income";
-      return '<div class="inrow"><div class="row"><span style="min-width:0"><b>'+esc(p.note||CATNAME[p.cat]||kind[p.type])+'</b><div class="small muted">'+esc(kind[p.type]+" · "+(p.type==="withdraw"?"to Cash":CATNAME[p.cat])+" · "+(p.acct?acctName(p.acct):"wallet?")+" · "+dayLabel(p.date||isoDate(new Date(Date.parse(i.at)||Date.now()))))+'</div></span>'+
-        '<span class="num" style="text-align:right;white-space:nowrap'+(isIn?';color:var(--good)':'')+'">'+(isIn?"+":"−")+plain(p.amount)+(p.fee?'<small class="muted" style="display:block;font-size:11.5px">+'+plain(p.fee)+' charge</small>':'')+'</span></div>'+
+    show.map(i=>{const t=i.t,isIn=t.type==="income",isTr=t.type==="transfer";
+      const where=isTr?acctName(t.acct)+" → "+acctName(t.toAcct):CATNAME[t.cat]+" · "+acctName(t.acct);
+      return '<div class="inrow"><div class="row"><span style="min-width:0"><b>'+esc(t.note||CATNAME[t.cat]||entryKind(t))+'</b><div class="small muted">'+esc(entryKind(t)+" · "+where+" · "+dayLabel(t.date))+'</div></span>'+
+        '<span class="num" style="text-align:right;white-space:nowrap'+(isIn?';color:var(--good)':'')+'">'+(isIn?"+":isTr?"":"−")+plain(t.amount)+(t.fee?'<small class="muted" style="display:block;font-size:11.5px">+'+plain(t.fee)+' charge</small>':'')+'</span></div>'+
         '<div class="inbtns"><button class="btn" data-inacc="'+esc(i.id)+'">Accept</button><button class="btn ghost" data-inedit="'+esc(i.id)+'">Edit</button><button class="btn ghost" data-indis="'+esc(i.id)+'" aria-label="Dismiss">✕</button></div></div>'}).join("")+
     (box.length>3&&!S.inboxOpen?'<button class="linkbtn" id="inbox-more">Show all '+box.length+'</button>':'')+'</div>';
 }
 
 // ---------- gap finder: compares the balance printed in each SMS with Sente's own figure ----------
+// Balance marks: the wallet balance printed in a message, on either side of a move.
+function marksOf(id){
+  const m=[]; for(const t of S.tx.values()){if(t.acct===id&&t.smsBal!=null)m.push({t,bal:t.smsBal});if(t.toAcct===id&&t.smsBalTo!=null)m.push({t,bal:t.smsBalTo})}
+  return m.sort((x,y)=>x.t.date<y.t.date?-1:x.t.date>y.t.date?1:(x.t.ts||0)-(y.t.ts||0));
+}
+function lastMark(id){const m=marksOf(id);return m.length?Object.assign(m[m.length-1],{n:m.length}):null}
+function balAt(id,last){
+  const a=S.cfg.accounts.find(x=>x.id===id); let b=Number(a&&a.opening)||0;
+  for(const t of S.tx.values()){
+    if(!(t.date<last.date||(t.date===last.date&&(t.ts||0)<=(last.ts||0))))continue;
+    const amt=Number(t.amount)||0,fee=Number(t.fee)||0;
+    if(t.acct===id){if(t.type==="income")b+=amt-fee;else b-=amt+fee}
+    if(t.type==="transfer"&&t.toAcct===id)b+=amt;
+  }
+  return b;
+}
 function gaps(){
   const out=[];
-  for(const a of S.cfg.accounts){
-    const marks=allTx().filter(t=>t.acct===a.id&&t.smsBal!=null).sort((x,y)=>(x.ts||0)-(y.ts||0)); if(!marks.length)continue;
-    const last=marks[marks.length-1]; let b=Number(a.opening)||0;
-    for(const t of S.tx.values()){
-      if(!(t.date<last.date||(t.date===last.date&&(t.ts||0)<=(last.ts||0))))continue;
-      const amt=Number(t.amount)||0,fee=Number(t.fee)||0;
-      if(t.acct===a.id){if(t.type==="income")b+=amt-fee;else b-=amt+fee}
-      if(t.type==="transfer"&&t.toAcct===a.id)b+=amt;
-    }
-    const diff=Math.round(b-last.smsBal), sig=last.id+":"+diff;
-    if(Math.abs(diff)>=100&&(S.cfg.gapSeen||{})[a.id]!==sig)out.push({acct:a.id,diff,sms:last.smsBal,mine:b,last,first:marks.length===1,sig});
+  for(const a of wallets()){
+    const m=lastMark(a.id); if(!m)continue;
+    const last=m.t, b=balAt(a.id,last), diff=Math.round(b-m.bal), sig=last.id+":"+diff;
+    if(Math.abs(diff)>=100&&(S.cfg.gapSeen||{})[a.id]!==sig)out.push({acct:a.id,diff,sms:m.bal,mine:b,last,first:m.n===1,sig});
   }
   return out;
 }
@@ -628,6 +767,38 @@ function gapAction(kind,acct){
   const miss=g.diff>0, t={id:uid(),type:miss?"expense":"income",cat:miss?"other":"other_in",amount:Math.abs(g.diff),fee:0,acct,date:g.last.date,
     note:miss?"Unlogged spending (gap finder)":"Unlogged income (gap finder)",ts:(g.last.ts||Date.now())-1,src:"gap"};
   S.tx.set(t.id,t); persist(); render(); toast("Logged "+ugx(t.amount)+". Tap it in Activity to add what it was.");
+}
+
+// ---------- debts ----------
+function dueLabel(a){
+  if(!a.due)return ""; const d=Math.round((parseIso(a.due)-today0())/864e5);
+  return d<0?"Overdue by "+(-d)+" day"+(d===-1?"":"s"):d===0?"Due today":"Due "+parseIso(a.due).toLocaleDateString("en-GB",{day:"numeric",month:"short"})+" · "+d+" day"+(d===1?"":"s")+" left";
+}
+function debtCard(manage){
+  const bal=balances(), list=debts().filter(a=>manage||Math.abs(bal[a.id]||0)>=1);
+  if(!list.length&&!manage)return "";
+  const owe=list.filter(a=>a.kind==="loan").reduce((s,a)=>s-(bal[a.id]||0),0), owed=list.filter(a=>a.kind==="lent").reduce((s,a)=>s+(bal[a.id]||0),0);
+  let h='<div class="card"><div class="row"><h2>Debts & loans</h2>'+(manage?'':'<button class="linkbtn" data-goto="plan">Manage</button>')+'</div>';
+  if(!list.length)h+='<p class="small muted" style="margin:6px 0 4px">Nothing owed either way. Loans from Airtel and MTN are picked up from your messages; add other debts below.</p>';
+  h+=list.map(a=>{const v=bal[a.id]||0,isLoan=a.kind==="loan",amt=isLoan?-v:v,dl=dueLabel(a),late=a.due&&parseIso(a.due)<today0()&&amt>=1;
+    const sub=(isLoan?"You owe":"Owes you")+(dl&&amt>=1?" · "+dl:"")+(amt<1?" · paid off ✓":"");
+    return '<div class="budrow"><div><div>'+esc(a.name)+'</div><div class="small '+(late?'':'muted')+'"'+(late?' style="color:var(--bad);font-weight:600"':'')+'>'+esc(sub)+'</div></div>'+
+      (manage?'<div style="display:grid;gap:6px"><input type="text" inputmode="decimal" data-debtamt="'+esc(a.id)+'" value="'+(amt?plain(amt):"")+'" placeholder="0" aria-label="Amount for '+esc(a.name)+'"><input type="date" data-debtdue="'+esc(a.id)+'" value="'+esc(a.due||"")+'" aria-label="Due date for '+esc(a.name)+'"></div>'
+        :'<span class="num" style="text-align:right;'+(isLoan&&amt>=1?'color:var(--bad)':amt>=1?'color:var(--good)':'')+'">'+plain(amt)+'</span>')+'</div>'}).join("");
+  if(list.length)h+='<div class="say">'+(owe>=1?'You owe <b>'+ugx(owe)+'</b>. ':'')+(owed>=1?'You\'re owed <b>'+ugx(owed)+'</b>. ':'')+'Worth after debts: <b>'+ugx(netWorth())+'</b>.</div>';
+  if(manage){
+    h+=(list.length?'<button class="btn" id="save-debts" style="margin-top:12px;width:100%">Save changes</button>':'')+
+      '<form id="debt-form" style="display:grid;gap:8px;margin-top:14px"><div class="label">Add a debt</div><div class="grid2"><input type="text" id="debt-name" placeholder="Who, e.g. Sarah or SACCO" aria-label="Who"><input type="text" id="debt-amt" inputmode="decimal" placeholder="Amount now" aria-label="Amount"></div>'+
+      '<div class="grid2"><select id="debt-kind" aria-label="Direction"><option value="loan">I owe them</option><option value="lent">They owe me</option></select><input type="date" id="debt-due" aria-label="Due date (optional)"></div>'+
+      '<button class="btn ghost" type="submit">Add debt</button></form>'+
+      '<p class="small muted" style="margin:12px 0 0">To log by hand: a repayment is <b>+ → Move</b> from your wallet to the debt; borrowing is <b>Move</b> from the debt to your wallet; interest is <b>Spent → Loan interest & fees</b>, paid from the debt. None of it counts as income or spending except the interest and charges.</p>';
+  }
+  return h+'</div>';
+}
+function rereadCard(){
+  if(S.cfg.reread||!S.cfg.capUrl||!allTx().some(t=>t.src==="sms"))return "";
+  return '<div class="card gap"><div class="label">✨ Smarter message reading</div><p style="margin:6px 0 10px;font-size:14px">Sente now understands <b>loans</b> (borrowing and repaying aren\'t income or spending), <b>moves between your own MTN and Airtel</b>, and Airtel\'s double messages. Re-read your captured messages to fix the entries made from them and match your balances to your latest SMS.</p>'+
+    '<div class="inbtns" style="grid-template-columns:1fr auto"><button class="btn" id="reread">Re-read and fix</button><button class="btn ghost" id="reread-no">Not now</button></div></div>';
 }
 
 // ---------- rendering ----------
@@ -693,9 +864,10 @@ function renderHome(){
     h+='<div class="meter"><i style="width:'+p.toFixed(1)+'%"></i></div><div class="small" style="margin-top:6px;opacity:.85">'+
       (sm.out<=budTotal?ugx(budTotal-sm.out)+" left of your "+ugx(budTotal)+" budget":ugx(sm.out-budTotal)+" over your "+ugx(budTotal)+" budget")+'</div>';}
   h+='</div>';
-  h=inboxCard()+gapCards()+h+storyCard(S.month);
-  h+='<div><div class="row" style="margin-bottom:8px"><span class="label">Balances now</span><span class="num small muted">'+ugx(Object.values(bal).reduce((a,b)=>a+b,0))+'</span></div><div class="accts">'+
-    S.cfg.accounts.map(a=>'<div class="acct"><span class="small muted">'+esc(a.name)+'</span><b class="'+(bal[a.id]<0?"neg":"")+'">'+ugx(bal[a.id])+'</b></div>').join("")+'</div></div>';
+  h=rereadCard()+inboxCard()+gapCards()+h+storyCard(S.month);
+  h+='<div><div class="row" style="margin-bottom:8px"><span class="label">Balances now</span><span class="num small muted">'+ugx(totalBal())+'</span></div><div class="accts">'+
+    wallets().map(a=>'<div class="acct"><span class="small muted">'+esc(a.name)+'</span><b class="'+(bal[a.id]<0?"neg":"")+'">'+ugx(bal[a.id])+'</b></div>').join("")+'</div></div>';
+  h+=debtCard(false);
   if(sm.fees)h+='<div class="charges"><div class="label">Charges this month</div><div class="small" style="margin-top:2px">You paid <span class="num">'+ugx(sm.fees)+'</span> in mobile money and bank charges.</div></div>';
   const cats=Object.entries(sm.byCat).sort((a,b)=>b[1]-a[1]);
   if(cats.length){
@@ -736,7 +908,7 @@ function projection(){
   // Uncertainty comes from how much weekly spending swings; income is treated as steady.
   let sdM=spendM*.25;
   if(nW>=3){const mean=wk.reduce((a,b)=>a+b,0)/nW,v=wk.reduce((a,b)=>a+(b-mean)*(b-mean),0)/(nW-1);sdM=Math.max(spendM*.08,Math.sqrt(v)*Math.sqrt(4.345))}
-  return {days,spendM,incM,sdM,bal:totalBal()};
+  return {days,spendM,incM,sdM,bal:netWorth()};
 }
 function futureOut(p){
   const base=p.incM-p.spendM, adj=base+S.cut+S.extra, changed=S.cut||S.extra, N=12;
@@ -969,6 +1141,7 @@ function renderPlan(){
     return '<div class="budrow"><div><div>'+esc(n)+'</div><div class="small muted num">'+plain(s)+' spent</div>'+(b?'<div class="meter"><i class="'+cls+'" style="width:'+p.toFixed(1)+'%"></i></div>':'')+'</div>'+
       '<input type="text" inputmode="decimal" data-bud="'+c+'" value="'+(b?plain(b):"")+'" placeholder="No limit" aria-label="Budget for '+esc(n)+'"></div>'}).join("");
   h+='</div><button class="btn" id="save-budgets" style="margin-top:12px;width:100%">Save budgets</button></div>';
+  h=debtCard(true)+h;
   const subs=S.cfg.subs||[], subTot=subs.reduce((a,s)=>a+subMonthly(s),0), now=new Date(), t0=today0();
   h+='<div class="card"><div class="row"><h2>Subscriptions</h2><span class="num small">'+ugx(subTot)+'/mo</span></div><p class="small muted" style="margin:6px 0 8px">Dollar plans use UGX '+plain(S.cfg.usdRate)+' per $1 (change it in Setup).</p>';
   h+=subs.length?subs.map(s=>{const day=Math.min(Number(s.day)||1,28);let due=new Date(now.getFullYear(),now.getMonth(),day);if(due<t0)due=new Date(now.getFullYear(),now.getMonth()+1,day);
@@ -995,7 +1168,7 @@ function renderMore(){
   for(const t of S.tx.values()){used.add(t.acct);if(t.toAcct)used.add(t.toAcct)}
   const last=S.cfg.lastBackup?new Date(S.cfg.lastBackup).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"never";
   let h='<div class="card"><h2>Wallets and accounts</h2><p class="small muted" style="margin:6px 0 10px">Enter what each one held before you started using Sente. Balances update from there.</p><div id="acct-rows" style="display:grid;gap:8px">'+
-    S.cfg.accounts.map(a=>acctRow(a,used.has(a.id))).join("")+'</div><div class="row" style="margin-top:12px"><button class="btn ghost" id="add-acct">Add account</button><button class="btn" id="save-accts">Save</button></div></div>';
+    wallets().map(a=>acctRow(a,used.has(a.id))).join("")+'</div><div class="row" style="margin-top:12px"><button class="btn ghost" id="add-acct">Add account</button><button class="btn" id="save-accts">Save</button></div></div>';
   const auto=incomeAuto();
   h+='<div class="card"><h2>Your time</h2><p class="small muted" style="margin:6px 0 10px">Used to show purchases as hours of your work. Leave income blank and Sente works it out from your salary and freelance entries'+(auto?' (currently about '+ugx(auto)+' a month)':'')+'.</p>'+
     '<div class="grid2"><div class="field"><label for="t-inc">Monthly income</label><input type="text" id="t-inc" inputmode="decimal" value="'+(Number(S.cfg.incomeMonthly)?plain(S.cfg.incomeMonthly):"")+'" placeholder="Auto"></div>'+
@@ -1021,6 +1194,7 @@ function captureCard(){
     const un=S.cfg.capUnread||[];
     if(un.length)h+='<div class="label" style="margin-top:12px">⚠️ '+un.length+' message'+(un.length>1?'s':'')+' Sente couldn’t read</div><p class="small muted" style="margin:4px 0 6px">These reached your Sheet but have no amount Sente recognises. Copy one and send it to Claude so the reader can be fixed. They’re read again automatically each time.</p>'+
       un.slice(-5).reverse().map(u=>'<textarea readonly rows="3" style="margin-bottom:6px;font-size:13px">'+esc(u.text)+'</textarea>').join("");
+    h+='<button class="btn ghost" id="reread" style="width:100%;margin-top:10px">Re-read all messages</button><p class="small muted" style="margin:4px 0 0">Rebuilds the entries made from your messages and matches wallet balances to your latest SMS. Your own entries stay.</p>';
     h+='<button class="linkbtn" id="cap-off" style="color:var(--bad);margin-top:8px">Disconnect</button>';
   }
   return h+'</div>';
@@ -1088,7 +1262,9 @@ document.getElementById("restore-file").addEventListener("change",async e=>{
 
 // ---------- sheet ----------
 const $=id=>document.getElementById(id);
-function fillSelect(sel,val){sel.innerHTML=S.cfg.accounts.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join("");if(val)sel.value=val}
+function fillSelect(sel,val){
+  const opt=a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>', d=debts();
+  sel.innerHTML=wallets().map(opt).join("")+(d.length?'<optgroup label="Debts">'+d.map(opt).join("")+'</optgroup>':"");if(val)sel.value=val}
 function setType(t){
   S.ftype=t; document.querySelectorAll(".seg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.type===t)));
   $("cat-field").hidden=t==="transfer"; $("to-field").hidden=t!=="transfer"; $("mood-field").hidden=t!=="expense";
@@ -1193,13 +1369,19 @@ document.addEventListener("click",e=>{
       if(!name){toast("Give every account a name");return} if(isNaN(op)){toast("Check the starting balance for "+name);return}
       out.push({id:r.dataset.acct,name:name.slice(0,40),opening:op})}
     if(!out.length){toast("Keep at least one account");return}
-    S.cfg.accounts=out; saveCfg("Accounts saved"); return}
+    S.cfg.accounts=[...out.map(o=>Object.assign({},S.cfg.accounts.find(a=>a.id===o.id),o)),...debts()]; saveCfg("Accounts saved"); return}
   if(id==="save-rate"){const r=parseAmt($("usd-rate").value);if(isNaN(r)||r<=0){toast("Enter shillings per dollar, e.g. 3700");return}S.cfg.usdRate=r;saveCfg("Dollar rate saved");return}
   const ia=e.target.closest("[data-inacc]"); if(ia){acceptInbox(ia.dataset.inacc);persist();render();toast("Added");return}
-  const ie=e.target.closest("[data-inedit]"); if(ie){const i=S.cfg.inbox.find(x=>x.id===ie.dataset.inedit);if(!i)return;
-    openSheet(null);S.fromInbox=i.id;$("sms-box").hidden=false;$("sms-text").value=i.text;applySms(i.p);
-    if(!i.p.date&&i.at)$("f-date").value=isoDate(new Date(Date.parse(i.at)));return}
-  const ix=e.target.closest("[data-indis]"); if(ix){const i=S.cfg.inbox.find(x=>x.id===ix.dataset.indis);if(i){S.cfg.capSeen=[...(S.cfg.capSeen||[]),i.hash].slice(-500);S.cfg.inbox=S.cfg.inbox.filter(x=>x!==i)}saveCfg("Dismissed");return}
+  const ie=e.target.closest("[data-inedit]"); if(ie){const t=acceptInbox(ie.dataset.inedit);if(!t)return;persist();render();openSheet(t.id);toast("Added. Change anything, then Save");return}
+  const ix=e.target.closest("[data-indis]"); if(ix){const i=S.cfg.inbox.find(x=>x.id===ix.dataset.indis);if(i){S.cfg.capSeen=[...(S.cfg.capSeen||[]),i.hash,i.t.pairHash].filter(Boolean).slice(-500);S.cfg.inbox=S.cfg.inbox.filter(x=>x!==i)}saveCfg("Dismissed");return}
+  if(id==="reread"){e.target.textContent="Re-reading…";rereadAll();return}
+  if(id==="reread-no"){S.cfg.reread=true;saveCfg("You can do it later in Setup → Auto-capture");return}
+  if(id==="save-debts"){
+    for(const inp of document.querySelectorAll("[data-debtamt]")){const a=S.cfg.accounts.find(x=>x.id===inp.dataset.debtamt),n=parseAmt(inp.value||"0");
+      if(isNaN(n)||n<0){toast("Check the amount for "+a.name);inp.focus();return}
+      const cur=balances()[a.id]||0, want=a.kind==="loan"?-n:n; a.opening=(Number(a.opening)||0)+(want-cur)}
+    for(const inp of document.querySelectorAll("[data-debtdue]")){const a=S.cfg.accounts.find(x=>x.id===inp.dataset.debtdue);a.due=inp.value||null}
+    saveCfg("Debts saved");return}
   const gl=e.target.closest("[data-gaplog]"); if(gl){gapAction("log",gl.dataset.gaplog);return}
   const gf=e.target.closest("[data-gapfix]"); if(gf){gapAction("fix",gf.dataset.gapfix);return}
   const gn=e.target.closest("[data-gapno]"); if(gn){gapAction("no",gn.dataset.gapno);return}
@@ -1243,6 +1425,9 @@ document.addEventListener("submit",e=>{
   if(form.id==="goal-form"){const name=$("goal-name").value.trim(),target=parseAmt($("goal-target").value);
     if(!name||!(target>0)){toast("Add a goal name and a target");return}
     S.cfg.goals=[...(S.cfg.goals||[]),{id:uid(),name:name.slice(0,40),target,saved:0}]; saveCfg("Goal added"); return}
+  if(form.id==="debt-form"){const name=$("debt-name").value.trim(),amt=parseAmt($("debt-amt").value||"0"),kind=$("debt-kind").value;
+    if(!name||isNaN(amt)||amt<=0){toast("Add who and how much");return}
+    S.cfg.accounts.push({id:"d"+uid(),name:name.slice(0,40),opening:kind==="loan"?-amt:amt,kind,due:$("debt-due").value||null}); saveCfg("Debt added"); return}
   if(form.dataset.goalform){const gid=form.dataset.goalform,n=parseAmt(form.querySelector("input").value),dir=e.submitter&&e.submitter.dataset.dir==="-1"?-1:1;
     if(isNaN(n)||n<=0){toast("Enter an amount");return}
     S.cfg.goals=(S.cfg.goals||[]).map(g=>g.id===gid?Object.assign({},g,{saved:Math.max(0,(Number(g.saved)||0)+dir*n)}):g);
