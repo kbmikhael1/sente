@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sente auto-capture setup</title>
+<meta name="theme-color" content="#FFF6EE">
+<style>
+:root{--bg:#FFF6EE;--surface:#fff;--sunk:#F7E8DB;--line:#EFD9C7;--fg:#2B1630;--muted:#7D6272;--accent:#E2572B;--mango:#F5A524}
+@media (prefers-color-scheme:dark){:root{--bg:#170D1A;--surface:#231428;--sunk:#2E1B33;--line:#422848;--fg:#FBEFE6;--muted:#BDA2B3;--accent:#FF7347}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15.5px/1.55 "Segoe UI",Roboto,system-ui,sans-serif;padding:0 16px 60px}
+main{max-width:640px;margin:0 auto}
+h1{font-size:26px;line-height:1.15;margin:28px 0 6px}
+h2{font-size:18px;margin:0 0 4px}
+.lead{color:var(--muted);margin:0 0 20px}
+section{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+section .where{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+ol{padding-left:22px;margin:10px 0 0}
+li{margin:0 0 12px}
+li:last-child{margin-bottom:0}
+b{font-weight:650}
+code{background:var(--sunk);border-radius:6px;padding:1px 6px;font-size:14px}
+.note{background:var(--sunk);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
+a{color:var(--accent);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>Set up auto-capture</h1>
+<p class="lead">About 15 minutes, once. After this, every MoMo and Airtel SMS reaches Sente on its own, even if you forget.</p>
+
+<section>
+<div class="where">Part A · on a computer · ~7 min</div>
+<h2>Your private Google Sheet</h2>
+<ol>
+<li>In Sente on your phone: <b>Setup → Auto-capture → Copy setup script</b>. Send it to yourself (WhatsApp, email or Keep) so you can paste it on the computer. It already contains your secret key.</li>
+<li>On the computer go to <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a> and name the sheet <b>Sente inbox</b>.</li>
+<li>Menu: <b>Extensions → Apps Script</b>.</li>
+<li>Delete everything in the editor, paste the script and press <b>Ctrl+S</b>.</li>
+<li>Click <b>Deploy → New deployment</b>, click ⚙️ next to "Select type" and choose <b>Web app</b>. Set <i>Execute as</i>: <b>Me</b>, <i>Who has access</i>: <b>Anyone</b>. Click <b>Deploy</b>.</li>
+<li>Click <b>Authorize access</b> and pick your account. On "Google hasn't verified this app", tap <b>Advanced → Go to … (unsafe) → Allow</b>. That's normal for a script you made yourself.</li>
+<li>Copy the <b>Web app URL</b> (it ends in <code>/exec</code>) and send it to your phone.</li>
+</ol>
+<div class="note">"Anyone" is safe: nothing can be read or added without your secret key, and the link can't be guessed.</div>
+</section>
+
+<section>
+<div class="where">Part B · in Sente · 1 min</div>
+<h2>Connect Sente</h2>
+<ol>
+<li><b>Setup → Auto-capture</b>: paste the <code>/exec</code> link and tap <b>Connect &amp; test</b>. You should see <b>Connected ✓</b>.</li>
+<li>Tap <b>Copy MacroDroid link</b> for Part C.</li>
+</ol>
+</section>
+
+<section>
+<div class="where">Part C · on your phone · ~7 min</div>
+<h2>MacroDroid catches each message</h2>
+<ol>
+<li>Install <b>MacroDroid</b> from the Play Store (free).</li>
+<li>Tap <b>Add Macro</b> and name it <b>Sente capture</b>.</li>
+<li><b>Trigger</b> (red +): <b>Device Events → Notification → Notification Received</b>. Application: <b>Messages</b>. Text content: <b>Contains</b> <code>UGX</code>. Allow notification access when asked.</li>
+<li><b>Action</b> (blue +): <b>Web Interactions → HTTP Request</b>. Method <b>POST</b>; URL: paste the MacroDroid link; Body/Content: <b>Text (text/plain)</b>, then tap the magic-text button and choose <b>Notification text</b> so the body shows <code>[notification]</code>.</li>
+<li>Tap ✓ to save and make sure the macro is switched on.</li>
+<li>Phone <b>Settings → Apps → MacroDroid → Battery → Unrestricted</b>, so Android doesn't put it to sleep.</li>
+<li>In Google Messages keep notifications <b>on</b> for your MTN and Airtel conversations.</li>
+</ol>
+<div class="note">Only notifications containing "UGX" are sent on, so OTPs and chats stay private.</div>
+</section>
+
+<section>
+<div class="where">Part D · test</div>
+<h2>Check it works</h2>
+<ol>
+<li>Do a small MoMo action (e.g. UGX 500 airtime) or wait for the next MoMo SMS.</li>
+<li>Open your Sheet: a new row with the message should appear within seconds.</li>
+<li>Open Sente: <b>📥 1 new from your messages</b> appears on Home. Check it and tap <b>Accept</b>.</li>
+</ol>
+<div class="note">Nothing in the Sheet? Open MacroDroid → the macro → ⋮ → <b>Test actions</b>, then look at MacroDroid's <b>System log</b> for the error.</div>
+</section>
+
+<p style="text-align:center"><a href="./">← Back to Sente</a></p>
+</main>
+</body>
+</html>

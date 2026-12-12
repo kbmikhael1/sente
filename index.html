@@ -157,6 +157,10 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:6px 0 2px}
 .badge .e{display:block;font-size:24px;margin-bottom:4px}
 .badge.locked{opacity:.38;filter:grayscale(1)}
 .pill{display:inline-block;background:var(--accent-soft);color:var(--fg);border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600}
+.inrow{border-top:1px solid var(--line);padding:12px 0 2px}
+.inbtns{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-top:8px}
+.inbtns .btn{padding:9px 12px}
+.card.gap{border-color:var(--mango);background:linear-gradient(0deg,var(--surface),var(--surface)) padding-box}
 .say{background:var(--sunk);border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:10px}
 .say b{font-family:var(--mono);font-weight:500}
 .slider{margin-top:10px}
@@ -320,7 +324,8 @@ const MOODS = [["happy","😊","Happy"],["stressed","😤","Stressed"],["bored",
 const MOOD = Object.fromEntries(MOODS.map(m=>[m[0],m]));
 const DEFAULT_CFG = {
   accounts:[{id:"momo",name:"MTN MoMo",opening:0},{id:"airtel",name:"Airtel Money",opening:0},{id:"cash",name:"Cash",opening:0},{id:"bank",name:"Bank",opening:0}],
-  budgets:{}, goals:[], subs:[], usdRate:3700, lastBackup:null, incomeMonthly:null, hoursWeek:45, rateAuto:true, rateInfo:null
+  budgets:{}, goals:[], subs:[], usdRate:3700, lastBackup:null, incomeMonthly:null, hoursWeek:45, rateAuto:true, rateInfo:null,
+  capUrl:"", capKey:null, capSince:0, capChecked:null, capError:null, capSeen:[], autoAdd:false, inbox:[], gapSeen:{}
 };
 // Live dollar rate. BoU's site can't be read by apps, so two independent public feeds are used; the second is a cross-check.
 const RATE_SRC=[
@@ -330,7 +335,7 @@ const BOU_URL="https://www.bou.or.ug/bouwebsite/FinancialMarkets/";
 const KEY="sente.v1";
 const S = { tx:new Map(), cfg:clone(DEFAULT_CFG), storageOk:true,
   tab:"home", month:monthKey(new Date()), filter:"all", q:"", editing:null, ftype:"expense", fcat:"food", fmood:null, fworth:null,
-  delArmed:false, smsBal:null, cut:0, extra:0, proj:null };
+  delArmed:false, smsBal:null, smsHash:null, fromInbox:null, inboxOpen:false, capBusy:false, cut:0, extra:0, proj:null };
 
 function clone(o){return JSON.parse(JSON.stringify(o))}
 function pad(n){return String(n).padStart(2,"0")}
@@ -482,9 +487,139 @@ function applySms(p){
   else{S.fcat=p.cat;setType(p.type);if(p.acct)$("f-acct").value=p.acct}
   $("f-amount").value=plain(p.amount); $("f-amount").dispatchEvent(new Event("input"));
   $("f-fee").value=p.fee?plain(p.fee):""; if(p.note)$("f-note").value=p.note; if(p.date)$("f-date").value=p.date;
-  S.smsBal=p.bal!=null?{acct:p.acct||$("f-acct").value,bal:p.bal}:null;
+  S.smsBal=p.bal!=null?{acct:p.acct||$("f-acct").value,bal:p.bal}:null; S.smsHash=smsHash($("sms-text").value);
   hint.className="hint ok";
   hint.textContent="✓ Read "+ugx(p.amount)+(p.fee?" + "+plain(p.fee)+" charges":"")+(p.who?" · "+p.who:"")+". Check the category, then Save.";
+}
+// Same message text gives the same fingerprint, so a message is never added twice.
+function smsHash(t){t=String(t||"").replace(/\s+/g," ").trim().toLowerCase();let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return (h>>>0).toString(36)+t.length}
+function txFromSms(p,text,at){
+  const ts=Date.parse(at)||Date.now();
+  const t={id:uid(),amount:p.amount,fee:p.fee||0,date:p.date||isoDate(new Date(ts)),note:p.note||"",ts,src:"sms",smsHash:smsHash(text)};
+  if(p.type==="withdraw"){t.type="transfer";t.cat="transfer";t.acct=p.acct||findAcct(/mtn|momo/,"momo");t.toAcct=findAcct(/cash/,"cash")}
+  else{t.type=p.type;t.cat=p.cat;t.acct=p.acct||(S.cfg.accounts[0]||{}).id}
+  if(p.bal!=null)t.smsBal=p.bal;
+  return t;
+}
+
+// ---------- auto-capture: MacroDroid -> your Google Sheet -> Sente ----------
+function randomKey(){const a=new Uint8Array(12);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,"0")).join("")}
+function capScript(){return [
+'// Sente inbox: MacroDroid posts each MoMo/Airtel SMS here; Sente collects them.',
+'var KEY = "'+S.cfg.capKey+'";',
+'function sheet_() {',
+'  var ss = SpreadsheetApp.getActiveSpreadsheet();',
+'  return ss.getSheetByName("inbox") || ss.insertSheet("inbox");',
+'}',
+'function out_(o) {',
+'  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);',
+'}',
+'function doPost(e) {',
+'  var p = (e && e.parameter) || {};',
+'  if (p.key !== KEY) return out_({ok: false, error: "key"});',
+'  var text = String((e.postData && e.postData.contents) || p.text || "").trim();',
+'  if (!text) return out_({ok: false, error: "empty"});',
+'  var lock = LockService.getScriptLock(); lock.waitLock(10000);',
+'  try {',
+'    var sh = sheet_(), last = sh.getLastRow();',
+'    if (last > 0) {',
+'      var from = Math.max(1, last - 19);',
+'      var recent = sh.getRange(from, 3, last - from + 1, 1).getValues().map(function (r) { return String(r[0]); });',
+'      if (recent.indexOf(text) >= 0) return out_({ok: true, duplicate: true});',
+'    }',
+'    sh.appendRow([last + 1, new Date(), text]);',
+'    return out_({ok: true});',
+'  } finally { lock.releaseLock(); }',
+'}',
+'function doGet(e) {',
+'  var p = (e && e.parameter) || {};',
+'  if (p.key !== KEY) return out_({ok: false, error: "key"});',
+'  var since = Number(p.since || 0), sh = sheet_(), last = sh.getLastRow(), rows = [];',
+'  if (last > since) {',
+'    sh.getRange(since + 1, 1, last - since, 3).getValues().forEach(function (r) {',
+'      rows.push({n: r[0], at: new Date(r[1]).toISOString(), text: String(r[2])});',
+'    });',
+'  }',
+'  return out_({ok: true, rows: rows, last: last});',
+'}'].join("\n")}
+function capLink(){return S.cfg.capUrl+"?key="+S.cfg.capKey}
+function ingest(rows){
+  const seen=new Set([...allTx().map(t=>t.smsHash).filter(Boolean),...S.cfg.inbox.map(i=>i.hash),...(S.cfg.capSeen||[])]);
+  let n=0;
+  for(const r of rows){const text=String(r.text||""),h=smsHash(text); if(seen.has(h))continue; seen.add(h);
+    const p=parseSms(text); if(!p){S.cfg.capSeen=[...(S.cfg.capSeen||[]),h].slice(-500);continue}
+    if(S.cfg.autoAdd){const t=txFromSms(p,text,r.at);S.tx.set(t.id,t)}
+    else S.cfg.inbox.push({id:uid(),hash:h,text:text.slice(0,600),at:r.at,p});
+    n++}
+  return n;
+}
+async function fetchCapture(o){
+  const force=!!(o&&o.force); if(!S.cfg.capUrl||!S.cfg.capKey||S.capBusy)return false; S.capBusy=true;
+  try{
+    const r=await fetch(capLink()+"&since="+(S.cfg.capSince||0),{cache:"no-store"}); const j=await r.json();
+    if(!j.ok)throw new Error(j.error==="key"?"The script's key doesn't match. Copy the setup script again and redeploy.":"The script answered with an error.");
+    // Rows deleted in the Sheet: start again from the top; fingerprints stop duplicates.
+    if(j.last<(S.cfg.capSince||0)){S.cfg.capSince=0;S.capBusy=false;return fetchCapture(o)}
+    const n=ingest(j.rows||[]); S.cfg.capSince=j.last; S.cfg.capChecked=Date.now(); S.cfg.capError=null; persist(); render();
+    if(force)toast(n?"Connected ✓ "+n+" new from your messages":"Connected ✓ No new messages yet");
+    else if(n)toast(S.cfg.autoAdd?"Added "+n+" from your messages":"📥 "+n+" new from your messages");
+    return true;
+  }catch(e){
+    S.cfg.capError=e instanceof SyntaxError||e instanceof TypeError?"Couldn't reach your Sheet. Check the link, and that the script is deployed with access for Anyone.":String(e.message||e);
+    persist(); if(force){toast(S.cfg.capError);render()} return false;
+  }finally{S.capBusy=false}
+}
+function acceptInbox(id){
+  const i=S.cfg.inbox.find(x=>x.id===id); if(!i)return;
+  const t=txFromSms(i.p,i.text,i.at); S.tx.set(t.id,t); S.cfg.inbox=S.cfg.inbox.filter(x=>x.id!==id);
+}
+function inboxCard(){
+  const box=(S.cfg.inbox||[]).slice().sort((a,b)=>(Date.parse(a.at)||0)-(Date.parse(b.at)||0)); if(!box.length)return "";
+  const show=S.inboxOpen?box:box.slice(0,3), kind={expense:"Spent",income:"Received",withdraw:"Withdrawal"};
+  return '<div class="card"><div class="row"><h2>📥 '+box.length+' new from your messages</h2>'+(box.length>1?'<button class="linkbtn" id="inbox-all">Accept all</button>':'')+'</div>'+
+    '<p class="lead" style="margin-bottom:4px">Read automatically from your MoMo and Airtel SMS. Check each guess.</p>'+
+    show.map(i=>{const p=i.p,isIn=p.type==="income";
+      return '<div class="inrow"><div class="row"><span style="min-width:0"><b>'+esc(p.note||CATNAME[p.cat]||kind[p.type])+'</b><div class="small muted">'+esc(kind[p.type]+" · "+(p.type==="withdraw"?"to Cash":CATNAME[p.cat])+" · "+(p.acct?acctName(p.acct):"wallet?")+" · "+dayLabel(p.date||isoDate(new Date(Date.parse(i.at)||Date.now()))))+'</div></span>'+
+        '<span class="num" style="text-align:right;white-space:nowrap'+(isIn?';color:var(--good)':'')+'">'+(isIn?"+":"−")+plain(p.amount)+(p.fee?'<small class="muted" style="display:block;font-size:11.5px">+'+plain(p.fee)+' charge</small>':'')+'</span></div>'+
+        '<div class="inbtns"><button class="btn" data-inacc="'+esc(i.id)+'">Accept</button><button class="btn ghost" data-inedit="'+esc(i.id)+'">Edit</button><button class="btn ghost" data-indis="'+esc(i.id)+'" aria-label="Dismiss">✕</button></div></div>'}).join("")+
+    (box.length>3&&!S.inboxOpen?'<button class="linkbtn" id="inbox-more">Show all '+box.length+'</button>':'')+'</div>';
+}
+
+// ---------- gap finder: compares the balance printed in each SMS with Sente's own figure ----------
+function gaps(){
+  const out=[];
+  for(const a of S.cfg.accounts){
+    const marks=allTx().filter(t=>t.acct===a.id&&t.smsBal!=null).sort((x,y)=>(x.ts||0)-(y.ts||0)); if(!marks.length)continue;
+    const last=marks[marks.length-1]; let b=Number(a.opening)||0;
+    for(const t of S.tx.values()){
+      if(!(t.date<last.date||(t.date===last.date&&(t.ts||0)<=(last.ts||0))))continue;
+      const amt=Number(t.amount)||0,fee=Number(t.fee)||0;
+      if(t.acct===a.id){if(t.type==="income")b+=amt-fee;else b-=amt+fee}
+      if(t.type==="transfer"&&t.toAcct===a.id)b+=amt;
+    }
+    const diff=Math.round(b-last.smsBal), sig=last.id+":"+diff;
+    if(Math.abs(diff)>=100&&(S.cfg.gapSeen||{})[a.id]!==sig)out.push({acct:a.id,diff,sms:last.smsBal,mine:b,last,first:marks.length===1,sig});
+  }
+  return out;
+}
+function gapCards(){
+  return gaps().map(g=>{const miss=g.diff>0;
+    return '<div class="card gap"><div class="label">🔍 Gap finder · '+esc(acctName(g.acct))+'</div>'+
+      '<p style="margin:6px 0 10px;font-size:14px">Your SMS on '+esc(dayLabel(g.last.date))+' said <b class="num">'+ugx(g.sms)+'</b>, but Sente worked out <b class="num">'+ugx(g.mine)+'</b>. '+
+      '<b>'+ugx(Math.abs(g.diff))+'</b> '+(miss?"of spending wasn't logged.":"came in without being logged.")+
+      (g.first?' This is the first SMS balance Sente has seen, so the start balance in Setup is probably just off.':'')+'</p>'+
+      '<div class="inbtns" style="grid-template-columns:1fr 1fr auto">'+
+      (g.first?'<button class="btn" data-gapfix="'+esc(g.acct)+'">Fix start balance</button><button class="btn ghost" data-gaplog="'+esc(g.acct)+'">Log as '+(miss?"spending":"income")+'</button>'
+              :'<button class="btn" data-gaplog="'+esc(g.acct)+'">Log as unlogged '+(miss?"spending":"income")+'</button><button class="btn ghost" data-gapfix="'+esc(g.acct)+'">Fix start balance</button>')+
+      '<button class="btn ghost" data-gapno="'+esc(g.acct)+'" aria-label="Ignore">✕</button></div></div>'}).join("");
+}
+function gapAction(kind,acct){
+  const g=gaps().find(x=>x.acct===acct); if(!g)return;
+  if(kind==="fix"){const a=S.cfg.accounts.find(x=>x.id===acct);a.opening=(Number(a.opening)||0)-g.diff;saveCfg(acctName(acct)+" start balance adjusted");return}
+  if(kind==="no"){S.cfg.gapSeen=Object.assign({},S.cfg.gapSeen,{[acct]:g.sig});saveCfg("Ignored");return}
+  const miss=g.diff>0, t={id:uid(),type:miss?"expense":"income",cat:miss?"other":"other_in",amount:Math.abs(g.diff),fee:0,acct,date:g.last.date,
+    note:miss?"Unlogged spending (gap finder)":"Unlogged income (gap finder)",ts:(g.last.ts||Date.now())-1,src:"gap"};
+  S.tx.set(t.id,t); persist(); render(); toast("Logged "+ugx(t.amount)+". Tap it in Activity to add what it was.");
 }
 
 // ---------- rendering ----------
@@ -550,7 +685,7 @@ function renderHome(){
     h+='<div class="meter"><i style="width:'+p.toFixed(1)+'%"></i></div><div class="small" style="margin-top:6px;opacity:.85">'+
       (sm.out<=budTotal?ugx(budTotal-sm.out)+" left of your "+ugx(budTotal)+" budget":ugx(sm.out-budTotal)+" over your "+ugx(budTotal)+" budget")+'</div>';}
   h+='</div>';
-  h+=storyCard(S.month);
+  h=inboxCard()+gapCards()+h+storyCard(S.month);
   h+='<div><div class="row" style="margin-bottom:8px"><span class="label">Balances now</span><span class="num small muted">'+ugx(Object.values(bal).reduce((a,b)=>a+b,0))+'</span></div><div class="accts">'+
     S.cfg.accounts.map(a=>'<div class="acct"><span class="small muted">'+esc(a.name)+'</span><b class="'+(bal[a.id]<0?"neg":"")+'">'+ugx(bal[a.id])+'</b></div>').join("")+'</div></div>';
   if(sm.fees)h+='<div class="charges"><div class="label">Charges this month</div><div class="small" style="margin-top:2px">You paid <span class="num">'+ugx(sm.fees)+'</span> in mobile money and bank charges.</div></div>';
@@ -858,11 +993,32 @@ function renderMore(){
     '<div class="grid2"><div class="field"><label for="t-inc">Monthly income</label><input type="text" id="t-inc" inputmode="decimal" value="'+(Number(S.cfg.incomeMonthly)?plain(S.cfg.incomeMonthly):"")+'" placeholder="Auto"></div>'+
     '<div class="field"><label for="t-hrs">Hours worked a week</label><input type="text" id="t-hrs" inputmode="numeric" value="'+esc(S.cfg.hoursWeek||45)+'"></div></div>'+
     '<button class="btn" id="save-time" style="margin-top:10px;width:100%">Save</button>'+(hourly()?'<p class="small muted" style="margin:8px 0 0">Your hour is worth about '+ugx(hourly())+'.</p>':'')+'</div>';
-  h+=rateCard();
+  h+=captureCard()+rateCard();
   h+='<div class="card"><h2>Backup</h2><p class="small muted" style="margin:6px 0 10px">Your records live only on this phone ('+S.tx.size+' entries). Last backup: '+esc(last)+'. Save a backup file now and then, for example to Google Drive, so you never lose them.</p>'+
     '<div style="display:grid;gap:8px"><button class="btn" id="backup">Save backup file</button><button class="btn ghost" id="restore">Restore from backup file</button><button class="btn ghost" id="export">Export spreadsheet (CSV)</button></div></div>';
   h+='<p class="small muted" style="text-align:center">Sente · works offline</p>';
   v.innerHTML=h;
+}
+function captureCard(){
+  if(!S.cfg.capKey){S.cfg.capKey=randomKey();persist()}
+  const on=!!S.cfg.capUrl, err=S.cfg.capError;
+  let h='<div class="card"><div class="row"><h2>Auto-capture from messages</h2>'+(on?'<span class="pill">'+(err?"⚠️ Problem":"✓ Connected")+'</span>':'')+'</div>'+
+    '<p class="lead">MacroDroid sends every MoMo and Airtel SMS to your own Google Sheet the moment it arrives. Sente collects them each time you open it, so nothing is missed. <a href="setup.html" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600">Step-by-step guide ↗</a></p>';
+  h+='<div class="label">1 · Script for your Google Sheet</div><button class="btn ghost" id="cap-script" style="width:100%;margin:6px 0 4px">Copy setup script</button><div id="cap-copy-script"></div>';
+  h+='<div class="label" style="margin-top:12px">2 · Your Web app link (ends in /exec)</div><div style="display:grid;gap:8px;margin:6px 0 4px"><input type="text" id="cap-url" value="'+esc(S.cfg.capUrl)+'" placeholder="https://script.google.com/macros/s/…/exec" aria-label="Web app link"><button class="btn" id="cap-test">'+(on?"Save & test again":"Connect & test")+'</button></div>';
+  if(on){
+    h+='<div class="label" style="margin-top:12px">3 · Link for MacroDroid’s HTTP Request</div><button class="btn ghost" id="cap-macro" style="width:100%;margin:6px 0 4px">Copy MacroDroid link</button><div id="cap-copy-macro"></div>';
+    h+='<div class="chips" style="margin-top:12px"><button class="chip" id="cap-auto" aria-pressed="'+!!S.cfg.autoAdd+'">Add automatically, skip review</button></div>';
+    h+='<div class="say">'+(err?'⚠️ '+esc(err):'Last checked '+(S.cfg.capChecked?esc(new Date(S.cfg.capChecked).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})):"never")+'. '+(S.cfg.capSince||0)+' messages in your Sheet so far.')+'</div>';
+    h+='<button class="linkbtn" id="cap-off" style="color:var(--bad);margin-top:8px">Disconnect</button>';
+  }
+  return h+'</div>';
+}
+// Clipboard needs a user tap; if the phone refuses, show the text ready to select and copy by hand.
+async function copyText(text,boxId,label){
+  try{await navigator.clipboard.writeText(text);toast(label+" copied");$(boxId).innerHTML="";return}catch(_){}
+  $(boxId).innerHTML='<textarea readonly rows="5" style="margin-top:6px">'+esc(text)+'</textarea><div class="hint">Long-press inside, Select all, then Copy.</div>';
+  const ta=$(boxId).querySelector("textarea"); ta.focus(); ta.select();
 }
 function rateCard(){
   const ri=S.cfg.rateInfo, auto=S.cfg.rateAuto!==false;
@@ -942,7 +1098,7 @@ function amountHint(){
   el.textContent=ugx(n)+(life?" · ≈ "+life+" of your work":"");
 }
 function openSheet(id){
-  const t=id?S.tx.get(id):null; S.editing=t?id:null; S.delArmed=false; S.smsBal=null;
+  const t=id?S.tx.get(id):null; S.editing=t?id:null; S.delArmed=false; S.smsBal=null; S.smsHash=null; S.fromInbox=null;
   $("s-title").textContent=t?"Edit entry":"Add entry";
   fillSelect($("f-acct"),t?t.acct:(S.cfg.accounts[0]||{}).id); fillSelect($("f-to"),t?t.toAcct:(S.cfg.accounts[1]||S.cfg.accounts[0]||{}).id);
   $("f-amount").value=t?plain(t.amount):""; $("f-fee").value=t&&Number(t.fee)?plain(t.fee):"";
@@ -977,6 +1133,9 @@ $("sheet").addEventListener("submit",e=>{
   const t={id:S.editing||uid(),type:S.ftype,amount,fee,acct:$("f-acct").value,date:$("f-date").value,note:$("f-note").value.trim().slice(0,120),ts:prev?prev.ts:Date.now()};
   if(S.ftype==="transfer"){t.toAcct=$("f-to").value;t.cat="transfer"}else t.cat=S.fcat;
   if(S.ftype==="expense"){if(S.fmood)t.mood=S.fmood;if(S.fworth)t.worth=S.fworth}
+  if(prev){["src","smsHash","smsBal"].forEach(k=>{if(prev[k]!=null)t[k]=prev[k]})}
+  else if(S.smsHash){t.src="sms";t.smsHash=S.smsHash;if(S.smsBal)t.smsBal=S.smsBal.bal}
+  if(S.fromInbox)S.cfg.inbox=S.cfg.inbox.filter(x=>x.id!==S.fromInbox);
   S.month=t.date.slice(0,7);
   const editing=!!S.editing, sb=S.smsBal; closeSheet(); saveTx(t);
   // The SMS shows the wallet's real balance; flag it if Sente's number has drifted.
@@ -1025,6 +1184,25 @@ document.addEventListener("click",e=>{
     if(!out.length){toast("Keep at least one account");return}
     S.cfg.accounts=out; saveCfg("Accounts saved"); return}
   if(id==="save-rate"){const r=parseAmt($("usd-rate").value);if(isNaN(r)||r<=0){toast("Enter shillings per dollar, e.g. 3700");return}S.cfg.usdRate=r;saveCfg("Dollar rate saved");return}
+  const ia=e.target.closest("[data-inacc]"); if(ia){acceptInbox(ia.dataset.inacc);persist();render();toast("Added");return}
+  const ie=e.target.closest("[data-inedit]"); if(ie){const i=S.cfg.inbox.find(x=>x.id===ie.dataset.inedit);if(!i)return;
+    openSheet(null);S.fromInbox=i.id;$("sms-box").hidden=false;$("sms-text").value=i.text;applySms(i.p);
+    if(!i.p.date&&i.at)$("f-date").value=isoDate(new Date(Date.parse(i.at)));return}
+  const ix=e.target.closest("[data-indis]"); if(ix){const i=S.cfg.inbox.find(x=>x.id===ix.dataset.indis);if(i){S.cfg.capSeen=[...(S.cfg.capSeen||[]),i.hash].slice(-500);S.cfg.inbox=S.cfg.inbox.filter(x=>x!==i)}saveCfg("Dismissed");return}
+  const gl=e.target.closest("[data-gaplog]"); if(gl){gapAction("log",gl.dataset.gaplog);return}
+  const gf=e.target.closest("[data-gapfix]"); if(gf){gapAction("fix",gf.dataset.gapfix);return}
+  const gn=e.target.closest("[data-gapno]"); if(gn){gapAction("no",gn.dataset.gapno);return}
+  if(id==="inbox-all"){const n=S.cfg.inbox.length;S.cfg.inbox.slice().forEach(i=>acceptInbox(i.id));saveCfg("Added "+n+" entries");return}
+  if(id==="inbox-more"){S.inboxOpen=true;render();return}
+  if(id==="cap-script"){copyText(capScript(),"cap-copy-script","Setup script");return}
+  if(id==="cap-macro"){copyText(capLink(),"cap-copy-macro","MacroDroid link");return}
+  if(id==="cap-auto"){S.cfg.autoAdd=!S.cfg.autoAdd;saveCfg(S.cfg.autoAdd?"New messages will be added straight away":"New messages will wait in your inbox");return}
+  if(id==="cap-off"){if(e.target.dataset.armed!=="1"){e.target.dataset.armed="1";e.target.textContent="Tap again to disconnect";return}
+    S.cfg.capUrl="";S.cfg.capError=null;saveCfg("Disconnected. Your entries stay.");return}
+  if(id==="cap-test"){const u=$("cap-url").value.trim();
+    if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){toast("That should be the Web app link from Apps Script, ending in /exec");return}
+    if(u!==S.cfg.capUrl){S.cfg.capUrl=u;S.cfg.capSince=0}
+    e.target.textContent="Connecting…";fetchCapture({force:true});return}
   if(id==="rate-auto"){S.cfg.rateAuto=true;S.cfg.rateInfo=null;saveCfg();fetchRate({force:true});return}
   if(id==="rate-manual"){S.cfg.rateAuto=false;saveCfg("Type your own rate below");return}
   if(id==="rate-refresh"){e.target.textContent="Checking…";fetchRate({force:true}).then(()=>{if(S.tab==="more")render()});return}
@@ -1061,8 +1239,12 @@ document.addEventListener("submit",e=>{
 });
 
 // ---------- boot ----------
-load(); go("home"); fetchRate();
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")fetchRate()});
+load(); go("home"); fetchRate(); fetchCapture();
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){fetchRate();fetchCapture()}});
+// "Share to Sente" from Google Messages arrives as ?text=... (see share_target in the manifest).
+(function(){const sp=new URLSearchParams(location.search),shared=sp.get("text")||sp.get("title");
+  if(!shared)return; history.replaceState(null,"",location.pathname);
+  openSheet(null); $("sms-box").hidden=false; $("sms-text").value=shared; applySms(parseSms(shared))})();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 })();
