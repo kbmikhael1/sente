@@ -325,7 +325,7 @@ const MOOD = Object.fromEntries(MOODS.map(m=>[m[0],m]));
 const DEFAULT_CFG = {
   accounts:[{id:"momo",name:"MTN MoMo",opening:0},{id:"airtel",name:"Airtel Money",opening:0},{id:"cash",name:"Cash",opening:0},{id:"bank",name:"Bank",opening:0}],
   budgets:{}, goals:[], subs:[], usdRate:3700, lastBackup:null, incomeMonthly:null, hoursWeek:45, rateAuto:true, rateInfo:null,
-  capUrl:"", capKey:null, capSince:0, capChecked:null, capError:null, capSeen:[], autoAdd:false, inbox:[], gapSeen:{}
+  capUrl:"", capKey:null, capSince:0, capChecked:null, capError:null, capSeen:[], capUnread:[], capV:2, autoAdd:false, inbox:[], gapSeen:{}
 };
 // Live dollar rate. BoU's site can't be read by apps, so two independent public feeds are used; the second is a cross-check.
 const RATE_SRC=[
@@ -375,7 +375,9 @@ function nice(n){if(n<=0)return 0;const p=Math.pow(10,Math.floor(Math.log10(n))-
 
 // ---------- storage (on this phone) ----------
 function load(){
-  try{const r=JSON.parse(localStorage.getItem(KEY)||"null");if(r){S.tx=new Map((r.tx||[]).map(t=>[t.id,t]));S.cfg=Object.assign(clone(DEFAULT_CFG),r.cfg||{})}}
+  try{const r=JSON.parse(localStorage.getItem(KEY)||"null");if(r){S.tx=new Map((r.tx||[]).map(t=>[t.id,t]));S.cfg=Object.assign(clone(DEFAULT_CFG),r.cfg||{});
+    // Older versions threw away messages they couldn't read: fetch the whole Sheet once more. Fingerprints stop duplicates.
+    if(!r.cfg||r.cfg.capV!==2){S.cfg.capSince=0;S.cfg.capSeen=[];S.cfg.capV=2}}}
   catch(e){S.storageOk=false}
 }
 function persist(){
@@ -547,11 +549,17 @@ function ingest(rows){
   const seen=new Set([...allTx().map(t=>t.smsHash).filter(Boolean),...S.cfg.inbox.map(i=>i.hash),...(S.cfg.capSeen||[])]);
   let n=0;
   for(const r of rows){const text=String(r.text||""),h=smsHash(text); if(seen.has(h))continue; seen.add(h);
-    const p=parseSms(text); if(!p){S.cfg.capSeen=[...(S.cfg.capSeen||[]),h].slice(-500);continue}
+    const p=parseSms(text);
+    // Keep messages Sente can't read, so they can be checked and read again after a fix.
+    if(!p){S.cfg.capUnread=[...(S.cfg.capUnread||[]).filter(u=>u.hash!==h),{hash:h,text:text.slice(0,600),at:r.at}].slice(-30);continue}
     if(S.cfg.autoAdd){const t=txFromSms(p,text,r.at);S.tx.set(t.id,t)}
     else S.cfg.inbox.push({id:uid(),hash:h,text:text.slice(0,600),at:r.at,p});
     n++}
   return n;
+}
+function retryUnread(){
+  const u=S.cfg.capUnread||[]; if(!u.length)return 0;
+  S.cfg.capUnread=[]; return ingest(u);
 }
 async function fetchCapture(o){
   const force=!!(o&&o.force); if(!S.cfg.capUrl||!S.cfg.capKey||S.capBusy)return false; S.capBusy=true;
@@ -560,7 +568,7 @@ async function fetchCapture(o){
     if(!j.ok)throw new Error(j.error==="key"?"The script's key doesn't match. Copy the setup script again and redeploy.":"The script answered with an error.");
     // Rows deleted in the Sheet: start again from the top; fingerprints stop duplicates.
     if(j.last<(S.cfg.capSince||0)){S.cfg.capSince=0;S.capBusy=false;return fetchCapture(o)}
-    const n=ingest(j.rows||[]); S.cfg.capSince=j.last; S.cfg.capChecked=Date.now(); S.cfg.capError=null; persist(); render();
+    const n=retryUnread()+ingest(j.rows||[]); S.cfg.capSince=j.last; S.cfg.capChecked=Date.now(); S.cfg.capError=null; persist(); render();
     if(force)toast(n?"Connected ✓ "+n+" new from your messages":"Connected ✓ No new messages yet");
     else if(n)toast(S.cfg.autoAdd?"Added "+n+" from your messages":"📥 "+n+" new from your messages");
     return true;
@@ -1010,6 +1018,9 @@ function captureCard(){
     h+='<div class="label" style="margin-top:12px">3 · Link for MacroDroid’s HTTP Request</div><button class="btn ghost" id="cap-macro" style="width:100%;margin:6px 0 4px">Copy MacroDroid link</button><div id="cap-copy-macro"></div>';
     h+='<div class="chips" style="margin-top:12px"><button class="chip" id="cap-auto" aria-pressed="'+!!S.cfg.autoAdd+'">Add automatically, skip review</button></div>';
     h+='<div class="say">'+(err?'⚠️ '+esc(err):'Last checked '+(S.cfg.capChecked?esc(new Date(S.cfg.capChecked).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})):"never")+'. '+(S.cfg.capSince||0)+' messages in your Sheet so far.')+'</div>';
+    const un=S.cfg.capUnread||[];
+    if(un.length)h+='<div class="label" style="margin-top:12px">⚠️ '+un.length+' message'+(un.length>1?'s':'')+' Sente couldn’t read</div><p class="small muted" style="margin:4px 0 6px">These reached your Sheet but have no amount Sente recognises. Copy one and send it to Claude so the reader can be fixed. They’re read again automatically each time.</p>'+
+      un.slice(-5).reverse().map(u=>'<textarea readonly rows="3" style="margin-bottom:6px;font-size:13px">'+esc(u.text)+'</textarea>').join("");
     h+='<button class="linkbtn" id="cap-off" style="color:var(--bad);margin-top:8px">Disconnect</button>';
   }
   return h+'</div>';
