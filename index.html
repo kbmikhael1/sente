@@ -320,8 +320,13 @@ const MOODS = [["happy","😊","Happy"],["stressed","😤","Stressed"],["bored",
 const MOOD = Object.fromEntries(MOODS.map(m=>[m[0],m]));
 const DEFAULT_CFG = {
   accounts:[{id:"momo",name:"MTN MoMo",opening:0},{id:"airtel",name:"Airtel Money",opening:0},{id:"cash",name:"Cash",opening:0},{id:"bank",name:"Bank",opening:0}],
-  budgets:{}, goals:[], subs:[], usdRate:3700, lastBackup:null, incomeMonthly:null, hoursWeek:45
+  budgets:{}, goals:[], subs:[], usdRate:3700, lastBackup:null, incomeMonthly:null, hoursWeek:45, rateAuto:true, rateInfo:null
 };
+// Live dollar rate. BoU's site can't be read by apps, so two independent public feeds are used; the second is a cross-check.
+const RATE_SRC=[
+  {name:"ExchangeRate-API",url:"https://open.er-api.com/v6/latest/USD",pick:j=>j.result==="success"&&j.rates&&{rate:j.rates.UGX,date:new Date(j.time_last_update_unix*1000).toISOString().slice(0,10)}},
+  {name:"Currency API",url:"https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json",pick:j=>j.usd&&{rate:j.usd.ugx,date:j.date}}];
+const BOU_URL="https://www.bou.or.ug/bouwebsite/FinancialMarkets/";
 const KEY="sente.v1";
 const S = { tx:new Map(), cfg:clone(DEFAULT_CFG), storageOk:true,
   tab:"home", month:monthKey(new Date()), filter:"all", q:"", editing:null, ftype:"expense", fcat:"food", fmood:null, fworth:null,
@@ -853,12 +858,37 @@ function renderMore(){
     '<div class="grid2"><div class="field"><label for="t-inc">Monthly income</label><input type="text" id="t-inc" inputmode="decimal" value="'+(Number(S.cfg.incomeMonthly)?plain(S.cfg.incomeMonthly):"")+'" placeholder="Auto"></div>'+
     '<div class="field"><label for="t-hrs">Hours worked a week</label><input type="text" id="t-hrs" inputmode="numeric" value="'+esc(S.cfg.hoursWeek||45)+'"></div></div>'+
     '<button class="btn" id="save-time" style="margin-top:10px;width:100%">Save</button>'+(hourly()?'<p class="small muted" style="margin:8px 0 0">Your hour is worth about '+ugx(hourly())+'.</p>':'')+'</div>';
-  h+='<div class="card"><h2>Dollar rate</h2><p class="small muted" style="margin:6px 0 10px">Shillings per US dollar, used for dollar subscriptions.</p>'+
-    '<div class="grid2"><input type="text" id="usd-rate" inputmode="decimal" value="'+plain(S.cfg.usdRate)+'" aria-label="Shillings per US dollar"><button class="btn" id="save-rate">Save rate</button></div></div>';
+  h+=rateCard();
   h+='<div class="card"><h2>Backup</h2><p class="small muted" style="margin:6px 0 10px">Your records live only on this phone ('+S.tx.size+' entries). Last backup: '+esc(last)+'. Save a backup file now and then, for example to Google Drive, so you never lose them.</p>'+
     '<div style="display:grid;gap:8px"><button class="btn" id="backup">Save backup file</button><button class="btn ghost" id="restore">Restore from backup file</button><button class="btn ghost" id="export">Export spreadsheet (CSV)</button></div></div>';
   h+='<p class="small muted" style="text-align:center">Sente · works offline</p>';
   v.innerHTML=h;
+}
+function rateCard(){
+  const ri=S.cfg.rateInfo, auto=S.cfg.rateAuto!==false;
+  let h='<div class="card"><div class="row"><h2>Dollar rate</h2><span class="num">'+ugx(S.cfg.usdRate)+'</span></div><p class="small muted" style="margin:6px 0 10px">Shillings per US dollar, used for dollar subscriptions.</p>';
+  h+='<div class="chips" style="margin-bottom:10px"><button class="chip" id="rate-auto" aria-pressed="'+auto+'">Update automatically</button><button class="chip" id="rate-manual" aria-pressed="'+!auto+'">Set my own</button></div>';
+  if(auto){
+    h+=ri?'<div class="say">Live rate <b>'+plain(ri.rate)+'</b> from '+esc(ri.src)+', dated '+esc(ri.date)+'.'+
+        (ri.alt?' Cross-check: '+esc(ri.altSrc)+' says <b>'+plain(ri.alt)+'</b>.'+(Math.abs(ri.alt-ri.rate)/ri.rate>.03?' ⚠️ The two sources differ by more than 3%, so check BoU before relying on it.':''):'')+
+        '<br><span class="muted small">Checked '+esc(new Date(ri.fetched).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+'. Refreshes each time you open Sente online.</span></div>'
+      :'<div class="say">No live rate yet. Sente fetches it the next time you open it with internet.</div>';
+    h+='<button class="btn ghost" id="rate-refresh" style="width:100%;margin-top:10px">Check now</button>';
+  }else{
+    h+='<div class="grid2"><input type="text" id="usd-rate" inputmode="decimal" value="'+plain(S.cfg.usdRate)+'" aria-label="Shillings per US dollar"><button class="btn" id="save-rate">Save rate</button></div>';
+  }
+  return h+'<p class="small" style="margin:10px 0 0"><a href="'+BOU_URL+'" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600">See Bank of Uganda official rates ↗</a></p></div>';
+}
+async function fetchRate(o){
+  if(S.cfg.rateAuto===false)return;
+  const ri=S.cfg.rateInfo; if(!(o&&o.force)&&ri&&Date.now()-ri.fetched<3*3600e3)return;
+  const get=async src=>{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),8000);
+    try{const r=await fetch(src.url,{cache:"no-store",signal:ctl.signal});const p=src.pick(await r.json());
+      return p&&p.rate>1000&&p.rate<20000?{rate:Math.round(p.rate),date:p.date,src:src.name}:null}catch(_){return null}finally{clearTimeout(t)}};
+  const [a,b]=await Promise.all(RATE_SRC.map(get)), main=a||b, alt=a&&b?b:null;
+  if(!main){if(o&&o.force)toast("Couldn't reach the rate services. Check your internet.");return}
+  S.cfg.usdRate=main.rate; S.cfg.rateInfo={rate:main.rate,date:main.date,src:main.src,alt:alt&&alt.rate,altSrc:alt&&alt.src,fetched:Date.now()};
+  persist(); if(S.tab==="more"||S.tab==="plan")render(); if(o&&o.force)toast("Dollar rate updated: "+ugx(main.rate));
 }
 function acctRow(a,locked){
   return '<div class="editrow" data-acct="'+esc(a.id)+'"><input type="text" value="'+esc(a.name)+'" aria-label="Account name" data-k="name">'+
@@ -995,6 +1025,9 @@ document.addEventListener("click",e=>{
     if(!out.length){toast("Keep at least one account");return}
     S.cfg.accounts=out; saveCfg("Accounts saved"); return}
   if(id==="save-rate"){const r=parseAmt($("usd-rate").value);if(isNaN(r)||r<=0){toast("Enter shillings per dollar, e.g. 3700");return}S.cfg.usdRate=r;saveCfg("Dollar rate saved");return}
+  if(id==="rate-auto"){S.cfg.rateAuto=true;S.cfg.rateInfo=null;saveCfg();fetchRate({force:true});return}
+  if(id==="rate-manual"){S.cfg.rateAuto=false;saveCfg("Type your own rate below");return}
+  if(id==="rate-refresh"){e.target.textContent="Checking…";fetchRate({force:true}).then(()=>{if(S.tab==="more")render()});return}
   if(id==="save-time"){const inc=parseAmt($("t-inc").value||"0"),hrs=parseFloat($("t-hrs").value);
     if(isNaN(inc)||inc<0){toast("Check the monthly income");return} if(!(hrs>0&&hrs<=100)){toast("Hours a week should be between 1 and 100");return}
     S.cfg.incomeMonthly=inc||null;S.cfg.hoursWeek=hrs;saveCfg("Saved. Your hour is worth "+ugx(hourly()));return}
@@ -1028,7 +1061,8 @@ document.addEventListener("submit",e=>{
 });
 
 // ---------- boot ----------
-load(); go("home");
+load(); go("home"); fetchRate();
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")fetchRate()});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 })();
