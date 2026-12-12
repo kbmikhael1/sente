@@ -26,12 +26,19 @@
   --mono:var(--body);
   --r:16px; color-scheme:light;
 }
-@media (prefers-color-scheme: dark){:root{
+/* Dark follows the phone unless you pick Light or Dark in Settings. */
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#170D1A; --surface:#231428; --sunk:#2E1B33; --line:#422848;
   --fg:#FBEFE6; --muted:#BDA2B3;
   --accent:#FF7347; --accent-ink:#1A0B10; --accent-soft:#4A2026; --mango:#FFB940;
   --warn:#F0B44A; --bad:#FF7A6B; --good:#52D3A2; --good-soft:#1B3A30;
   --hero:linear-gradient(160deg,#3B1A43 0%,#5A2248 100%); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#170D1A; --surface:#231428; --sunk:#2E1B33; --line:#422848;
+  --fg:#FBEFE6; --muted:#BDA2B3;
+  --accent:#FF7347; --accent-ink:#1A0B10; --accent-soft:#4A2026; --mango:#FFB940;
+  --warn:#F0B44A; --bad:#FF7A6B; --good:#52D3A2; --good-soft:#1B3A30;
+  --hero:linear-gradient(160deg,#3B1A43 0%,#5A2248 100%); color-scheme:dark}
 
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;overflow-x:clip}
@@ -232,6 +239,24 @@ details.card>summary::-webkit-details-marker{display:none}
 details.card>summary::after{content:"›";font-size:20px;color:var(--muted);transition:transform .2s}
 details.card[open]>summary::after{transform:rotate(90deg)}
 .charges{font-size:13.5px}
+.quick{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
+.quick::-webkit-scrollbar{display:none}
+.quick button{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:9px 12px;text-align:left;font-size:13px;line-height:1.2}
+.quick button b{display:block;font-size:14px;font-variant-numeric:tabular-nums}
+.hero .safe{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.14);display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13.5px}
+.hero .safe b{font-size:17px;font-variant-numeric:tabular-nums}
+.lock{position:fixed;inset:0;z-index:60;background:var(--bg);display:grid;place-items:center;padding:24px}
+.lock .in{width:100%;max-width:300px;text-align:center;display:grid;gap:16px}
+.pinrow{display:flex;justify-content:center;gap:12px}
+.pinrow i{width:14px;height:14px;border-radius:50%;border:2px solid var(--muted)}
+.pinrow i.on{background:var(--fg);border-color:var(--fg)}
+.pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pinpad button{border:0;background:var(--sunk);border-radius:16px;height:58px;font-size:22px;font-weight:600;color:var(--fg)}
+.cmp{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:10px 12px;border-radius:12px;background:var(--sunk)}
+#more-box>summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--muted);list-style:none;padding:4px 0}
+#more-box>summary::-webkit-details-marker{display:none}
+#more-box[open]>summary{margin-bottom:12px}
+#more-box .in2{display:grid;gap:14px}
 
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);
   padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -320,11 +345,6 @@ nav.tabs button[aria-current="page"]{color:var(--accent)}
   <form class="sheet" id="sheet" autocomplete="off"><div class="in">
     <div class="grab"></div>
     <div class="row"><h2 id="s-title">Add</h2><button type="button" class="linkbtn" id="s-close">Close</button></div>
-    <button type="button" class="smsbtn" id="sms-btn">📩 Paste a MoMo or Airtel SMS to fill this in</button>
-    <div id="sms-box" class="field" hidden>
-      <textarea id="sms-text" rows="3" placeholder="Long-press here and tap Paste"></textarea>
-      <div class="hint" id="sms-hint">Copy the SMS from your messages app, then paste it here.</div>
-    </div>
     <div class="seg" role="group" aria-label="Type">
       <button type="button" data-type="expense" aria-pressed="true">Spent</button>
       <button type="button" data-type="income" aria-pressed="false">Received</button>
@@ -339,16 +359,23 @@ nav.tabs button[aria-current="page"]{color:var(--accent)}
     <div class="grid2">
       <div class="field"><label for="f-acct" id="f-acct-label">Paid from</label><select id="f-acct"></select></div>
       <div class="field" id="to-field" hidden><label for="f-to">Moved to</label><select id="f-to"></select></div>
-      <div class="field"><label for="f-date">Date</label><input id="f-date" type="date"></div>
+      <div class="field" id="note-quick"><label for="f-note">Note</label><input id="f-note" type="text" placeholder="e.g. boda to campus"></div>
     </div>
-    <div class="grid2">
-      <div class="field"><label for="f-fee">MoMo / bank charge</label><input id="f-fee" type="text" inputmode="decimal" placeholder="0"></div>
-      <div class="field"><label for="f-note">Note</label><input id="f-note" type="text" placeholder="e.g. boda to site"></div>
-    </div>
-    <div class="field" id="mood-field"><label>How did you feel? <span style="font-weight:400">(optional)</span></label>
-      <div class="chips" id="f-moods"></div>
-      <div class="chips" id="f-worth"><button type="button" class="chip" data-worth="worth" aria-pressed="false">👍 Worth it</button><button type="button" class="chip" data-worth="regret" aria-pressed="false">👎 Regret it</button></div>
-    </div>
+    <details id="more-box"><summary id="more-sum">＋ Date, charge, feeling, paste SMS</summary><div class="in2">
+      <div class="grid2">
+        <div class="field"><label for="f-date">Date</label><input id="f-date" type="date"></div>
+        <div class="field"><label for="f-fee">MoMo / bank charge</label><input id="f-fee" type="text" inputmode="decimal" placeholder="0"></div>
+      </div>
+      <div class="field" id="mood-field"><label>How did you feel? <span style="font-weight:400">(optional)</span></label>
+        <div class="chips" id="f-moods"></div>
+        <div class="chips" id="f-worth"><button type="button" class="chip" data-worth="worth" aria-pressed="false">👍 Worth it</button><button type="button" class="chip" data-worth="regret" aria-pressed="false">👎 Regret it</button></div>
+      </div>
+      <button type="button" class="smsbtn" id="sms-btn">📩 Paste a MoMo or Airtel SMS to fill this in</button>
+      <div id="sms-box" class="field" hidden>
+        <textarea id="sms-text" rows="3" placeholder="Long-press here and tap Paste"></textarea>
+        <div class="hint" id="sms-hint">Copy the SMS from your messages app, then paste it here.</div>
+      </div>
+    </div></details>
     <button class="btn" id="s-save" type="submit">Save</button>
     <button class="btn danger" id="s-del" type="button" hidden>Delete</button>
   </div></form>
@@ -428,7 +455,9 @@ function dayLabel(iso){const t=isoDate(new Date()),y=isoDate(new Date(Date.now()
   return parseIso(iso).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}
 function acctName(id){const a=S.cfg.accounts.find(x=>x.id===id);return a?a.name:"Removed account"}
 function short(name){return String(name).split(/ \(| &/)[0]}
-function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,3200)}
+// A toast can carry an undo: tapping it runs the undo.
+function toast(msg,undo){const t=document.getElementById("toast");t.textContent=msg;t.hidden=false;toast.undo=undo||null;t.style.cursor=undo?"pointer":"";
+  clearTimeout(toast._t);toast._t=setTimeout(()=>{t.hidden=true;toast.undo=null},undo?5500:3200)}
 function allTx(){return [...S.tx.values()]}
 function monthTx(k){return allTx().filter(t=>t.date&&t.date.slice(0,7)===k)}
 // The period on screen: a single day, a month or a year, anchored on S.pd.
@@ -956,6 +985,210 @@ function gapAction(kind,acct){
   S.tx.set(t.id,t); persist(); render(); toast("Logged "+ugx(t.amount)+". Tap it in Activity to add what it was.");
 }
 
+// ---------- quick add: your most repeated cash spends, one tap each ----------
+function favourites(){
+  const since=isoDate(addDays(today0(),-90)), m={};
+  const bills=new Set((S.cfg.subs||[]).map(s=>s.name.toLowerCase()));
+  for(const t of S.tx.values()){if(t.type!=="expense"||t.src==="sms"||t.src==="gap"||!t.date||t.date<since||["subs","rent","utilities","loans"].includes(t.cat)||bills.has((t.note||"").toLowerCase()))continue;
+    const k=t.cat+"|"+t.amount+"|"+t.acct+"|"+(t.note||"").toLowerCase().trim();
+    const e=m[k]||(m[k]={cat:t.cat,amount:t.amount,acct:t.acct,note:t.note||"",n:0,last:0});e.n++;e.last=Math.max(e.last,t.ts||0)}
+  return Object.values(m).filter(e=>e.n>=2).sort((a,b)=>b.n-a.n||b.last-a.last).slice(0,8);
+}
+function quickRow(){
+  const f=favourites(); if(!f.length)return "";
+  return '<div><div class="label" style="margin-bottom:8px">Quick add</div><div class="quick">'+f.map((e,i)=>'<button data-fav="'+i+'"><b>'+compact(e.amount)+'</b>'+esc(short(e.note||CATNAME[e.cat]))+'</button>').join("")+'</div></div>';
+}
+function quickAdd(i){
+  const e=favourites()[i]; if(!e)return;
+  const t={id:uid(),type:"expense",amount:e.amount,fee:0,cat:e.cat,acct:e.acct,date:isoDate(new Date()),note:e.note,ts:Date.now()};
+  saveTx(t); toast("Added "+(e.note||CATNAME[e.cat])+" "+plain(e.amount)+" · tap to undo",()=>{deleteTx(t.id);toast("Undone")});
+}
+
+// ---------- making money last: an allowance plan, and how long your money lasts ----------
+function spentBetween(a,b){let s=0;for(const t of S.tx.values())if(t.date&&t.date>=a&&t.date<=b)s+=outOf(t);return s}
+function activePlan(){
+  const p=S.cfg.plan, today=isoDate(new Date()); if(!p||today<p.start||today>p.end)return null;
+  const days=Math.round((parseIso(p.end)-parseIso(p.start))/864e5)+1, elapsed=Math.round((today0()-parseIso(p.start))/864e5)+1, left=days-elapsed+1;
+  const spentToday=dailyMaps().out[today]||0, spent=spentBetween(p.start,today), before=spent-spentToday;
+  const perDay=Math.max(0,(p.amount-before)/left), expected=p.amount*elapsed/days;
+  return Object.assign({},p,{days,elapsed,left,spent,spentToday,perDay,todayLeft:perDay-spentToday,remaining:p.amount-spent,behind:spent-expected,weekN:Math.ceil(elapsed/7),weeks:Math.ceil(days/7)});
+}
+function planLine(p){return p.behind>p.amount*.03?'<span style="color:var(--bad);font-weight:600">'+ugx(p.behind)+' over pace</span>':'<span style="color:var(--good);font-weight:600">On track</span>'}
+function planCard(){
+  const p=activePlan(); if(!p)return "";
+  const pct=Math.min(100,p.spent/p.amount*100), tp=p.elapsed/p.days*100;
+  return '<button class="card" data-view="plan" style="text-align:left;width:100%;color:inherit"><div class="row"><h2>'+esc(p.name||"Money plan")+'</h2><span class="small muted">Week '+p.weekN+' of '+p.weeks+'</span></div>'+
+    '<div class="meter" style="margin-top:10px;position:relative"><i class="'+(p.behind>p.amount*.03?"over":"")+'" style="width:'+pct.toFixed(1)+'%"></i></div><div style="position:relative;height:0"><span style="position:absolute;left:'+tp.toFixed(1)+'%;top:-12px;width:2px;height:12px;background:var(--fg);opacity:.5"></span></div>'+
+    '<div class="row small" style="margin-top:8px"><span>'+ugx(Math.max(0,p.remaining))+' left · '+planLine(p)+'</span><span class="muted">to '+esc(parseIso(p.end).toLocaleDateString("en-GB",{day:"numeric",month:"short"}))+'</span></div></button>';
+}
+// A fresh upkeep payment: offer to spread it over the weeks it must cover.
+function upkeepPrompt(){
+  const since=isoDate(addDays(today0(),-14)), p=S.cfg.plan;
+  const u=sortTx(allTx().filter(t=>t.type==="income"&&t.cat==="upkeep"&&t.date>=since))[0];
+  if(!u||S.cfg.planAsked===u.id||(p&&p.start>=u.date))return "";
+  return '<div class="card gap"><b>Your upkeep of '+ugx(u.amount)+' arrived</b><p class="small" style="margin:4px 0 10px">How many weeks must it last? Sente will give you a daily amount and tell you if you\'re running ahead.</p>'+
+    '<div class="chips">'+[4,6,8,12,16].map(w=>'<button class="chip" data-planweeks="'+w+'" data-planamt="'+u.amount+'" data-plandate="'+u.date+'" data-planfrom="'+esc(u.id)+'">'+w+' weeks</button>').join("")+
+    '<button class="chip" data-planno="'+esc(u.id)+'">Not now</button></div></div>';
+}
+function avgDaily(){
+  const f=firstDate(); if(!f)return 0; const days=Math.min(60,Math.max(7,Math.round((today0()-parseIso(f))/864e5)+1));
+  return spentBetween(isoDate(addDays(today0(),-(days-1))),isoDate(new Date()))/days;
+}
+function runway(){
+  const avg=avgDaily(); if(!avg)return null;
+  const bal=balances(), owe=debts().filter(a=>a.kind==="loan").reduce((s,a)=>s+Math.max(0,-(bal[a.id]||0)),0), money=totalBal()-owe;
+  const days=Math.max(0,Math.floor(money/avg));
+  return {avg,money,owe,days,date:addDays(today0(),days),need:avg*30.44};
+}
+function runwayCard(){
+  const r=runway(); if(!r)return "";
+  return '<div class="card"><div class="row"><h2>How long your money lasts</h2></div>'+
+    '<div class="big2" style="margin-top:8px">'+(r.days>=365?"Over a year":r.days+" days")+'</div><div class="small muted">until about '+esc(r.date.toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}))+', if no more money came in</div>'+
+    '<div class="kv" style="margin-top:10px"><span>Money you have'+(r.owe?' (after loans)':'')+'</span><b>'+ugx(r.money)+'</b></div><div class="kv"><span>Your usual spending</span><b>'+ugx(r.avg)+' a day</b></div>'+
+    '<div class="kv"><span>To keep going after that</span><b>'+ugx(r.need)+' a month</b></div></div>';
+}
+function planView(){
+  const p=activePlan(), tb=totalBal();
+  let h='';
+  if(p){
+    h+=planCard().replace('data-view="plan"','')+'<div class="card"><div class="kv"><span>Safe to spend today</span><b>'+ugx(Math.max(0,p.todayLeft))+'</b></div><div class="kv"><span>Daily amount from here</span><b>'+ugx(p.perDay)+'</b></div>'+
+      '<div class="kv"><span>Spent so far</span><span>'+ugx(p.spent)+' of '+ugx(p.amount)+'</span></div><div class="kv"><span>Days left</span><span>'+p.left+'</span></div></div>'+
+      '<button class="btn danger" id="plan-stop">End this plan</button>';
+  }else h+='<p class="note">Spread a sum (your upkeep, a payment, or what\'s in your wallets) over the weeks it must cover. Sente gives you a daily amount and warns you if you\'re running ahead.</p>';
+  h+='<form id="plan-form" class="card" style="display:grid;gap:12px"><div class="label">'+(p?"Start a new plan":"New plan")+'</div><div class="field"><label for="pl-name">Name</label><input type="text" id="pl-name" value="Upkeep"></div>'+
+    '<div class="grid2"><div class="field"><label for="pl-amt">Amount</label><input type="text" id="pl-amt" inputmode="decimal" value="'+plain(Math.max(0,tb))+'"></div><div class="field"><label for="pl-weeks">Weeks</label><input type="text" id="pl-weeks" inputmode="numeric" value="12"></div></div>'+
+    '<button class="btn" type="submit">Start plan</button></form>';
+  return h+runwayCard();
+}
+// Safe to spend today: from your plan if one is running, else what's left after this month's bills and loans, spread over the days left.
+function safeToday(){
+  const p=activePlan(); if(p)return {v:p.todayLeft,sub:"keeps "+(p.name||"your plan")+" on track"};
+  const t0=today0(), end=new Date(t0.getFullYear(),t0.getMonth()+1,0), left=Math.round((end-t0)/864e5)+1, endIso=isoDate(end), bal=balances();
+  const spentToday=dailyMaps().out[isoDate(t0)]||0;
+  let due=0; for(const s of S.cfg.subs||[]){const dd=nextDue(s);if(dd>0&&dd<left)due+=subMonthly(s)}
+  for(const a of debts())if(a.kind==="loan"&&a.due&&a.due<=endIso)due+=Math.max(0,-(bal[a.id]||0));
+  const per=(totalBal()+spentToday-due)/left;
+  return {v:per-spentToday,sub:due?"after "+ugx(due)+" of bills and loans due this month":"spread over the "+left+" days left this month"};
+}
+
+// ---------- hustle: jobs, who owes you, and an income goal ----------
+const JOBST=[["quoted","Quoted"],["working","Working on it"],["done","Done, awaiting payment"],["paid","Paid"]];
+function earnedIn(a,b){let s=0;for(const t of S.tx.values())if(t.type==="income"&&t.date>=a&&t.date<=b&&!["upkeep","gift","refund"].includes(t.cat))s+=Number(t.amount)||0;return s}
+function planHustle(){
+  const jobs=S.cfg.jobs||[], k=monthKey(new Date()), earned=earnedIn(k+"-01",k+"-31"), goal=Number(S.cfg.incomeGoal)||0;
+  const owed=jobs.filter(j=>j.status==="done").reduce((s,j)=>s+(Number(j.amount)||0),0), pipe=jobs.filter(j=>j.status==="quoted"||j.status==="working").reduce((s,j)=>s+(Number(j.amount)||0),0);
+  let h='<div class="card"><div class="label">Earned this month</div><div class="big2" style="margin-top:4px">'+ugx(earned)+'</div>';
+  if(goal){const p=Math.min(100,earned/goal*100);h+='<div class="small muted">'+Math.round(p)+'% of your '+ugx(goal)+' goal</div><div class="meter" style="margin-top:10px"><i style="width:'+p.toFixed(1)+'%;background:var(--good)"></i></div>'}
+  h+='<div class="grid2" style="margin-top:12px"><div><div class="label">Clients owe you</div><b class="num">'+ugx(owed)+'</b></div><div><div class="label">In progress</div><b class="num">'+ugx(pipe)+'</b></div></div>'+
+    '<form id="goal-inc-form" class="row" style="margin-top:12px;gap:8px"><input type="text" id="inc-goal" inputmode="decimal" placeholder="Monthly income goal" value="'+(goal?plain(goal):"")+'" aria-label="Monthly income goal"><button class="btn ghost" type="submit">Set</button></form></div>';
+  const grp=(label,list)=>list.length?'<div class="group"><div class="label">'+label+'</div><div class="list">'+list.map(j=>li({title:esc(j.client||"Client")+(j.what?' · '+esc(j.what):''),sub:esc((JOBST.find(s=>s[0]===j.status)||[,""])[1]+(j.date?" · "+dayLabel(j.date):"")),val:'<span class="num">'+plain(j.amount)+'</span>',view:"job",arg:j.id})).join("")+'</div></div>':'';
+  h+=grp("Waiting for payment",jobs.filter(j=>j.status==="done"))+grp("In progress",jobs.filter(j=>j.status==="quoted"||j.status==="working"))+grp("Paid",jobs.filter(j=>j.status==="paid").slice(-8).reverse());
+  if(!jobs.length)h+='<div class="card empty" style="padding:20px"><b>No jobs yet</b>Log design gigs, quotes and who still owes you. When a client pays, one tap records the income.</div>';
+  return h+'<button class="btn" data-view="job-new" style="width:100%">Add a job</button>';
+}
+function jobForm(j){
+  j=j||{};
+  return '<form id="job-form" class="card" style="display:grid;gap:12px" data-job="'+esc(j.id||"")+'"><div class="field"><label for="j-client">Client</label><input type="text" id="j-client" value="'+esc(j.client||"")+'" placeholder="e.g. Sarah, Guild office"></div>'+
+    '<div class="field"><label for="j-what">What</label><input type="text" id="j-what" value="'+esc(j.what||"")+'" placeholder="e.g. Logo, poster, CV design"></div>'+
+    '<div class="grid2"><div class="field"><label for="j-amt">Amount</label><input type="text" id="j-amt" inputmode="decimal" value="'+(j.amount?plain(j.amount):"")+'"></div><div class="field"><label for="j-date">Date</label><input type="date" id="j-date" value="'+esc(j.date||isoDate(new Date()))+'"></div></div>'+
+    '<div class="field"><label for="j-status">Status</label><select id="j-status">'+JOBST.filter(s=>s[0]!=="paid"||j.status==="paid").map(([k,l])=>'<option value="'+k+'"'+(j.status===k?' selected':'')+'>'+l+'</option>').join("")+'</select></div>'+
+    '<button class="btn" type="submit">'+(j.id?"Save":"Add job")+'</button></form>';
+}
+function jobView(id){
+  const j=(S.cfg.jobs||[]).find(x=>x.id===id); if(!j)return '<div class="card empty"><b>Not found</b></div>';
+  let h='';
+  if(j.status!=="paid")h+='<div class="card" style="display:grid;gap:10px"><b>Got paid?</b><div class="grid2"><select id="j-wallet" aria-label="Paid into">'+wallets().map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join("")+'</select><button class="btn" data-jobpaid="'+esc(id)+'">Record payment</button></div>'+
+    '<button class="linkbtn" data-jobpaidonly="'+esc(id)+'" style="justify-self:start">Already logged from a message? Just mark it paid</button></div>';
+  return h+jobForm(j)+'<button class="btn danger" data-deljob="'+esc(id)+'">Remove job</button>';
+}
+
+// ---------- bills: spotted from repeat payments, and reminders before they're due ----------
+function detectBills(){
+  const since=isoDate(addDays(today0(),-120)), g={}, have=new Set((S.cfg.subs||[]).map(s=>s.name.toLowerCase())), no=new Set(S.cfg.billNo||[]);
+  for(const t of S.tx.values()){if(t.type!=="expense"||!t.date||t.date<since||["food","transport","fun","other"].includes(t.cat)&&!t.note)continue;
+    const name=(t.note||CATNAME[t.cat]).replace(/^to /i,"").trim(), key=name.toLowerCase()+"|"+Math.round(t.amount/500);
+    (g[key]=g[key]||{name,amount:t.amount,cat:t.cat,list:[]}).list.push(t)}
+  const out=[];
+  for(const [key,e] of Object.entries(g)){const months=new Set(e.list.map(t=>t.date.slice(0,7)));if(months.size<2||e.list.length>months.size+1)continue;
+    const days=e.list.map(t=>Number(t.date.slice(8))), spread=Math.max(...days)-Math.min(...days); if(spread>6)continue;
+    if(have.has(e.name.toLowerCase())||no.has(key))continue;
+    out.push({key,name:e.name,amount:e.amount,day:Math.round(days.reduce((a,b)=>a+b,0)/days.length)})}
+  return out.slice(0,4);
+}
+function billSuggest(){
+  const b=detectBills(); if(!b.length)return "";
+  return '<div class="group"><div class="label">Looks like a regular bill</div><div class="list">'+b.map(x=>'<div class="li"><span class="t"><div>'+esc(x.name)+'</div><small>About day '+x.day+' each month</small></span><span class="v num">'+plain(x.amount)+'</span>'+
+    '<button class="linkbtn" data-billadd="'+esc(x.key)+'">Add</button><button class="linkbtn" style="color:var(--muted)" data-billno="'+esc(x.key)+'" aria-label="Not a bill">✕</button></div>').join("")+'</div></div>';
+}
+function billDueCard(){
+  const soon=(S.cfg.subs||[]).map(s=>({s,dd:nextDue(s)})).filter(x=>x.dd<=2&&(S.cfg.billSeen||{})[x.s.id]!==isoDate(addDays(today0(),x.dd)));
+  if(!soon.length)return "";
+  return '<div class="card"><div class="row"><b>Coming up</b><button class="linkbtn" id="bills-ok" style="color:var(--muted)">Got it</button></div>'+soon.map(x=>'<div class="kv"><span>'+esc(x.s.name)+' · '+(x.dd===0?"today":x.dd===1?"tomorrow":"in 2 days")+'</span><b>'+ugx(subMonthly(x.s))+'</b></div>').join("")+'</div>';
+}
+
+// ---------- PIN lock ----------
+async function pinHash(pin,salt){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt+":"+pin));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+const LK={mode:null,buf:"",first:"",hiddenAt:0};
+function showLock(mode){
+  LK.mode=mode;LK.buf="";LK.first="";
+  let el=$("lock"); if(!el){el=document.createElement("div");el.id="lock";el.className="lock";document.body.appendChild(el)}
+  el.hidden=false; paintLock();
+}
+function paintLock(msg){
+  const title=LK.mode==="unlock"?"Enter your PIN":LK.mode==="set"?(LK.first?"Enter it again":"Choose a 4-digit PIN"):"Enter your current PIN";
+  $("lock").innerHTML='<div class="in"><div class="brand" style="font-size:28px">Sente<i>.</i></div><b>'+title+'</b><div class="pinrow">'+[0,1,2,3].map(i=>'<i class="'+(i<LK.buf.length?"on":"")+'"></i>').join("")+'</div>'+
+    '<div class="small" style="min-height:18px;color:var(--bad)">'+(msg||"")+'</div><div class="pinpad">'+[1,2,3,4,5,6,7,8,9].map(n=>'<button data-pin="'+n+'">'+n+'</button>').join("")+
+    (LK.mode==="unlock"?'<button data-pinforgot style="font-size:12.5px;background:none">Forgot?</button>':'<button data-pincancel style="font-size:13px;background:none">Cancel</button>')+'<button data-pin="0">0</button><button data-pin="del" aria-label="Delete">⌫</button></div></div>';
+}
+async function pinKey(k){
+  if(k==="del"){LK.buf=LK.buf.slice(0,-1);paintLock();return}
+  if(LK.buf.length>=4)return; LK.buf+=k; paintLock(); if(LK.buf.length<4)return;
+  const pin=LK.buf; await new Promise(r=>setTimeout(r,120));
+  if(LK.mode==="set"){if(!LK.first){LK.first=pin;LK.buf="";paintLock();return}
+    if(pin!==LK.first){LK.first="";LK.buf="";paintLock("Didn't match. Try again.");return}
+    const salt=randomKey(); S.cfg.pin={salt,hash:await pinHash(pin,salt)}; $("lock").hidden=true; saveCfg("PIN set. Sente will ask for it when you open it.");return}
+  const ok=S.cfg.pin&&await pinHash(pin,S.cfg.pin.salt)===S.cfg.pin.hash;
+  if(!ok){LK.buf="";paintLock("Wrong PIN");return}
+  if(LK.mode==="remove"){S.cfg.pin=null;$("lock").hidden=true;saveCfg("PIN removed");return}
+  if(LK.mode==="change"){LK.mode="set";LK.buf="";LK.first="";paintLock();return}
+  $("lock").hidden=true;
+}
+function securityView(){
+  return '<p class="note">A PIN keeps your money private if someone else picks up your phone. Sente asks for it when you open it and after a minute away.</p><div class="list">'+
+    (S.cfg.pin?li({title:"Change PIN",attr:' data-pinmode="change"'})+li({title:"Remove PIN",attr:' data-pinmode="remove"'}):li({title:"Set a PIN",attr:' data-pinmode="set"'}))+'</div>'+
+    '<p class="note">If you forget it, the only way in is to erase this phone\'s Sente data, so keep the Sheet backup on (Settings → Auto-capture).</p>';
+}
+
+// ---------- appearance & reminders ----------
+function applyTheme(){const t=S.cfg.theme||"auto";if(t==="auto")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t}
+function themeView(){
+  const t=S.cfg.theme||"auto";
+  return '<div class="list">'+[["auto","Follow my phone"],["light","Light"],["dark","Dark"]].map(([k,l])=>li({title:l,val:t===k?'<b style="color:var(--accent)">✓</b>':'',attr:' data-theme-set="'+k+'"'})).join("")+'</div>';
+}
+const APP_URL="https://kbmikhael1.github.io/sente/";
+function remindView(){
+  return '<p class="note">Messages are captured on their own, but cash isn\'t. A nightly nudge from MacroDroid (already on your phone) helps you log it before you forget.</p>'+
+    '<div class="card"><b>Set it up once (2 minutes)</b><ol class="steps"><li>MacroDroid → <b>Add Macro</b>, name it <b>Sente reminder</b>.</li>'+
+    '<li><b>Trigger</b>: Date/Time → <b>Day/Time Trigger</b> → 9:00 PM, every day.</li>'+
+    '<li><b>Action</b>: Notification → <b>Display Notification</b>. Title: <b>Sente</b>. Text: <b>Log today\'s cash spending</b>.</li>'+
+    '<li>In the same action, set <b>Notification press action</b> → Open website → paste the link below. Tapping the reminder opens Sente straight on the Add screen.</li></ol>'+
+    '<button class="btn ghost" id="copy-addlink" style="width:100%;margin-top:6px">Copy the link</button><div id="addlink-box"></div></div>';
+}
+
+// ---------- activity: filter by category and compare with the period before ----------
+function prevRange(){const keep={pk:S.pk,pd:S.pd,m:S.month};shiftPeriod(-1);const r=pRange(),l=pLabel();S.pk=keep.pk;S.pd=keep.pd;S.month=keep.m;return {r,l}}
+function compareLine(){
+  if(S.pk==="day")return "";
+  // While the period is still running, compare like for like: the same number of days from the start of the one before.
+  const cr=pRange(), today=isoDate(new Date()), {r,l:l0}=prevRange(); let l=l0;
+  if(today>=cr.from&&today<=cr.to){const n=Math.round((today0()-parseIso(cr.from))/864e5);r.to=isoDate(addDays(parseIso(r.from),n));l=l0+" (first "+(n+1)+" days)"}
+  const cur=sumList(pTx().filter(t=>t.date<=today)), prev=sumList(allTx().filter(t=>t.date>=r.from&&t.date<=r.to));
+  if(!prev.out&&!cur.out)return "";
+  let mover=null; for(const c of new Set([...Object.keys(cur.byCat),...Object.keys(prev.byCat)])){const d=(cur.byCat[c]||0)-(prev.byCat[c]||0);if(!mover||Math.abs(d)>Math.abs(mover[1]))mover=[c,d]}
+  const ch=prev.out?(cur.out-prev.out)/prev.out*100:null;
+  return '<div class="cmp"><span>vs '+esc(l)+': <b>'+(ch==null?"new":(ch>=0?"▲ ":"▼ ")+Math.abs(Math.round(ch))+"%")+'</b></span>'+(mover&&mover[1]?'<span class="muted">'+esc(short(CATNAME[mover[0]]||mover[0]))+' '+(mover[1]>0?"+":"−")+compact(Math.abs(mover[1]))+'</span>':'')+'</div>';
+}
+
 // ---------- debts ----------
 function dueLabel(a){
   if(!a.due)return ""; const d=Math.round((parseIso(a.due)-today0())/864e5);
@@ -1053,8 +1286,13 @@ function renderHome(){
   if(budTotal){const p=Math.min(100,sm.out/budTotal*100);
     h+='<div class="meter"><i style="width:'+p.toFixed(1)+'%"></i></div><div class="small" style="margin-top:6px;opacity:.85">'+
       (sm.out<=budTotal?ugx(budTotal-sm.out)+" left of your "+ugx(budTotal)+" budget":ugx(sm.out-budTotal)+" over your "+ugx(budTotal)+" budget")+'</div>';}
+  // Income goal, and what's safe to spend today (only when looking at the present).
+  const goal=Number(S.cfg.incomeGoal)||0, r=pRange(), today=isoDate(new Date()), now=today>=r.from&&today<=r.to&&S.pk!=="year";
+  if(goal&&S.pk==="month"){const e=earnedIn(r.from,r.to),p=Math.min(100,e/goal*100);
+    h+='<div class="small" style="margin-top:12px;opacity:.85">Earned '+ugx(e)+' of your '+compact(goal)+' goal</div><div class="meter" style="margin-top:6px"><i style="width:'+p.toFixed(1)+'%;background:#52D3A2"></i></div>'}
+  if(now){const sf=safeToday();h+='<div class="safe"><span>Safe to spend today<br><span style="opacity:.7;font-size:12px">'+esc(sf.sub)+'</span></span><b>'+ugx(Math.max(0,sf.v))+'</b></div>'}
   h+='</div>';
-  h=rereadCard()+quietCard()+inboxCard()+gapCards()+h+(S.pk==="month"?storyCard(S.month):"");
+  h=rereadCard()+quietCard()+upkeepPrompt()+billDueCard()+inboxCard()+gapCards()+h+quickRow()+planCard()+(S.pk==="month"?storyCard(S.month):"");
   h+='<div><div class="row" style="margin-bottom:8px"><span class="label">Balances now</span><span class="num small muted">'+ugx(totalBal())+'</span></div><div class="accts">'+
     wallets().map(a=>'<div class="acct"><span class="small muted">'+esc(a.name)+'</span><b class="'+(bal[a.id]<0?"neg":"")+'">'+ugx(bal[a.id])+'</b></div>').join("")+'</div></div>';
   h+=debtCard(false);
@@ -1062,9 +1300,10 @@ function renderHome(){
   const cats=Object.entries(sm.byCat).sort((a,b)=>b[1]-a[1]);
   if(cats.length){
     const top=Math.max(...cats.map(c=>Math.max(c[1],Number(S.cfg.budgets[c[0]])||0)));
-    h+='<div class="card"><div class="row" style="margin-bottom:12px"><h2>Where it went</h2>'+(S.pk==="month"?'<button class="linkbtn" data-goto="plan">Budgets</button>':'')+'</div><div class="bars">'+
-      cats.map(([c,val])=>{const b=S.pk==="month"?Number(S.cfg.budgets[c])||0:0,p=b?val/b*100:val/top*100,cls=b?(val>b?"over":val>b*.85?"near":""):"";
-        return '<div class="bar"><div class="row"><span>'+esc(CATNAME[c]||c)+'</span><span class="num">'+plain(val)+(b?' <span class="muted">/ '+compact(b)+'</span>':'')+'</span></div><div class="meter"><i class="'+cls+'" style="width:'+Math.min(100,p).toFixed(1)+'%'+(cls?'':';background:'+(CATCOL[c]||"var(--accent)"))+'"></i></div></div>'}).join("")+'</div></div>';
+    const showAll=S.catsOpen||cats.length<=5;
+    h+='<div class="card"><div class="row" style="margin-bottom:12px"><h2>Where it went</h2>'+(S.pk==="month"?'<button class="linkbtn" data-plantab="budgets">Budgets</button>':'')+'</div><div class="bars">'+
+      (showAll?cats:cats.slice(0,5)).map(([c,val])=>{const b=S.pk==="month"?Number(S.cfg.budgets[c])||0:0,p=b?val/b*100:val/top*100,cls=b?(val>b?"over":val>b*.85?"near":""):"";
+        return '<div class="bar"><div class="row"><span>'+esc(CATNAME[c]||c)+'</span><span class="num">'+plain(val)+(b?' <span class="muted">/ '+compact(b)+'</span>':'')+'</span></div><div class="meter"><i class="'+cls+'" style="width:'+Math.min(100,p).toFixed(1)+'%'+(cls?'':';background:'+(CATCOL[c]||"var(--accent)"))+'"></i></div></div>'}).join("")+'</div>'+(showAll?'':'<button class="linkbtn" id="cats-more" style="margin-top:10px">Show all '+cats.length+' categories</button>')+'</div>';
     const bk=buckets();
     if(bk)h+='<div class="card chart"><div class="cardhead" style="margin-bottom:8px"><h2>'+(S.pk==="year"?"Month by month":"Day by day")+'</h2>'+expBtn("bars","Details")+'</div><div class="tapchart" data-view="bars">'+barChart(bk)+'</div></div>';
   }
@@ -1079,14 +1318,19 @@ function renderActivity(){
   v.innerHTML='<h1 class="ptitle">'+esc(pLabel(true))+'</h1>'+
     '<input type="search" id="a-q" placeholder="Search notes, categories, accounts" value="'+esc(S.q)+'" aria-label="Search">'+
     '<div class="chips">'+f.map(([k,l])=>'<button class="chip" data-filter="'+k+'" aria-pressed="'+(S.filter===k)+'">'+l+'</button>').join("")+'</div>'+
-    '<div id="a-list">'+activityList(filteredActivity())+'</div>';
+    '<select id="a-cat" aria-label="Category"><option value="">All categories</option>'+[...EXP,...INC].filter(([c])=>pTx().some(t=>t.cat===c)||S.catf===c).map(([c,n])=>'<option value="'+c+'"'+(S.catf===c?' selected':'')+'>'+esc(n)+'</option>').join("")+'</select>'+
+    compareLine()+'<div id="a-list">'+activityList(filteredActivity())+'</div>';
 }
 function filteredActivity(){
-  let list=sortTx(pTx()); if(S.filter!=="all")list=list.filter(t=>t.type===S.filter);
+  let list=sortTx(pTx()); if(S.filter!=="all")list=list.filter(t=>t.type===S.filter); if(S.catf)list=list.filter(t=>t.cat===S.catf);
   const q=S.q.toLowerCase(); if(q)list=list.filter(t=>((t.note||"")+" "+(CATNAME[t.cat]||"")+" "+acctName(t.acct)+" "+(t.mood&&MOOD[t.mood]?MOOD[t.mood][2]:"")+(t.worth==="regret"?" regret":"")).toLowerCase().includes(q));
   return list;
 }
-function activityList(list){return list.length?txGroups(list):'<div class="card empty"><b>No matching entries</b>'+(S.q||S.filter!=="all"?"Try another search or filter.":"Tap + to log your first one.")+'</div>'}
+function activityList(list){
+  if(!list.length)return '<div class="card empty"><b>No matching entries</b>'+(S.q||S.filter!=="all"||S.catf?"Try another search or filter.":"Tap + to log your first one.")+'</div>';
+  const out=list.reduce((s,t)=>s+outOf(t),0), inn=list.reduce((s,t)=>s+inOf(t),0);
+  return '<div class="small muted" style="margin:0 2px">'+list.length+' entries'+(out?' · out '+ugx(out):'')+(inn?' · in '+ugx(inn):'')+'</div>'+txGroups(list);
+}
 
 // ---------- insights ----------
 function projection(){
@@ -1300,7 +1544,7 @@ function timeCard(k){
 function renderInsights(){
   const v=document.getElementById("v-insights"), k=S.month;
   if(!S.tx.size){v.innerHTML='<div class="card empty"><b>Your insights live here</b>Projections, your money river, spending calendar, streaks and badges show up once you start logging. Tap + to add your first entry.</div>';return}
-  v.innerHTML=(S.pk==="month"?storyCard(k):"")+futureCard()+riverCard()+heatCard()+moodCard()+weekdayCard()+timeCard();
+  v.innerHTML=(S.pk==="month"?storyCard(k):"")+futureCard()+runwayCard()+riverCard()+heatCard()+moodCard()+weekdayCard()+timeCard();
 }
 // Full calendar: one month at a time, big cells showing what was spent, tap a day for its entries.
 function calFull(){
@@ -1393,9 +1637,9 @@ function closeStory(){clearTimeout(ST.timer);$("story").hidden=true}
 const li=(o)=>'<'+(o.view||o.attr?'button':'div')+' class="li"'+(o.view?' data-view="'+esc(o.view)+'"'+(o.arg!=null?' data-arg="'+esc(o.arg)+'"':''):'')+(o.attr||'')+'><span class="t"><div>'+o.title+'</div>'+(o.sub?'<small>'+o.sub+'</small>':'')+(o.meter||'')+'</span>'+
   (o.val!=null?'<span class="v">'+o.val+'</span>':'')+(o.view||o.attr?'<span class="chev">›</span>':'')+'</'+(o.view||o.attr?'button':'div')+'>';
 function renderPlan(){
-  const v=document.getElementById("v-plan"), tabs=[["budgets","Budgets"],["debts","Debts"],["goals","Goals"],["bills","Bills"]];
+  const v=document.getElementById("v-plan"), tabs=[["budgets","Budgets"],["debts","Debts"],["goals","Goals"],["bills","Bills"],["hustle","Hustle"]];
   v.innerHTML='<h1 class="ptitle">Plan</h1><div class="tabs2" role="tablist">'+tabs.map(([k,l])=>'<button data-plantab="'+k+'" aria-pressed="'+(S.planTab===k)+'">'+l+'</button>').join("")+'</div>'+
-    ({budgets:planBudgets,debts:planDebts,goals:planGoals,bills:planBills}[S.planTab]||planBudgets)();
+    ({budgets:planBudgets,debts:planDebts,goals:planGoals,bills:planBills,hustle:planHustle}[S.planTab]||planBudgets)();
 }
 function planBudgets(){
   const k=S.month, sm=summary(k), b=S.cfg.budgets, tot=Object.values(b).reduce((a,x)=>a+(Number(x)||0),0);
@@ -1407,7 +1651,8 @@ function planBudgets(){
   h+='</div>';
   if(cats.length)h+='<div class="list">'+cats.map(([c,n])=>{const lim=Number(b[c])||0,s=sm.byCat[c]||0,p=lim?Math.min(100,s/lim*100):0,cls=lim?(s>lim?"over":s>lim*.85?"near":""):"";
     return li({title:esc(n),val:'<span class="num">'+plain(s)+'</span>'+(lim?'<small class="muted" style="display:block;font-size:12px">of '+compact(lim)+'</small>':''),meter:lim?'<div class="meter"><i class="'+cls+'" style="width:'+p.toFixed(1)+'%"></i></div>':'',view:"budgets"})}).join("")+'</div>';
-  return h+'<button class="btn ghost" data-view="budgets" style="width:100%">'+(tot?"Change limits":"Set limits")+'</button>';
+  h+='<button class="btn ghost" data-view="budgets" style="width:100%">'+(tot?"Change limits":"Set limits")+'</button>';
+  return h+(activePlan()?planCard():'<div class="list">'+li({title:"Make money last",sub:"Spread your upkeep or any sum over the weeks it must cover",view:"plan"})+'</div>');
 }
 function planDebts(){
   const bal=balances(), list=debts(), open=list.filter(a=>Math.abs(bal[a.id]||0)>=1), done=list.filter(a=>Math.abs(bal[a.id]||0)<1);
@@ -1435,7 +1680,7 @@ function planBills(){
   let h='<div class="card"><div class="label">Every month</div><div class="big2" style="margin-top:4px">'+ugx(tot)+'</div>'+(subs.some(s=>s.cur==="USD")?'<div class="small muted">Dollar bills at '+plain(S.cfg.usdRate)+' per $1</div>':'')+'</div>';
   h+=subs.length?'<div class="list">'+subs.map(s=>{const dd=nextDue(s);return li({title:esc(s.name),sub:(s.cur==="USD"?"$"+esc(s.amount)+" · ":"")+(dd===0?"Due today":"Due in "+dd+" day"+(dd===1?"":"s")),val:'<span class="num">'+plain(subMonthly(s))+'</span>',view:"sub",arg:s.id})}).join("")+'</div>'
     :'<div class="card empty" style="padding:20px"><b>No bills yet</b>Claude, Netflix, your data bundle, rent…</div>';
-  return h+'<button class="btn" data-view="sub-new" style="width:100%">Add a bill</button>';
+  return h+billSuggest()+'<button class="btn" data-view="sub-new" style="width:100%">Add a bill</button>';
 }
 
 // ---------- Settings: a short list; each row opens its own page ----------
@@ -1449,6 +1694,8 @@ function renderMore(){
       li({title:"Dollar rate",sub:S.cfg.rateAuto!==false?"Updates automatically":"Set by you",val:'<span class="num">'+plain(S.cfg.usdRate)+'</span>',view:"rate"}),
       li({title:"Your time",sub:hourly()?"An hour of your work ≈ "+ugx(hourly()):"Shows prices as hours of work",view:"time"})])+
     grp("Messages",[li({title:"Auto-capture"+(needUp||S.cfg.capError?'<span class="dot"></span>':''),sub:esc(capStatus()),view:"capture"})])+
+    grp("App",[li({title:"Appearance",sub:({auto:"Follows your phone",light:"Light",dark:"Dark"})[S.cfg.theme||"auto"],view:"theme"}),
+      li({title:"PIN lock",sub:S.cfg.pin?"On":"Off",view:"security"}),li({title:"Nightly reminder",sub:"A 9pm nudge to log cash",view:"remind"})])+
     grp("Your data",[li({title:"Backup & export",sub:S.tx.size+" entries · last backup "+esc(last)+(S.cfg.cloudAt?" · Sheet copy "+esc(ago(S.cfg.cloudAt)):""),view:"backup"})])+
     '<p class="note" style="text-align:center">Sente · works offline · <a href="setup.html" target="_blank" rel="noopener" style="color:inherit">setup guide</a></p>';
 }
@@ -1599,7 +1846,8 @@ const VIEWS={
   period:[()=>"Choose a period",pickerView], river:[()=>"Money river",riverFull], cal:[()=>"Spending calendar",calFull], bars:[()=>S.pk==="year"?"Month by month":"Day by day",barsFull],
   wallets:[()=>"Wallets",walletsView], rate:[()=>"Dollar rate",rateView], time:[()=>"Your time",timeView], capture:[()=>"Auto-capture",captureView], backup:[()=>"Backup & export",backupView],
   budgets:[()=>"Budget limits",budgetsView], "debt-new":[()=>"Add a debt",debtNewView], debt:[a=>acctName(a),debtView], "goal-new":[()=>"New goal",goalNewView],
-  goal:[a=>((S.cfg.goals||[]).find(g=>g.id===a)||{}).name||"Goal",goalView], "sub-new":[()=>"Add a bill",subNewView], sub:[a=>((S.cfg.subs||[]).find(s=>s.id===a)||{}).name||"Bill",subView]};
+  goal:[a=>((S.cfg.goals||[]).find(g=>g.id===a)||{}).name||"Goal",goalView], "sub-new":[()=>"Add a bill",subNewView], plan:[()=>"Make money last",planView], "job-new":[()=>"Add a job",()=>jobForm()],
+  job:[a=>((S.cfg.jobs||[]).find(j=>j.id===a)||{}).client||"Job",jobView], security:[()=>"PIN lock",securityView], theme:[()=>"Appearance",themeView], remind:[()=>"Nightly reminder",remindView], sub:[a=>((S.cfg.subs||[]).find(s=>s.id===a)||{}).name||"Bill",subView]};
 function openView(kind,arg){
   if(!VIEWS[kind])return; const was=!!S.view; S.view={kind,arg};
   if(kind==="period")S.pick={tab:S.pk,y:Number(S.pd.slice(0,4)),m:Number(S.pd.slice(5,7))};
@@ -1699,7 +1947,7 @@ function openSheet(id){
   S.fcat=t&&t.cat?t.cat:"food"; S.fmood=t?t.mood||null:null; S.fworth=t?t.worth||null:null; setType(t?t.type:"expense"); paintMood();
   $("s-del").hidden=!t; $("s-del").classList.remove("armed"); $("s-del").textContent="Delete";
   $("sms-btn").hidden=!!t; $("sms-box").hidden=true; $("sms-text").value=""; $("sms-hint").className="hint"; $("sms-hint").textContent="Copy the SMS from your messages app, then paste it here.";
-  $("sheet-root").hidden=false; if(t)setTimeout(()=>$("f-amount").focus(),60);
+  $("more-box").open=!!t; $("sheet-root").hidden=false; setTimeout(()=>$("f-amount").focus(),60);
 }
 function closeSheet(){$("sheet-root").hidden=true;S.editing=null}
 $("f-amount").addEventListener("input",amountHint);
@@ -1708,7 +1956,7 @@ $("f-cats").addEventListener("click",e=>{const b=e.target.closest("[data-cat]");
 $("f-moods").addEventListener("click",e=>{const b=e.target.closest("[data-mood]");if(!b)return;S.fmood=S.fmood===b.dataset.mood?null:b.dataset.mood;paintMood()});
 $("f-worth").addEventListener("click",e=>{const b=e.target.closest("[data-worth]");if(!b)return;S.fworth=S.fworth===b.dataset.worth?null:b.dataset.worth;paintMood()});
 $("sms-btn").addEventListener("click",async()=>{
-  $("sms-box").hidden=false;
+  $("sms-box").hidden=false;$("more-box").open=true;
   try{if(navigator.clipboard&&navigator.clipboard.readText){const txt=await navigator.clipboard.readText();const p=parseSms(txt);if(p){$("sms-text").value=txt;applySms(p);return}}}catch(_){}
   $("sms-text").focus();
 });
@@ -1798,7 +2046,7 @@ document.addEventListener("click",e=>{
     if(a.kind==="loan")moveSheet(a.id,w,"Borrowed from "+a.name);else moveSheet(w,a.id,"Lent to "+a.name);return}
   // messages Sente couldn't place
   if((x=T("[data-unlog]"))){const u=(S.cfg.capUnread||[]).find(q=>q.hash===x.dataset.unlog);if(!u)return;S.cfg.capUnread=S.cfg.capUnread.filter(q=>q!==u);S.cfg.capSeen=[...(S.cfg.capSeen||[]),u.hash].slice(-500);persist();
-    openSheet(null);$("sms-box").hidden=false;$("sms-text").value=u.text;applySms(parseSms(u.text));if(u.at)$("f-date").value=isoDate(new Date(Date.parse(u.at)||Date.now()));paintView();return}
+    openSheet(null);$("sms-box").hidden=false;$("more-box").open=true;$("sms-text").value=u.text;applySms(parseSms(u.text));if(u.at)$("f-date").value=isoDate(new Date(Date.parse(u.at)||Date.now()));paintView();return}
   if((x=T("[data-undis]"))){S.cfg.capUnread=(S.cfg.capUnread||[]).filter(q=>q.hash!==x.dataset.undis);S.cfg.capSeen=[...(S.cfg.capSeen||[]),x.dataset.undis].slice(-500);saveCfg("Ignored");return}
   if((x=T("[data-badge]"))){toast(x.dataset.badge);return}
   if((x=T("[data-filter]"))){S.filter=x.dataset.filter;renderActivity();return}
@@ -1810,6 +2058,24 @@ document.addEventListener("click",e=>{
   if((x=T("[data-inacc]"))){acceptInbox(x.dataset.inacc);persist();render();toast("Added");return}
   if((x=T("[data-inedit]"))){const t=acceptInbox(x.dataset.inedit);if(!t)return;persist();render();openSheet(t.id);toast("Added. Change anything, then Save");return}
   if((x=T("[data-indis]"))){const i=S.cfg.inbox.find(q=>q.id===x.dataset.indis);if(i){S.cfg.capSeen=[...(S.cfg.capSeen||[]),i.hash,i.t.pairHash].filter(Boolean).slice(-500);S.cfg.inbox=S.cfg.inbox.filter(q=>q!==i)}saveCfg("Dismissed");return}
+  if((x=T("[data-fav]"))){quickAdd(Number(x.dataset.fav));return}
+  if((x=T("[data-planweeks]"))){const w=Number(x.dataset.planweeks),st=x.dataset.plandate;
+    S.cfg.plan={name:"Upkeep",amount:Number(x.dataset.planamt),start:st,end:isoDate(addDays(parseIso(st),w*7-1))};S.cfg.planAsked=x.dataset.planfrom;saveCfg("Plan started: "+ugx(activePlan()?activePlan().perDay:0)+" a day");return}
+  if((x=T("[data-planno]"))){S.cfg.planAsked=x.dataset.planno;saveCfg();return}
+  if((x=T("[data-billadd]"))){const b=detectBills().find(q=>q.key===x.dataset.billadd);if(b){S.cfg.subs=[...(S.cfg.subs||[]),{id:uid(),name:b.name.slice(0,40),amount:b.amount,cur:"UGX",day:Math.min(28,b.day)}];saveCfg("Bill added")}return}
+  if((x=T("[data-billno]"))){S.cfg.billNo=[...(S.cfg.billNo||[]),x.dataset.billno];saveCfg();return}
+  if((x=T("[data-jobpaid]"))||(x=T("[data-jobpaidonly]"))){const id=x.dataset.jobpaid||x.dataset.jobpaidonly,j=(S.cfg.jobs||[]).find(q=>q.id===id);if(!j)return;
+    if(x.dataset.jobpaid){const t={id:uid(),type:"income",amount:Number(j.amount)||0,fee:0,cat:"freelance",acct:$("j-wallet").value,date:isoDate(new Date()),note:(j.client||"Client")+(j.what?" · "+j.what:""),ts:Date.now()};S.tx.set(t.id,t);j.paidTx=t.id}
+    j.status="paid";j.paidOn=isoDate(new Date());closeView();saveCfg("Nice one! "+ugx(j.amount)+" earned");return}
+  if((x=T("[data-deljob]"))){if(x.dataset.armed!=="1"){x.dataset.armed="1";x.textContent="Tap again to remove";return}
+    S.cfg.jobs=(S.cfg.jobs||[]).filter(j=>j.id!==x.dataset.deljob);closeView();saveCfg("Removed");return}
+  if((x=T("[data-pin]"))){pinKey(x.dataset.pin);return}
+  if((x=T("[data-pincancel]"))){$("lock").hidden=true;return}
+  if((x=T("[data-pinforgot]"))){if(!LK.forgot){LK.forgot=true;paintLock("Tap Forgot? again to erase Sente on this phone. You can restore from your Sheet after.");return}
+    try{localStorage.removeItem(KEY)}catch(_){} location.reload();return}
+  if((x=T("[data-pinmode]"))){showLock(x.dataset.pinmode);return}
+  if((x=T("[data-theme-set]"))){S.cfg.theme=x.dataset.themeSet;applyTheme();saveCfg();return}
+  if((x=T("#toast"))&&toast.undo){const u=toast.undo;toast.undo=null;$("toast").hidden=true;u();return}
   if((x=T("[data-gaplog]"))){gapAction("log",x.dataset.gaplog);return}
   if((x=T("[data-gapfix]"))){gapAction("fix",x.dataset.gapfix);return}
   if((x=T("[data-gapno]"))){gapAction("no",x.dataset.gapno);return}
@@ -1825,6 +2091,10 @@ document.addEventListener("click",e=>{
   if(id==="save-rate"){const r=parseAmt($("usd-rate").value);if(isNaN(r)||r<=0){toast("Enter shillings per dollar, e.g. 3700");return}S.cfg.usdRate=r;saveCfg("Dollar rate saved");return}
   if(id==="reread"){el.querySelector("small,div")?el.querySelector(".t>div").textContent="Re-reading…":el.textContent="Re-reading…";rereadAll().then(()=>{if(S.view)paintView()});return}
   if(id==="reread-no"){S.cfg.reread=true;saveCfg("You can do it later in Settings → Auto-capture");return}
+  if(id==="cats-more"){S.catsOpen=true;render();return}
+  if(id==="bills-ok"){const seen=Object.assign({},S.cfg.billSeen);for(const s of S.cfg.subs||[]){const dd=nextDue(s);if(dd<=2)seen[s.id]=isoDate(addDays(today0(),dd))}S.cfg.billSeen=seen;saveCfg();return}
+  if(id==="plan-stop"){if(el.dataset.armed!=="1"){el.dataset.armed="1";el.textContent="Tap again to end it";return}S.cfg.plan=null;saveCfg("Plan ended");return}
+  if(id==="copy-addlink"){copyText(APP_URL+"?add=1","addlink-box","Link");return}
   if(id==="quiet-ok"){S.cfg.quietSeen=S.cfg.capLastAt||Date.now();saveCfg();return}
   if(id==="inbox-all"){const n=S.cfg.inbox.length;S.cfg.inbox.slice().forEach(i=>acceptInbox(i.id));saveCfg("Added "+n+" entries");return}
   if(id==="inbox-more"){S.inboxOpen=true;render();return}
@@ -1858,6 +2128,7 @@ document.addEventListener("click",e=>{
     if(S.tx.size&&!restoreArmed){restoreArmed=true;el.querySelector(".t>div").textContent="This replaces what's on the phone. Tap again";return}
     restoreArmed=false; $("restore-file").click(); return}
 });
+document.addEventListener("change",e=>{if(e.target.id==="a-cat"){S.catf=e.target.value;renderActivity()}});
 document.addEventListener("input",e=>{
   if(e.target.id==="a-q"){S.q=e.target.value;$("a-list").innerHTML=activityList(filteredActivity());return}
   if((e.target.id==="r-cut"||e.target.id==="r-extra")&&S.proj){
@@ -1879,6 +2150,17 @@ document.addEventListener("submit",e=>{
     if(S.cfg.accounts.some(a=>a.id===id)){toast(name+" is already in your debts");return}
     S.cfg.accounts.push({id,name:preset?loanName(name):name.slice(0,40),opening:kind==="loan"?-amt:amt,kind,lender:preset?name:null,wallet:w,due:$("debt-due").value||null});
     S.planTab="debts"; closeView(); saveCfg("Added"); return}
+  if(form.id==="plan-form"){const amt=parseAmt($("pl-amt").value),w=parseInt($("pl-weeks").value,10);
+    if(!(amt>0)){toast("Enter the amount to spread");return} if(!(w>=1&&w<=52)){toast("Weeks should be 1 to 52");return}
+    const st=isoDate(new Date()); S.cfg.plan={name:($("pl-name").value.trim()||"Money plan").slice(0,30),amount:amt,start:st,end:isoDate(addDays(parseIso(st),w*7-1))};
+    saveCfg("Plan started: "+ugx(amt/(w*7))+" a day");return}
+  if(form.id==="goal-inc-form"){const g=parseAmt($("inc-goal").value||"0");if(isNaN(g)||g<0){toast("Check the amount");return}S.cfg.incomeGoal=g||null;saveCfg(g?"Goal set: "+ugx(g)+" a month":"Goal cleared");return}
+  if(form.id==="job-form"){const amt=parseAmt($("j-amt").value||"0"),client=$("j-client").value.trim();
+    if(!client){toast("Who's the client?");return} if(isNaN(amt)||amt<0){toast("Check the amount");return}
+    const data={client:client.slice(0,40),what:$("j-what").value.trim().slice(0,60),amount:amt,date:$("j-date").value||isoDate(new Date()),status:$("j-status").value};
+    const jid=form.dataset.job, jobs=S.cfg.jobs||[];
+    S.cfg.jobs=jid?jobs.map(j=>j.id===jid?Object.assign({},j,data):j):[...jobs,Object.assign({id:uid()},data)];
+    S.planTab="hustle"; closeView(); saveCfg(jid?"Saved":"Job added"); return}
   if(form.dataset.goalform){const gid=form.dataset.goalform,n=parseAmt(form.querySelector("input").value),dir=e.submitter&&e.submitter.dataset.dir==="-1"?-1:1;
     if(isNaN(n)||n<=0){toast("Enter an amount");return}
     S.cfg.goals=(S.cfg.goals||[]).map(g=>g.id===gid?Object.assign({},g,{saved:Math.max(0,(Number(g.saved)||0)+dir*n)}):g);
@@ -1886,12 +2168,18 @@ document.addEventListener("submit",e=>{
 });
 
 // ---------- boot ----------
-load(); go("home"); fetchRate(); fetchCapture();
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){fetchRate();fetchCapture()}});
+load(); applyTheme(); go("home"); if(S.cfg.pin)showLock("unlock"); fetchRate(); fetchCapture();
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="hidden"){LK.hiddenAt=Date.now();return}
+  // Away for more than a minute: ask for the PIN again.
+  if(S.cfg.pin&&LK.hiddenAt&&Date.now()-LK.hiddenAt>60e3&&(!$("lock")||$("lock").hidden))showLock("unlock");
+  fetchRate();fetchCapture()});
+// The nightly reminder opens Sente on the Add screen (?add=1).
+if(new URLSearchParams(location.search).get("add")){history.replaceState(null,"",location.pathname);openSheet(null)}
 // "Share to Sente" from Google Messages arrives as ?text=... (see share_target in the manifest).
 (function(){const sp=new URLSearchParams(location.search),shared=sp.get("text")||sp.get("title");
   if(!shared)return; history.replaceState(null,"",location.pathname);
-  openSheet(null); $("sms-box").hidden=false; $("sms-text").value=shared; applySms(parseSms(shared))})();
+  openSheet(null); $("sms-box").hidden=false;$("more-box").open=true; $("sms-text").value=shared; applySms(parseSms(shared))})();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 })();
