@@ -375,13 +375,13 @@ nav.tabs button[aria-current="page"]{color:var(--accent)}
 const EXP = [
   ["food","Food & groceries"],["transport","Transport (boda, taxi)"],["data","Airtime & data"],
   ["rent","Rent"],["utilities","Yaka & water"],["family","Family support"],["giving","Church & giving"],
-  ["subs","Subscriptions"],["learning","Books & courses"],["work","Work & tools"],["health","Health"],
-  ["fun","Going out"],["personal","Clothes & personal"],["loans","Loan interest & fees"],["other","Other"]];
-const INC = [["salary","Salary"],["freelance","Freelance & design work"],["gift","Gift"],["refund","Refund"],["other_in","Other income"]];
+  ["subs","Subscriptions"],["learning","School & projects"],["work","Work & tools"],["health","Health"],
+  ["fun","Going out"],["personal","Clothes & shoes"],["grooming","Grooming & toiletries"],["loans","Loan interest & fees"],["other","Other"]];
+const INC = [["upkeep","Upkeep & allowance"],["freelance","Freelance & design work"],["salary","Salary"],["gift","Gift"],["refund","Refund"],["other_in","Other income"]];
 const CATNAME = Object.fromEntries([...EXP,...INC,["transfer","Transfer"]]);
 const CATCOL = {food:"#E2572B",transport:"#F5A524",data:"#3C8DBC",rent:"#7B3F7A",utilities:"#1F8A70",family:"#D9467A",giving:"#B04A8C",
-  subs:"#5B6CC4",learning:"#2E9E9E",work:"#A0703B",health:"#E07A5F",fun:"#E3A92B",personal:"#9C5BB0",loans:"#8F2E35",other:"#9A8C98",
-  salary:"#1E8A63",freelance:"#3FB58A",gift:"#F5A524",refund:"#3C8DBC",other_in:"#7FB89A",transfer:"#7D6272",
+  subs:"#5B6CC4",learning:"#2E9E9E",work:"#A0703B",health:"#E07A5F",fun:"#E3A92B",personal:"#9C5BB0",grooming:"#4F8FBF",loans:"#8F2E35",other:"#9A8C98",
+  upkeep:"#2FA37A",salary:"#1E8A63",freelance:"#3FB58A",gift:"#F5A524",refund:"#3C8DBC",other_in:"#7FB89A",transfer:"#7D6272",
   _fees:"#6B5B73",_kept:"#1E8A63",_draw:"#9A8C98",_rest:"#B9A7B3"};
 const ACCTCOL = ["#7B3F7A","#3C8DBC","#A0703B","#1F8A70","#D9467A","#5B6CC4"];
 const MOODS = [["happy","😊","Happy"],["stressed","😤","Stressed"],["bored","😴","Bored"],["social","🎉","With people"],["needed","✅","Needed it"]];
@@ -553,7 +553,9 @@ function streaks(){
 // Works on the usual Ugandan formats: "You have sent UGX 50,000 to JOHN ... Fee UGX 1,000 ... balance UGX 120,000".
 const KW=[[/umeme|yaka|electric|uedcl|power/,"utilities"],[/nwsc|water/,"utilities"],[/airtime|bundle|internet|wifi|\bdata\b/,"data"],
   [/safeboda|uber|bolt|faras|taxi|boda|fuel|petrol|shell|total/,"transport"],[/dstv|gotv|startimes|netflix|spotify|showmax|claude|openai|google|apple/,"subs"],
-  [/school|tuition|course|book|university/,"learning"],[/hospital|clinic|pharmacy|medic|drug/,"health"],[/church|tithe|offering|mosque/,"giving"],
+  [/school|tuition|course|book|university|stationer|printing|photocop|project|campus/,"learning"],
+  [/lotion|deodor|perfume|cologne|vaseline|nivea|soap|toothpaste|barber|salon|haircut|shav/,"grooming"],
+  [/clothes|shoes|sneaker|boutique|owino|tailor/,"personal"],[/hospital|clinic|pharmacy|medic|drug/,"health"],[/church|tithe|offering|mosque/,"giving"],
   [/\brent\b|landlord/,"rent"],[/supermarket|carrefour|shoprite|capital shoppers|quality|mega standard|restaurant|cafe|java|food|market/,"food"]];
 function titleCase(s){return s.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()).trim()}
 function findAcct(re,fallback){const a=wallets().find(x=>re.test(x.name.toLowerCase()));return a?a.id:fallback}
@@ -621,7 +623,7 @@ function parseSms(txt){
   if(d1)date=d1[1]+"-"+d1[2]+"-"+d1[3]; else if(d2){const y=d2[3].length===2?"20"+d2[3]:d2[3];date=y+"-"+pad(+d2[2])+"-"+pad(+d2[1])}
   if(date&&(isNaN(parseIso(date))||date>isoDate(new Date())))date=null;
   const reason=(s.match(/reason:?\s*([^.]{1,60})/i)||[])[1];
-  let cat=type==="income"?(/salary|payroll/.test(lo)?"salary":"other_in"):"other";
+  let cat=type==="income"?(/salary|payroll/.test(lo)?"salary":/upkeep|allowance|stipend|government|ministry|bursary|scholarship/.test(lo)?"upkeep":"other_in"):"other";
   if(type==="expense"){
     const hit=KW.find(k=>k[0].test(lo)); if(hit)cat=hit[1];
     if(who){const prev=sortTx(allTx()).find(t=>t.type==="expense"&&t.note&&t.note.toLowerCase().includes(who.toLowerCase()));if(prev)cat=prev.cat}
@@ -1341,7 +1343,7 @@ const PERSONA={food:["The Foodie","Your stomach is your biggest investor."],tran
   data:["The Connected One","Bundles keep your world turning."],rent:["The Homebody","Keeping a roof over it all."],utilities:["The Homebody","Lights on, taps running."],
   family:["The Big Heart","Your money looks after your people."],giving:["The Big Heart","Generous to the core."],subs:["The Subscriber","Your apps thank you."],
   learning:["The Builder","Investing in your own head."],work:["The Builder","Spending to build something."],health:["The Self-Carer","Health comes first."],
-  fun:["The Social Butterfly","Life is for living."],personal:["The Sharp Dresser","Looking the part."],other:["The Mystery","Hard to pin down, and that's fine."]};
+  fun:["The Social Butterfly","Life is for living."],personal:["The Sharp Dresser","Looking the part."],grooming:["The Fresh One","Always well put together."],other:["The Mystery","Hard to pin down, and that's fine."]};
 function buildStory(k){
   const txs=monthTx(k); if(txs.length<3)return null;
   const sm=summary(k), mon=monthLong(k), exp=txs.filter(t=>t.type==="expense"), slides=[];
