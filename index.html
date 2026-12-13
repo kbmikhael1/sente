@@ -166,6 +166,19 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:6px 0 2px}
 .badge.locked{opacity:.38;filter:grayscale(1)}
 .pill{display:inline-block;background:var(--accent-soft);color:var(--fg);border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600}
 .inrow{border-top:1px solid var(--line);padding:12px 0 2px}
+.orig{margin:8px 0 2px;font-size:13px}
+.orig summary{color:var(--accent);font-weight:600;cursor:pointer;list-style:none}
+.orig summary::-webkit-details-marker{display:none}
+.orig summary::before{content:"▸ "}.orig[open] summary::before{content:"▾ "}
+.orig p{margin:6px 0 0;padding:10px 12px;background:var(--sunk);border-radius:10px;color:var(--fg);line-height:1.45;white-space:normal;overflow-wrap:anywhere}
+button.bar{display:block;width:100%;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.donut{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:center}
+.donut svg{width:150px;height:150px}
+.donut .lg{display:grid;gap:2px;min-width:0}
+.donut .lg button{display:grid;grid-template-columns:10px 1fr auto;gap:8px;align-items:center;background:none;border:0;padding:5px 0;color:inherit;font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.donut .lg i{width:10px;height:10px;border-radius:3px}
+.donut .lg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:360px){.donut{grid-template-columns:1fr;justify-items:center}.donut .lg{width:100%}}
 .inbtns{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-top:8px}
 .inbtns .btn{padding:9px 12px}
 .card.gap{border-color:var(--mango);background:linear-gradient(0deg,var(--surface),var(--surface)) padding-box}
@@ -355,6 +368,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent)}
       <input id="f-amount" type="text" inputmode="decimal" placeholder="0" aria-label="Amount in UGX">
       <div class="hint" id="f-amount-hint">Type 15k for 15,000 or 1.2m for 1,200,000</div>
     </div>
+    <details class="orig" id="orig-box" hidden><summary>From this message</summary><p id="orig-text"></p></details>
     <div class="field" id="cat-field"><label>Category</label><div class="chips" id="f-cats"></div></div>
     <div class="grid2">
       <div class="field"><label for="f-acct" id="f-acct-label">Paid from</label><select id="f-acct"></select></div>
@@ -637,17 +651,21 @@ function parseSms(txt){
     if(/\bpaid\b|repayment|repaid|debited/.test(lo))return Object.assign(base,{type:"repay",lender,note:"Repaid "+loanName(lender)});
     if(/deposit|received|credited|disburs/.test(lo))return Object.assign(base,{type:"borrow",lender,note:"Borrowed from "+lender});
   }
-  // A real payment message carries a balance, a transaction ID or a past-tense verb. Adverts with prices don't.
-  const evidence=bal!=null||!!tid||/you have|you've|\bsent\b|received|\bpaid\b|bought|withdr|debited|credited|deposit|transferred/.test(lo);
-  if(!evidence&&/dial|\*\d+[*#]|offer|\bwin\b|promo|stand a chance|buy now|get \d|subscribe|bonus/.test(lo))return Object.assign(base,{type:"ignore"});
-  base.weak=!evidence;
+  // A finished payment prints the new balance or a transaction ID. A request still waiting for your approval isn't money moved yet,
+  // and an advert that mentions an amount ("keep above UGX 50,000 to win") has neither.
+  if(bal==null&&/\brequest(ed)?\b|authori[sz]e|approv|confirm|pending|enter (your )?pin|will be (debited|deducted|charged)|being processed/.test(lo))return Object.assign(base,{type:"ignore"});
+  const proof=bal!=null||!!tid;
+  if(!proof&&/dial|\*\d+[*#]|offer|\bwin\b|\bwon\b|winner|prize|chance|t ?& ?cs?\b|terms|\bdnd\b|promo|buy now|get \d|subscribe|bonus|reward|cashback|\bdraw\b|keep (a balance )?above/.test(lo))return Object.assign(base,{type:"ignore"});
+  // Without a balance or ID Sente can't be sure, so the message waits for you instead of going in.
+  base.weak=!proof;
   let type="expense";
   const sentByYou=/you have sent|you sent|you have paid|you paid|payment of|paid to|sent to|^sent\b|^paid\b|\bdebited\b/.test(lo);
   if(/withdr[ae]wn?|withdrawal|cash ?out/.test(lo))type="withdraw";
   else if(!sentByYou&&/received|credited|cash ?in|deposit|sent you/.test(lo))type="income";
   const stop="(?=\\s*(?:\\(|\\+?\\d|,|\\.\\s|\\.$|\\bon\\b|\\bat\\b|\\bref|\\breason|\\bfee|\\bid\\b|\\btid|\\btxn|$))";
-  const nm=s.match(new RegExp((type==="income"?"\\bfrom":"\\bto")+"\\s+(?:\\+?\\d[\\d ]{6,}\\s*)?([A-Za-z][A-Za-z .'&-]{1,40}?)"+stop,"i"));
-  const who=nm?titleCase(nm[1]):"";
+  const nm=s.match(new RegExp((type==="expense"?"\\bto":"\\bfrom")+"\\s+(?:\\+?\\d[\\d ]{6,}\\s*)?([A-Za-z][A-Za-z .'&-]{1,40}?)"+stop,"i"));
+  // Adverts tacked on the end ("to get 500MBs") aren't the person you paid.
+  const who=nm&&!/^(get|download|dial|enjoy|win|buy|join|use|your)\b/i.test(nm[1])?titleCase(nm[1]):"";
   let date=null; const d1=s.match(/(\d{4})-(\d{2})-(\d{2})/), d2=s.match(/\b(\d{1,2})[\/-](\d{1,2})[\/-](\d{2,4})\b/);
   if(d1)date=d1[1]+"-"+d1[2]+"-"+d1[3]; else if(d2){const y=d2[3].length===2?"20"+d2[3]:d2[3];date=y+"-"+pad(+d2[2])+"-"+pad(+d2[1])}
   if(date&&(isNaN(parseIso(date))||date>isoDate(new Date())))date=null;
@@ -657,7 +675,7 @@ function parseSms(txt){
     const hit=KW.find(k=>k[0].test(lo)); if(hit)cat=hit[1];
     if(who){const prev=sortTx(allTx()).find(t=>t.type==="expense"&&t.note&&t.note.toLowerCase().includes(who.toLowerCase()));if(prev)cat=prev.cat}
   }
-  const note=(who?(type==="income"?"From ":"To ")+who:"")+(reason?(who?" · ":"")+reason.trim():"");
+  const note=(who?(type==="income"?"From ":type==="withdraw"?"Cash out at ":"To ")+who:"")+(reason?(who?" · ":"")+reason.trim():"");
   return Object.assign(base,{type,who,date,cat,note:note.slice(0,120)});
 }
 function applySms(p){
@@ -708,6 +726,7 @@ function noteLoanDue(p,at){
 function txFromSms(p,text,at){
   const ts=Date.parse(at)||Date.now(), w=p.acct||(wallets()[0]||{}).id;
   const t={id:uid(),amount:p.amount,fee:p.fee||0,date:p.date||isoDate(new Date(ts)),note:p.note||"",ts,src:"sms",smsHash:smsHash(text)};
+  if(text)t.sms=String(text).replace(/\s+/g," ").trim().slice(0,600);
   if(p.tid)t.tid=p.tid; if(p.num)t.num=p.num; if(p.via)t.via=p.via;
   if(p.type==="withdraw"){t.type="transfer";t.cat="transfer";t.acct=w;t.toAcct=findAcct(/cash/,"cash")}
   else if(p.type==="repay"){const L=ensureLoan(p.lender,w);Object.assign(t,{type:"transfer",cat:"transfer",acct:w,toAcct:L.id})}
@@ -810,6 +829,7 @@ function capLink(){return S.cfg.capUrl+"?key="+S.cfg.capKey}
 function ingest(rows){
   const seen=new Set([...allTx().flatMap(t=>[t.smsHash,t.pairHash]),...S.cfg.inbox.flatMap(i=>[i.hash,i.t.pairHash]),...(S.cfg.capSeen||[])].filter(Boolean));
   const skip=h=>{S.cfg.capSeen=[...(S.cfg.capSeen||[]),h].slice(-500)};
+  if(!allTx().some(t=>t.src==="sms"))S.cfg.readerV=READER_V;
   const put=(t,text,at,h)=>{if(S.cfg.autoAdd)S.tx.set(t.id,t);else S.cfg.inbox.push({id:uid(),hash:h,text:text.slice(0,600),at,t})};
   let n=0;
   // A notification can hold several messages at once (Google Messages groups them): split them apart first.
@@ -847,7 +867,7 @@ async function rereadAll(){
   for(const t of allTx())if(t.src==="gap"||(t.src==="sms"&&(hs.has(t.smsHash)||hs.has(t.pairHash)))){S.tx.delete(t.id);removed++}
   const used=new Set(allTx().flatMap(t=>[t.acct,t.toAcct]));
   S.cfg.accounts=S.cfg.accounts.filter(a=>!a.auto||used.has(a.id));
-  Object.assign(S.cfg,{inbox:[],capUnread:[],capSeen:[],gapSeen:{},ownNums:[],reread:true});
+  Object.assign(S.cfg,{inbox:[],capUnread:[],capSeen:[],gapSeen:{},ownNums:[],reread:true,readerV:READER_V});
   const keep=S.cfg.autoAdd; S.cfg.autoAdd=true; const n=ingest(j.rows); S.cfg.autoAdd=keep;
   for(const t of allTx()){const e=t.smsHash&&edits[t.smsHash];if(e&&e.type===t.type){Object.assign(t,{cat:e.cat,note:e.note,edited:true});if(e.mood)t.mood=e.mood;if(e.worth)t.worth=e.worth}}
   S.cfg.capSince=j.last; S.cfg.capChecked=Date.now(); syncOpenings(); persist(); render();
@@ -935,6 +955,7 @@ function inboxCard(){
       const where=isTr?acctName(t.acct)+" → "+acctName(t.toAcct):CATNAME[t.cat]+" · "+acctName(t.acct);
       return '<div class="inrow"><div class="row"><span style="min-width:0"><b>'+esc(t.note||CATNAME[t.cat]||entryKind(t))+'</b><div class="small muted">'+esc(entryKind(t)+" · "+where+" · "+dayLabel(t.date))+'</div></span>'+
         '<span class="num" style="text-align:right;white-space:nowrap'+(isIn?';color:var(--good)':'')+'">'+(isIn?"+":isTr?"":"−")+plain(t.amount)+(t.fee?'<small class="muted" style="display:block;font-size:11.5px">+'+plain(t.fee)+' charge</small>':'')+'</span></div>'+
+        (i.text?'<details class="orig"><summary>Show the message</summary><p>'+esc(i.text)+'</p></details>':'')+
         '<div class="inbtns"><button class="btn" data-inacc="'+esc(i.id)+'">Accept</button><button class="btn ghost" data-inedit="'+esc(i.id)+'">Edit</button><button class="btn ghost" data-indis="'+esc(i.id)+'" aria-label="Dismiss">✕</button></div></div>'}).join("")+
     (box.length>3&&!S.inboxOpen?'<button class="linkbtn" id="inbox-more">Show all '+box.length+'</button>':'')+'</div>';
 }
@@ -1215,9 +1236,11 @@ function debtCard(manage){
   }
   return h+'</div>';
 }
+// Bumped whenever the message reader changes enough that old entries should be re-read.
+const READER_V=2;
 function rereadCard(){
-  if(S.cfg.reread||!S.cfg.capUrl||!allTx().some(t=>t.src==="sms"))return "";
-  return '<div class="card gap"><div class="label">✨ Smarter message reading</div><p style="margin:6px 0 10px;font-size:14px">Sente now understands <b>loans</b> (borrowing and repaying aren\'t income or spending), <b>moves between your own MTN and Airtel</b>, and Airtel\'s double messages. Re-read your captured messages to fix the entries made from them and match your balances to your latest SMS.</p>'+
+  if((S.cfg.reread&&(S.cfg.readerV||1)>=READER_V)||!S.cfg.capUrl||!allTx().some(t=>t.src==="sms"))return "";
+  return '<div class="card gap"><div class="label">✨ Smarter message reading</div><p style="margin:6px 0 10px;font-size:14px">Sente now skips <b>promotions</b> and <b>requests waiting for your approval</b>: only messages with a new balance or transaction ID count as payments. Each entry also keeps its original message. Re-read your captured messages to remove wrong entries and match your balances to your latest SMS.</p>'+
     '<div class="inbtns" style="grid-template-columns:1fr auto"><button class="btn" id="reread">Re-read and fix</button><button class="btn ghost" id="reread-no">Not now</button></div></div>';
 }
 
@@ -1296,14 +1319,14 @@ function renderHome(){
   h+='<div><div class="row" style="margin-bottom:8px"><span class="label">Balances now</span><span class="num small muted">'+ugx(totalBal())+'</span></div><div class="accts">'+
     wallets().map(a=>'<div class="acct"><span class="small muted">'+esc(a.name)+'</span><b class="'+(bal[a.id]<0?"neg":"")+'">'+ugx(bal[a.id])+'</b></div>').join("")+'</div></div>';
   h+=debtCard(false);
-  if(sm.fees)h+='<div class="charges small">Charges '+esc(pIn())+': <b class="num">'+ugx(sm.fees)+'</b> in mobile money and bank fees.</div>';
+  if(sm.fees)h+='<button class="charges small" data-view="cat" data-arg="_fees" style="display:block;width:100%;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer">Charges '+esc(pIn())+': <b class="num">'+ugx(sm.fees)+'</b> in mobile money and bank fees. <span style="color:var(--accent);font-weight:600">See them ›</span></button>';
   const cats=Object.entries(sm.byCat).sort((a,b)=>b[1]-a[1]);
   if(cats.length){
     const top=Math.max(...cats.map(c=>Math.max(c[1],Number(S.cfg.budgets[c[0]])||0)));
     const showAll=S.catsOpen||cats.length<=5;
     h+='<div class="card"><div class="row" style="margin-bottom:12px"><h2>Where it went</h2>'+(S.pk==="month"?'<button class="linkbtn" data-plantab="budgets">Budgets</button>':'')+'</div><div class="bars">'+
       (showAll?cats:cats.slice(0,5)).map(([c,val])=>{const b=S.pk==="month"?Number(S.cfg.budgets[c])||0:0,p=b?val/b*100:val/top*100,cls=b?(val>b?"over":val>b*.85?"near":""):"";
-        return '<div class="bar"><div class="row"><span>'+esc(CATNAME[c]||c)+'</span><span class="num">'+plain(val)+(b?' <span class="muted">/ '+compact(b)+'</span>':'')+'</span></div><div class="meter"><i class="'+cls+'" style="width:'+Math.min(100,p).toFixed(1)+'%'+(cls?'':';background:'+(CATCOL[c]||"var(--accent)"))+'"></i></div></div>'}).join("")+'</div>'+(showAll?'':'<button class="linkbtn" id="cats-more" style="margin-top:10px">Show all '+cats.length+' categories</button>')+'</div>';
+        return '<button class="bar" data-view="cat" data-arg="'+esc(c)+'"><div class="row"><span>'+esc(CATNAME[c]||c)+'</span><span class="num">'+plain(val)+(b?' <span class="muted">/ '+compact(b)+'</span>':'')+' ›</span></div><div class="meter"><i class="'+cls+'" style="width:'+Math.min(100,p).toFixed(1)+'%'+(cls?'':';background:'+(CATCOL[c]||"var(--accent)"))+'"></i></div></button>'}).join("")+'</div>'+(showAll?'':'<button class="linkbtn" id="cats-more" style="margin-top:10px">Show all '+cats.length+' categories</button>')+'</div>';
     const bk=buckets();
     if(bk)h+='<div class="card chart"><div class="cardhead" style="margin-bottom:8px"><h2>'+(S.pk==="year"?"Month by month":"Day by day")+'</h2>'+expBtn("bars","Details")+'</div><div class="tapchart" data-view="bars">'+barChart(bk)+'</div></div>';
   }
@@ -1544,7 +1567,7 @@ function timeCard(k){
 function renderInsights(){
   const v=document.getElementById("v-insights"), k=S.month;
   if(!S.tx.size){v.innerHTML='<div class="card empty"><b>Your insights live here</b>Projections, your money river, spending calendar, streaks and badges show up once you start logging. Tap + to add your first entry.</div>';return}
-  v.innerHTML=(S.pk==="month"?storyCard(k):"")+futureCard()+runwayCard()+riverCard()+heatCard()+moodCard()+weekdayCard()+timeCard();
+  v.innerHTML=(S.pk==="month"?storyCard(k):"")+donutCard()+futureCard()+runwayCard()+riverCard()+heatCard()+moodCard()+weekdayCard()+timeCard();
 }
 // Full calendar: one month at a time, big cells showing what was spent, tap a day for its entries.
 function calFull(){
@@ -1577,6 +1600,45 @@ function barsFull(){
   const list=sortTx(allTx().filter(t=>t.date.startsWith(key))), sm=sumList(list);
   h+='<div><div class="row"><h2>'+esc(bk.label(sel))+'</h2><span class="num">'+(sm.out?"−"+plain(sm.out):"")+'</span></div>'+(list.length?txGroups(list.slice(0,60)):'<div class="card empty" style="padding:18px"><b>No entries</b></div>')+
     '<button class="btn ghost" '+(S.pk==="year"?'data-openmonth="'+key+'"':'data-openday="'+key+'"')+' style="width:100%;margin-top:10px">Show '+esc(bk.label(sel))+' across the app</button></div>';
+  return h;
+}
+
+// Breakdown ring: where the money went (or came from) in the period. Tap a slice or a name to see its entries.
+function catLabel(c){return c==="_fees"?"Mobile money & bank charges":CATNAME[c]||c}
+function catMatch(c){return c==="_fees"?t=>Number(t.fee)>0:t=>t.cat===c&&t.type!=="transfer"}
+function catAmt(c,t){return c==="_fees"?Number(t.fee)||0:Number(t.amount)||0}
+function donutSvg(parts,tot,label){
+  const R=56,W=20,C=2*Math.PI*R; let at=0,s='<svg viewBox="0 0 150 150" role="img" aria-label="'+esc(label)+'"><g transform="rotate(-90 75 75)">';
+  for(const [c,v] of parts){const len=v/tot*C,gap=parts.length>1?Math.min(1.5,len*.3):0;
+    s+='<circle data-view="cat" data-arg="'+esc(c)+'" cx="75" cy="75" r="'+R+'" fill="none" stroke="'+(CATCOL[c]||"#9A8C98")+'" stroke-width="'+W+'" stroke-dasharray="'+Math.max(0,len-gap).toFixed(2)+' '+C.toFixed(2)+'" stroke-dashoffset="'+(-at).toFixed(2)+'" style="cursor:pointer"><title>'+esc(catLabel(c))+'</title></circle>';at+=len}
+  return s+'</g><text x="75" y="72" text-anchor="middle" font-size="10" fill="var(--muted)">'+esc(label)+'</text><text x="75" y="89" text-anchor="middle" font-size="17" font-weight="700" fill="var(--fg)">'+esc(compact(tot))+'</text></svg>';
+}
+function donutCard(){
+  const list=pTx(), mode=S.donut||"out", by={};
+  for(const t of list){if(mode==="in"){if(t.type==="income")by[t.cat]=(by[t.cat]||0)+(Number(t.amount)||0)}
+    else{if(t.type==="expense")by[t.cat]=(by[t.cat]||0)+(Number(t.amount)||0);if(Number(t.fee))by._fees=(by._fees||0)+Number(t.fee)}}
+  const parts=Object.entries(by).filter(p=>p[1]>0).sort((a,b)=>b[1]-a[1]), tot=parts.reduce((a,p)=>a+p[1],0);
+  const tabs='<div class="chips" style="margin:0"><button class="chip" data-donut="out" aria-pressed="'+(mode==="out")+'">Spent</button><button class="chip" data-donut="in" aria-pressed="'+(mode==="in")+'">Received</button></div>';
+  let h='<div class="card"><div class="row" style="margin-bottom:12px"><h2>Breakdown</h2>'+tabs+'</div>';
+  if(!tot)return h+'<p class="lead" style="margin:0">Nothing '+(mode==="in"?"received":"spent")+' '+esc(pIn())+'.</p></div>';
+  return h+'<div class="donut">'+donutSvg(parts,tot,mode==="in"?"Received":"Spent")+'<div class="lg">'+parts.map(([c,v])=>
+    '<button data-view="cat" data-arg="'+esc(c)+'"><i style="background:'+(CATCOL[c]||"#9A8C98")+'"></i><span>'+esc(short(catLabel(c)))+'</span><b class="num">'+Math.round(v/tot*100)+'%</b></button>').join("")+'</div></div>'+
+    '<p class="note" style="margin:8px 0 0">Tap a slice or a name to see every entry in it.</p></div>';
+}
+// One category in detail: totals, its last six months, and every entry behind the figure.
+function catView(c){
+  const m=catMatch(c), list=sortTx(pTx().filter(m)), tot=list.reduce((a,t)=>a+catAmt(c,t),0), isIn=INC.some(x=>x[0]===c), sm=sumList(pTx());
+  const whole=isIn?sm.got:sm.out, share=whole?tot/whole:0;
+  let h='<p class="note">'+esc(pLabel(true))+(c==="loans"?'. Interest and charges on your loans. Repayments themselves aren\'t counted, they just move money to the debt.':c==="_fees"?'. What mobile money and the bank charged on top of your payments.':'')+'</p>';
+  h+='<div class="card"><div class="kv"><span>Total</span><b>'+ugx(tot)+'</b></div><div class="kv"><span>Entries</span><b>'+list.length+'</b></div>'+
+    (list.length>1?'<div class="kv"><span>Average each</span><b>'+ugx(tot/list.length)+'</b></div>':'')+
+    (whole?'<div class="kv"><span>Share of everything '+(isIn?"received":"spent")+'</span><b>'+Math.round(share*100)+'%</b></div>':'')+'</div>';
+  const end=S.pk==="year"?(S.pd.slice(0,4)===String(new Date().getFullYear())?monthKey(new Date()):S.pd.slice(0,4)+"-12"):S.month;
+  const ms=[0,1,2,3,4,5].map(i=>shiftMonth(end,i-5)), vals=ms.map(k=>monthTx(k).filter(m).reduce((a,t)=>a+catAmt(c,t),0));
+  if(vals.some(v=>v>0)){const bk={vals,ticks:[0,1,2,3,4,5],tick:i=>monthLabel(ms[i]).slice(0,3),now:ms.indexOf(S.month)};
+    h+='<div class="card chart"><h2 style="margin-bottom:8px">Last six months</h2>'+barChart(bk)+'</div>'}
+  const amtNote=c==="_fees"?'<p class="small muted" style="margin:0 2px 6px">Each entry shows the payment, with its charge underneath.</p>':'';
+  h+='<div><h2>Entries</h2>'+amtNote+(list.length?txGroups(list):'<div class="card empty" style="padding:18px"><b>None '+esc(pIn())+'</b></div>')+'</div>';
   return h;
 }
 
@@ -1847,7 +1909,7 @@ const VIEWS={
   wallets:[()=>"Wallets",walletsView], rate:[()=>"Dollar rate",rateView], time:[()=>"Your time",timeView], capture:[()=>"Auto-capture",captureView], backup:[()=>"Backup & export",backupView],
   budgets:[()=>"Budget limits",budgetsView], "debt-new":[()=>"Add a debt",debtNewView], debt:[a=>acctName(a),debtView], "goal-new":[()=>"New goal",goalNewView],
   goal:[a=>((S.cfg.goals||[]).find(g=>g.id===a)||{}).name||"Goal",goalView], "sub-new":[()=>"Add a bill",subNewView], plan:[()=>"Make money last",planView], "job-new":[()=>"Add a job",()=>jobForm()],
-  job:[a=>((S.cfg.jobs||[]).find(j=>j.id===a)||{}).client||"Job",jobView], security:[()=>"PIN lock",securityView], theme:[()=>"Appearance",themeView], remind:[()=>"Nightly reminder",remindView], sub:[a=>((S.cfg.subs||[]).find(s=>s.id===a)||{}).name||"Bill",subView]};
+  job:[a=>((S.cfg.jobs||[]).find(j=>j.id===a)||{}).client||"Job",jobView], security:[()=>"PIN lock",securityView], theme:[()=>"Appearance",themeView], remind:[()=>"Nightly reminder",remindView], cat:[a=>catLabel(a),catView], sub:[a=>((S.cfg.subs||[]).find(s=>s.id===a)||{}).name||"Bill",subView]};
 function openView(kind,arg){
   if(!VIEWS[kind])return; const was=!!S.view; S.view={kind,arg};
   if(kind==="period")S.pick={tab:S.pk,y:Number(S.pd.slice(0,4)),m:Number(S.pd.slice(5,7))};
@@ -1945,6 +2007,7 @@ function openSheet(id){
   $("f-amount").value=t?plain(t.amount):""; $("f-fee").value=t&&Number(t.fee)?plain(t.fee):"";
   $("f-note").value=t?t.note||"":""; $("f-date").value=t?t.date:isoDate(new Date());
   S.fcat=t&&t.cat?t.cat:"food"; S.fmood=t?t.mood||null:null; S.fworth=t?t.worth||null:null; setType(t?t.type:"expense"); paintMood();
+  $("orig-box").hidden=!(t&&t.sms); $("orig-box").open=false; $("orig-text").textContent=t&&t.sms||"";
   $("s-del").hidden=!t; $("s-del").classList.remove("armed"); $("s-del").textContent="Delete";
   $("sms-btn").hidden=!!t; $("sms-box").hidden=true; $("sms-text").value=""; $("sms-hint").className="hint"; $("sms-hint").textContent="Copy the SMS from your messages app, then paste it here.";
   $("more-box").open=!!t; $("sheet-root").hidden=false; setTimeout(()=>$("f-amount").focus(),60);
@@ -2050,6 +2113,7 @@ document.addEventListener("click",e=>{
   if((x=T("[data-undis]"))){S.cfg.capUnread=(S.cfg.capUnread||[]).filter(q=>q.hash!==x.dataset.undis);S.cfg.capSeen=[...(S.cfg.capSeen||[]),x.dataset.undis].slice(-500);saveCfg("Ignored");return}
   if((x=T("[data-badge]"))){toast(x.dataset.badge);return}
   if((x=T("[data-filter]"))){S.filter=x.dataset.filter;renderActivity();return}
+  if((x=T("[data-donut]"))){S.donut=x.dataset.donut;render();return}
   if((x=T("[data-delsub]"))){if(x.dataset.armed!=="1"){x.dataset.armed="1";x.textContent="Tap again to remove";return}
     S.cfg.subs=(S.cfg.subs||[]).filter(s=>s.id!==x.dataset.delsub);closeView();saveCfg("Bill removed");return}
   if((x=T("[data-delgoal]"))){if(x.dataset.armed!=="1"){x.dataset.armed="1";x.textContent="Tap again to remove";return}
@@ -2090,7 +2154,7 @@ document.addEventListener("click",e=>{
     S.cfg.accounts=[...out.map(o=>Object.assign({},S.cfg.accounts.find(a=>a.id===o.id),o)),...debts()]; saveCfg("Wallets saved"); return}
   if(id==="save-rate"){const r=parseAmt($("usd-rate").value);if(isNaN(r)||r<=0){toast("Enter shillings per dollar, e.g. 3700");return}S.cfg.usdRate=r;saveCfg("Dollar rate saved");return}
   if(id==="reread"){el.querySelector("small,div")?el.querySelector(".t>div").textContent="Re-reading…":el.textContent="Re-reading…";rereadAll().then(()=>{if(S.view)paintView()});return}
-  if(id==="reread-no"){S.cfg.reread=true;saveCfg("You can do it later in Settings → Auto-capture");return}
+  if(id==="reread-no"){S.cfg.reread=true;S.cfg.readerV=READER_V;saveCfg("You can do it later in Settings → Auto-capture");return}
   if(id==="cats-more"){S.catsOpen=true;render();return}
   if(id==="bills-ok"){const seen=Object.assign({},S.cfg.billSeen);for(const s of S.cfg.subs||[]){const dd=nextDue(s);if(dd<=2)seen[s.id]=isoDate(addDays(today0(),dd))}S.cfg.billSeen=seen;saveCfg();return}
   if(id==="plan-stop"){if(el.dataset.armed!=="1"){el.dataset.armed="1";el.textContent="Tap again to end it";return}S.cfg.plan=null;saveCfg("Plan ended");return}
