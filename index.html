@@ -661,7 +661,10 @@ function parseSms(txt){
   }
   // A finished payment prints the new balance or a transaction ID. A request still waiting for your approval isn't money moved yet,
   // and an advert that mentions an amount ("keep above UGX 50,000 to win") has neither.
-  if(bal==null&&/\brequest(ed)?\b|authori[sz]e|approv|confirm|pending|enter (your )?pin|will be (debited|deducted|charged)|being processed/.test(lo))return Object.assign(base,{type:"ignore"});
+  // MTN sends the fee only in the request ("requested a withdrawal ... total fee UGX 980"), so it's remembered for the completion message.
+  if(bal==null&&/\brequest(ed)?\b|authori[sz]e|approv|confirm|pending|enter (your )?pin|will be (debited|deducted|charged)|being processed/.test(lo)){
+    const ag=s.match(/\bfrom\s+([A-Za-z][A-Za-z .'&-]{1,40}?)\s*(?:\.|,|$)/i);
+    return Object.assign(base,{type:/withdraw/.test(lo)?"pending":"ignore",who:ag?titleCase(ag[1]):""})}
   const proof=bal!=null||!!tid;
   if(!proof&&/dial|\*\d+[*#]|offer|\bwin\b|\bwon\b|winner|prize|chance|t ?& ?cs?\b|terms|\bdnd\b|promo|buy now|get \d|subscribe|bonus|reward|cashback|\bdraw\b|keep (a balance )?above/.test(lo))return Object.assign(base,{type:"ignore"});
   // Without a balance or ID Sente can't be sure, so the message waits for you instead of going in.
@@ -689,9 +692,9 @@ function parseSms(txt){
 function applySms(p){
   const hint=$("sms-hint");
   if(!p){hint.className="hint";hint.textContent="Couldn't find an amount in that. Check it's the full MoMo or Airtel SMS.";return}
-  if(p.type==="ignore"||p.type==="loandue"){
+  if(p.type==="ignore"||p.type==="loandue"||p.type==="pending"){
     if(p.type==="loandue")noteLoanDue(p,new Date().toISOString());
-    hint.className="hint";hint.textContent=p.type==="loandue"?"That's a loan reminder, not a payment. Sente noted you owe "+ugx(p.amount)+" to "+p.lender+" (see Budgets → Debts).":"That's a notice or offer, not a payment, so there's nothing to log.";return}
+    hint.className="hint";hint.textContent=p.type==="pending"?"That's a request waiting for your approval, so no money has moved yet. Paste the \"You have withdrawn\" message instead"+(p.fee?" (the "+ugx(p.fee)+" charge goes with it)":"")+".":p.type==="loandue"?"That's a loan reminder, not a payment. Sente noted you owe "+ugx(p.amount)+" to "+p.lender+" (see Budgets → Debts).":"That's a notice or offer, not a payment, so there's nothing to log.";return}
   if(["repay","borrow","loaninfo","save","unsave"].includes(p.type)){
     const t=txFromSms(p,"",null); fillSelect($("f-acct"),t.acct); fillSelect($("f-to"),t.toAcct||$("f-to").value);
     if(t.type==="transfer"){setType("transfer");$("f-acct").value=t.acct;$("f-to").value=t.toAcct}else{S.fcat="loans";setType("expense");$("f-acct").value=t.acct}
@@ -848,6 +851,7 @@ function ingest(rows){
     // Keep messages Sente can't read or can't be sure about, so they can be checked and read again after a fix.
     if(!p||p.weak){S.cfg.capUnread=[...(S.cfg.capUnread||[]).filter(u=>u.hash!==h),{hash:h,text:text.slice(0,600),at:r.at}].slice(-30);continue}
     if(p.type==="ignore"){skip(h);continue}
+    if(p.type==="pending"){skip(h);if(p.fee)S.cfg.pendingReq=[...(S.cfg.pendingReq||[]).filter(q=>Date.now()-q.ts<7*864e5),{amount:p.amount,fee:p.fee,who:p.who,acct:p.acct,ts:Date.parse(r.at)||Date.now()}].slice(-20);continue}
     if(p.type==="loandue"){const x=noteLoanDue(p,r.at);skip(h);if(x){x.src="sms";x.smsHash=h;put(x,text,r.at,h);n++}continue}
     if(p.type==="loaninfo"&&!p.interest){skip(h);continue}
     // "Your loan request was successful" often doesn't name the lender: use the loan that just landed.
@@ -858,11 +862,26 @@ function ingest(rows){
     if(p.tid){const d=[...allTx(),...pendingTx()].find(x=>x.tid===p.tid&&(x.acct===p.acct||x.toAcct===p.acct));
       if(d){if(!d.num&&p.num)d.num=p.num;if(!d.note&&p.note)d.note=p.note;skip(h);continue}}
     const t=txFromSms(p,text,r.at);
+    if(p.type==="withdraw"&&!t.fee)withdrawFee(t,p);
     // Repaying more than Sente knew you owed means the debt was older than Sente: record it as owed before.
     if(p.type==="repay"){const L=S.cfg.accounts.find(a=>a.id===t.toAcct),owed=-(balances(pendingTx())[L.id]||0);if(owed<t.amount)L.opening=(Number(L.opening)||0)-(t.amount-Math.max(0,owed))}
     if(pairUp(t)){skip(h);continue}
     put(t,text,r.at,h); n++}
   return n;
+}
+// A withdrawal message without its charge: take the fee from the approval request that came before it,
+// or else work it out from the balances (last SMS balance − amount − new balance) when nothing else touched the wallet in between.
+function withdrawFee(t,p){
+  const same=(a,b)=>!a||!b||a.toLowerCase()===b.toLowerCase();
+  const q=(S.cfg.pendingReq||[]).find(q=>Number(q.amount)===Number(t.amount)&&t.ts>=q.ts-60e3&&t.ts-q.ts<=3600e3&&same(q.who,p.who)&&(!q.acct||q.acct===t.acct));
+  if(q){t.fee=q.fee;S.cfg.pendingReq=S.cfg.pendingReq.filter(x=>x!==q);return}
+  if(t.smsBal==null)return;
+  const all=[...allTx(),...pendingTx()], ms=[];
+  for(const x of all){if((x.ts||0)>=t.ts)continue;if(x.acct===t.acct&&x.smsBal!=null)ms.push({x,bal:x.smsBal});if(x.toAcct===t.acct&&x.smsBalTo!=null)ms.push({x,bal:x.smsBalTo})}
+  ms.sort((a,b)=>(a.x.ts||0)-(b.x.ts||0)); const m=ms[ms.length-1]; if(!m)return;
+  if(all.some(x=>x!==m.x&&(x.acct===t.acct||x.toAcct===t.acct)&&(x.ts||0)>(m.x.ts||0)&&(x.ts||0)<t.ts))return;
+  const d=Math.round(m.bal-t.amount-t.smsBal);
+  if(d>0&&d<=Math.max(2500,t.amount*.06))t.fee=d;
 }
 // Re-read every message in the Sheet with the current reader, replacing the entries made from them.
 async function rereadAll(){
@@ -875,7 +894,7 @@ async function rereadAll(){
   for(const t of allTx())if(t.src==="gap"||(t.src==="sms"&&(hs.has(t.smsHash)||hs.has(t.pairHash)))){S.tx.delete(t.id);removed++}
   const used=new Set(allTx().flatMap(t=>[t.acct,t.toAcct]));
   S.cfg.accounts=S.cfg.accounts.filter(a=>!a.auto||used.has(a.id));
-  Object.assign(S.cfg,{inbox:[],capUnread:[],capSeen:[],gapSeen:{},ownNums:[],reread:true,readerV:READER_V});
+  Object.assign(S.cfg,{inbox:[],capUnread:[],capSeen:[],gapSeen:{},ownNums:[],pendingReq:[],reread:true,readerV:READER_V});
   const keep=S.cfg.autoAdd; S.cfg.autoAdd=true; const n=ingest(j.rows); S.cfg.autoAdd=keep;
   for(const t of allTx()){const e=t.smsHash&&edits[t.smsHash];if(e&&e.type===t.type){Object.assign(t,{cat:e.cat,note:e.note,edited:true});if(e.mood)t.mood=e.mood;if(e.worth)t.worth=e.worth}}
   S.cfg.capSince=j.last; S.cfg.capChecked=Date.now(); syncOpenings(); persist(); render();
@@ -1275,10 +1294,10 @@ function debtCard(manage){
   return h+'</div>';
 }
 // Bumped whenever the message reader changes enough that old entries should be re-read.
-const READER_V=2;
+const READER_V=3;
 function rereadCard(){
   if((S.cfg.reread&&(S.cfg.readerV||1)>=READER_V)||!S.cfg.capUrl||!allTx().some(t=>t.src==="sms"))return "";
-  return '<div class="card gap"><div class="label">✨ Smarter message reading</div><p style="margin:6px 0 10px;font-size:14px">Sente now skips <b>promotions</b> and <b>requests waiting for your approval</b>: only messages with a new balance or transaction ID count as payments. Each entry also keeps its original message. Re-read your captured messages to remove wrong entries and match your balances to your latest SMS.</p>'+
+  return '<div class="card gap"><div class="label">✨ Smarter message reading</div><p style="margin:6px 0 10px;font-size:14px">Sente now skips <b>promotions</b> and <b>requests waiting for your approval</b>: only messages with a new balance or transaction ID count as payments. MTN withdrawal <b>charges</b> are now picked up from the approval request, and each entry keeps its original message. Re-read your captured messages to remove wrong entries and match your balances to your latest SMS.</p>'+
     '<div class="inbtns" style="grid-template-columns:1fr auto"><button class="btn" id="reread">Re-read and fix</button><button class="btn ghost" id="reread-no">Not now</button></div></div>';
 }
 
