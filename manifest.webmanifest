@@ -1,7 +1,7 @@
 {
   "name": "Sente",
   "short_name": "Sente",
-  "description": "Michael's money tracker",
+  "description": "A money tracker for MTN MoMo, Airtel Money, cash and bank",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
