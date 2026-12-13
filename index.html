@@ -1109,8 +1109,13 @@ function safeView(){
       row('Days still to cover (with today)',"÷ "+p.left)+row('Your amount for each day',ugx(p.perDay),"tot")+row('Already spent today',"− "+ugx(p.spentToday))+row('Safe to spend today',ugx(Math.max(0,p.todayLeft)),"tot")+'</div>';
     h+='<p class="note">Spend less today and tomorrow\'s amount goes up; spend more and it goes down. To change the plan, open Plan → Make money last.</p>';
   }else{
-    h+='<p class="note">No money plan is running, so Sente uses what you have now, keeps back the bills and loans due before the month ends, and shares the rest equally over the days left this month.</p>';
-    h+='<div class="card sum">'+row('Total in your wallets at the start of today',ugx(sf.have))+sf.items.map(x=>row(esc(x[0]),"− "+ugx(x[1]))).join("")+
+    h+='<p class="note">No money plan is running, so Sente adds up your wallets, keeps back the bills and loans due before the month ends, and shares the rest equally over the days left this month. If a wallet below is wrong, tap Wallets on Home to correct it.</p>';
+    // Each wallet on its own, with where its figure comes from, so a wrong one stands out.
+    const bal=balances(), src=a=>{const m=lastMark(a.id);if(m)return "your "+(a.id==="airtel"||netOf(a.id)==="airtel"?"Airtel":"MoMo")+" SMS of "+dayLabel(m.t.date)+(allTx().some(t=>(t.acct===a.id||t.toAcct===a.id)&&(t.date>m.t.date||(t.date===m.t.date&&(t.ts||0)>(m.t.ts||0))))?", plus entries since":"");
+      return netOf(a.id)?"Sente's own count: no SMS balance yet":"only what you've logged by hand, so unlogged spending leaves it too high"};
+    h+='<div class="card sum">'+wallets().map(a=>'<div class="kv"><span>'+esc(a.name)+'<small class="muted" style="display:block;font-size:11.5px">'+esc(src(a))+'</small></span><b'+(bal[a.id]<0?' style="color:var(--bad)"':'')+'>'+ugx(bal[a.id])+'</b></div>').join("")+
+      (sf.spentToday?row('Add back what you spent today',"+ "+ugx(sf.spentToday)):'')+
+      row('Money to share out',ugx(sf.have),"tot")+sf.items.map(x=>row(esc(x[0]),"− "+ugx(x[1]))).join("")+
       (sf.items.length?'':row('Bills and loans due this month','none set'))+row('Free to spend this month',ugx(sf.have-sf.due),"tot")+
       row('Days left until '+sf.end.toLocaleDateString("en-GB",{day:"numeric",month:"short"})+' (with today)',"÷ "+sf.left)+row('Your amount for each day',ugx(sf.per),"tot")+
       row('Already spent today',"− "+ugx(sf.spentToday))+row('Safe to spend today',ugx(Math.max(0,sf.v)),"tot")+'</div>';
@@ -1803,7 +1808,20 @@ function walletsView(){
   return '<p class="note">What each wallet held before you started with Sente. Balances update from there; auto-capture also corrects them from your SMS.</p>'+
     '<div class="card"><div id="acct-rows" style="display:grid;gap:8px">'+wallets().map(a=>acctRow(a,used.has(a.id))).join("")+'</div>'+
     '<div class="row" style="margin-top:12px"><button class="btn ghost" id="add-acct">Add wallet</button><button class="btn" id="save-accts">Save</button></div></div>'+
-    '<div class="list">'+wallets().map(a=>li({title:esc(a.name),sub:"Balance now",val:'<span class="num">'+ugx(bal[a.id])+'</span>'})).join("")+'</div>';
+    '<div class="list">'+wallets().map(a=>li({title:esc(a.name),sub:"Balance now",val:'<span class="num">'+ugx(bal[a.id])+'</span>'})).join("")+'</div>'+
+    '<div class="card" style="display:grid;gap:10px"><b>A balance is wrong?</b><p class="small muted" style="margin:0">Type what the wallet really holds now. Count the difference as spending you didn\'t log (usual for cash), or just set the balance.</p>'+
+    '<div class="grid2"><select id="fix-acct" aria-label="Wallet">'+wallets().map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join("")+'</select><input type="text" id="fix-amt" inputmode="decimal" placeholder="Really holds now" aria-label="What it really holds now"></div>'+
+    '<div class="grid2"><button class="btn" id="fix-spend">Count as spending</button><button class="btn ghost" id="fix-bal">Just set it</button></div></div>';
+}
+// Brings a wallet to what it really holds: either as unlogged spending (so totals stay honest) or by moving its start balance.
+function fixBalance(asSpend){
+  const id=$("fix-acct").value, real=parseAmt($("fix-amt").value), now=balances()[id]||0;
+  if(isNaN(real)||$("fix-amt").value.trim()===""){toast("Type what the wallet holds now");return}
+  const diff=Math.round(real-now); if(!diff){toast("That's already the balance");return}
+  const a=S.cfg.accounts.find(x=>x.id===id);
+  if(asSpend&&diff<0){const t={id:uid(),type:"expense",cat:"other",amount:-diff,fee:0,acct:id,date:isoDate(new Date()),note:"Unlogged spending (balance check)",ts:Date.now()};
+    S.tx.set(t.id,t); saveCfg(ugx(-diff)+" logged as spending from "+a.name)}
+  else{a.opening=(Number(a.opening)||0)+diff; saveCfg(a.name+" set to "+ugx(real))}
 }
 function timeView(){
   const auto=incomeAuto();
@@ -2195,6 +2213,8 @@ document.addEventListener("click",e=>{
   if((x=T("[data-gapno]"))){gapAction("no",x.dataset.gapno);return}
   const el=T("[id]"), id=el?el.id:"";
   if(id==="add-acct"){$("acct-rows").insertAdjacentHTML("beforeend",acctRow({id:"a"+uid(),name:"",opening:0},false));$("acct-rows").lastElementChild.querySelector("input").focus();return}
+  if(id==="fix-spend"){fixBalance(true);return}
+  if(id==="fix-bal"){fixBalance(false);return}
   if(id==="save-accts"){
     const out=[];
     for(const r of document.querySelectorAll("#acct-rows .editrow")){const name=r.querySelector('[data-k="name"]').value.trim(),op=parseAmt(r.querySelector('[data-k="opening"]').value||"0");
