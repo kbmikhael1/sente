@@ -698,7 +698,7 @@ const RATE_SRC=[
   {name:"Currency API",url:"https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json",pick:j=>j.usd&&{rate:j.usd.ugx,date:j.date}}];
 const BOU_URL="https://www.bou.or.ug/bouwebsite/FinancialMarkets/";
 const KEY="sente.v1";
-const APP_VERSION="23 (15 Dec 2026)";
+const APP_VERSION="24 (15 Dec 2026)";
 const S = { tx:new Map(), cfg:clone(DEFAULT_CFG), storageOk:true,
   tab:"home", month:monthKey(new Date()), filter:"all", q:"", editing:null, ftype:"expense", fcat:"food", fmood:null, fworth:null,
   delArmed:false, smsBal:null, smsHash:null, fromInbox:null, inboxOpen:false, capBusy:false, cut:0, extra:0, proj:null,
@@ -2256,13 +2256,18 @@ function paintMenuBtn(){
 function suitCard(s,o,m,cur,act){
   const p=Math.min(1,Math.max(0,s[3](m))), got=p>=1, on=s[0]===cur;
   const tip=esc(s[1]+": "+s[2]+(got?" ✓ earned":" ("+Math.round(p*100)+"% there)"));
-  return '<button class="suit'+(got?'':' locked')+'" '+(got&&act?'data-avopt="suit:'+s[0]+'" aria-pressed="'+on+'"':'data-badge="'+tip+'"')+' aria-label="'+tip+'">'+
+  return '<button class="suit'+(got?'':' locked')+'" '+(got?(act==="wear"?'data-wear="':'data-avopt="suit:')+s[0]+'" aria-pressed="'+on+'"':'data-badge="'+tip+'"')+' aria-label="'+tip+'">'+
     '<span class="sv">'+avSvg(o,null,s[0])+(got?'':'<i class="lk" aria-hidden="true">🔒</i>')+'</span><b>'+esc(s[1])+'</b>'+
     (got?'<small>'+(on?'Wearing':'Earned')+'</small>':'<span class="meter"><i style="width:'+Math.round(p*100)+'%"></i></span>')+'</button>';
 }
-function suitsGrid(o,act){
-  const m=milestoneStats(), cur=avNorm(o).suit;
-  return '<div class="suits">'+(act?'<button class="suit" data-avopt="suit:" aria-pressed="'+(!cur)+'"><span class="sv">'+avSvg(o,null,"")+'</span><b>Everyday</b><small>'+(cur?'Your own clothes':'Wearing')+'</small></button>':'')+
+// Tapping an earned suit on the profile puts it on right away, and makes the avatar your picture.
+function wearSuit(k){
+  const me=S.cfg.me||(S.cfg.me={}); me.av=Object.assign(avNorm(me.av),{suit:k}); me.pic="avatar"; persist(); paintMenuBtn(); paintView();
+  const s=SUITS.find(x=>x[0]===k); toast(s?"You\'re wearing the "+s[1]+" suit":"Back in your everyday clothes");
+}
+function suitsGrid(o,act){act=act===true?"build":act;
+  const m=milestoneStats(), cur=act==="wear"&&!myAv()?"-":avNorm(o).suit;
+  return '<div class="suits"><button class="suit" '+(act==="wear"?'data-wear=""':'data-avopt="suit:"')+' aria-pressed="'+(!cur)+'"><span class="sv">'+avSvg(o,null,"")+'</span><b>Everyday</b><small>'+(cur?'Your own clothes':'Wearing')+'</small></button>'+
     SUITS.map(s=>suitCard(s,o,m,cur,act)).join("")+
     '<button class="suit troll" data-badge="'+esc("Troll: not a reward. Your avatar turns into one if you log nothing for "+TROLL_DAYS+" days, and changes back as soon as you log something.")+'"><span class="sv">'+avSvg(o,null,"troll")+'</span><b>Troll</b><small>'+TROLL_DAYS+' days away</small></button></div>';
 }
@@ -2335,9 +2340,9 @@ function profileView(){
   h+='<div class="group"><div class="label">Statistics</div><div class="pstats">'+
     tile(FLAME,st.logCur,"day streak")+tile("🏅",st.logBest,"best streak")+tile("🧾",tx.length.toLocaleString("en-GB"),"entries logged")+
     tile("📅",days,"days tracking")+tile("🌿",ns,"no-spend days this month")+tile("🏆",goals,"goals reached")+'</div></div>';
-  const m=milestoneStats(), got=SUITS.filter(s=>s[3](m)>=1).length, act=me.pic==="avatar"&&me.av;
-  h+='<div class="group"><div class="label">Suits · '+got+' of '+SUITS.length+'</div>'+suitsGrid(me.av||AV_DEFAULT,false)+
-    '<p class="note" style="margin-top:8px">'+(act?'Wear any suit you\'ve earned from Edit profile → Edit avatar.':'Pick Avatar as your profile picture to wear these.')+'</p></div>';
+  const m=milestoneStats(), got=SUITS.filter(s=>s[3](m)>=1).length;
+  h+='<div class="group"><div class="label">Suits · '+got+' of '+SUITS.length+'</div><button class="btn ghost" data-view="avbuild" style="width:100%;margin-bottom:12px">✏️ Customise your look</button>'+suitsGrid(me.av||AV_DEFAULT,"wear")+
+    '<p class="note" style="margin-top:8px">Tap a suit you\'ve earned to wear it. Tap a locked one to see what it takes. Your face, skin, hair and beard show inside every suit.</p></div>';
   const bd=badges(streaks());
   h+='<div class="group"><div class="label">Badges · '+bd.filter(b=>b[3]).length+' of '+bd.length+'</div><div class="badges">'+bd.map(b=>'<button class="badge'+(b[3]?'':' locked')+'" data-badge="'+esc(b[1]+": "+b[2]+(b[3]?" ✓ earned":""))+'"><span class="e">'+b[0]+'</span>'+esc(b[1])+'</button>').join("")+'</div></div>';
   return h;
@@ -3438,6 +3443,7 @@ document.addEventListener("click",e=>{
   if((x=T("[data-unlog]"))){const u=(S.cfg.capUnread||[]).find(q=>q.hash===x.dataset.unlog);if(!u)return;S.cfg.capUnread=S.cfg.capUnread.filter(q=>q!==u);S.cfg.capSeen=[...(S.cfg.capSeen||[]),u.hash].slice(-500);persist();
     openSheet(null);$("sms-box").hidden=false;$("more-box").open=true;$("sms-text").value=u.text;applySms(parseSms(u.text));if(u.at){const w=Date.parse(u.at)||Date.now();$("f-date").value=isoDate(new Date(w));$("f-time").value=hm(w)}paintView();return}
   if((x=T("[data-undis]"))){S.cfg.capUnread=(S.cfg.capUnread||[]).filter(q=>q.hash!==x.dataset.undis);S.cfg.capSeen=[...(S.cfg.capSeen||[]),x.dataset.undis].slice(-500);saveCfg("Ignored");return}
+  if((x=T("[data-wear]"))){wearSuit(x.dataset.wear);return}
   if((x=T("[data-badge]"))){toast(x.dataset.badge);return}
   if((x=T("[data-pic]"))){setPic(x.dataset.pic);return}
   if((x=T("[data-avtab]"))){S.avTab=x.dataset.avtab;document.querySelectorAll("[data-avtab]").forEach(b=>b.setAttribute("aria-pressed",String(b===x)));$("avgrid").innerHTML=avGrid();return}
