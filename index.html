@@ -411,7 +411,46 @@ button.hero{display:block;width:100%;text-align:left;border:0;font:inherit;curso
 .ditem:last-child{border-bottom:0}
 .ditem .chev{color:var(--muted);opacity:.6;font-size:18px}
 .ditem .v{max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.switchrow{display:flex;align-items:center;gap:14px;justify-content:space-between}
+.switchrow small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;font-weight:400}
+.switch{flex:0 0 52px;width:52px;height:32px;border-radius:999px;border:0;background:var(--line);position:relative;padding:0;transition:background .2s}
+.switch i{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.switch[aria-checked="true"]{background:var(--accent)}
+.switch[aria-checked="true"] i{transform:translateX(20px)}
+.li .v .neg,.big2.neg{color:var(--bad)}
 .month .mlabel{white-space:nowrap}
+/* Gentle motion: sections rise in when a tab opens, bars grow, pages slide, coins hop. All off with "reduce motion". */
+.coinfx{position:fixed;z-index:90;width:28px;height:28px;pointer-events:none}
+.coinfx svg{width:100%;height:100%;display:block}
+.coinfx.up{animation:coinup 1s cubic-bezier(.2,.7,.3,1) forwards}
+.coinfx.out{animation:coinout .9s cubic-bezier(.3,.6,.4,1) forwards}
+.coinfx.rain{width:26px;height:26px;animation:coinrain 1.4s cubic-bezier(.4,0,.8,.6) forwards;opacity:0}
+@keyframes coinup{0%{transform:translateY(0) scale(.4) rotateY(0);opacity:0}15%{opacity:1;transform:translateY(-10px) scale(1)}100%{transform:translateY(-110px) scale(.9) rotateY(720deg);opacity:0}}
+@keyframes coinout{0%{transform:translate(0,0) scale(.4);opacity:0}20%{opacity:1;transform:translate(-14px,-46px) scale(1) rotate(-20deg)}100%{transform:translate(-40px,30px) scale(.7) rotate(-160deg);opacity:0}}
+@keyframes coinrain{0%{opacity:0;transform:translateY(0) rotate(0)}10%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translateY(105vh) rotate(540deg)}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes slidein{from{opacity:.4;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes popin{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){
+  section.view.enter>*{animation:rise .42s cubic-bezier(.2,.8,.2,1) both}
+  section.view.enter>*:nth-child(2){animation-delay:.05s}
+  section.view.enter>*:nth-child(3){animation-delay:.1s}
+  section.view.enter>*:nth-child(4){animation-delay:.15s}
+  section.view.enter>*:nth-child(n+5){animation-delay:.2s}
+  section.view.enter .meter i{transform-origin:left;animation:grow .8s .15s cubic-bezier(.2,.8,.2,1) both}
+  .viewer:not([hidden])>.in{animation:slidein .24s cubic-bezier(.2,.8,.2,1)}
+  #drawer-root:not([hidden]) .drawer{animation:drawerin .24s cubic-bezier(.2,.8,.2,1)}
+  #drawer-root:not([hidden]) .drawer-bg{animation:fadein .2s}
+  .toast:not([hidden]){animation:toastin .22s ease-out}
+  .fab:active{transform:scale(.92)}
+  .fab{transition:transform .15s}
+  .hero{transition:transform .15s}
+  .hero:active{transform:scale(.985)}
+}
+@keyframes drawerin{from{transform:translateX(-100%)}to{transform:none}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes toastin{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translateX(-50%)}}
 @media (max-width:359px){.lefthead .brand{display:none}}
 .dfoot{text-align:center;margin-top:auto}
 .dfoot a{color:inherit}
@@ -1290,15 +1329,15 @@ function gapCards(){
     return '<div class="card gap"><div class="label">🔍 Gap finder · '+esc(acctName(g.acct))+'</div>'+
       '<p style="margin:6px 0 10px;font-size:14px">Your SMS '+esc(/^(Today|Yesterday)$/.test(dayLabel(g.last.date))?dayLabel(g.last.date).toLowerCase():"on "+dayLabel(g.last.date))+' said <b class="num">'+ugx(g.sms)+'</b>, but Sente worked out <b class="num">'+ugx(g.mine)+'</b>. '+
       '<b>'+ugx(Math.abs(g.diff))+'</b> '+(miss?"of spending wasn't logged.":"came in without being logged.")+
-      (g.first?' This is the first SMS balance Sente has seen, so the start balance in Setup is probably just off.':'')+'</p>'+
+      (g.first?' This is the first SMS balance Sente has seen, so the balance Sente started from was probably just off.':'')+'</p>'+
       '<div class="inbtns" style="grid-template-columns:1fr 1fr auto">'+
-      (g.first?'<button class="btn" data-gapfix="'+esc(g.acct)+'">Fix start balance</button><button class="btn ghost" data-gaplog="'+esc(g.acct)+'">Log as '+(miss?"spending":"income")+'</button>'
-              :'<button class="btn" data-gaplog="'+esc(g.acct)+'">Log as unlogged '+(miss?"spending":"income")+'</button><button class="btn ghost" data-gapfix="'+esc(g.acct)+'">Fix start balance</button>')+
+      (g.first?'<button class="btn" data-gapfix="'+esc(g.acct)+'">Use the SMS balance</button><button class="btn ghost" data-gaplog="'+esc(g.acct)+'">Log as '+(miss?"spending":"income")+'</button>'
+              :'<button class="btn" data-gaplog="'+esc(g.acct)+'">Log as unlogged '+(miss?"spending":"income")+'</button><button class="btn ghost" data-gapfix="'+esc(g.acct)+'">Use the SMS balance</button>')+
       '<button class="btn ghost" data-gapno="'+esc(g.acct)+'" aria-label="Ignore">✕</button></div></div>'}).join("");
 }
 function gapAction(kind,acct){
   const g=gaps().find(x=>x.acct===acct); if(!g)return;
-  if(kind==="fix"){const a=S.cfg.accounts.find(x=>x.id===acct);a.opening=(Number(a.opening)||0)-g.diff;saveCfg(acctName(acct)+" start balance adjusted");return}
+  if(kind==="fix"){const a=S.cfg.accounts.find(x=>x.id===acct);a.opening=(Number(a.opening)||0)-g.diff;saveCfg(acctName(acct)+" now matches your SMS");return}
   if(kind==="no"){S.cfg.gapSeen=Object.assign({},S.cfg.gapSeen,{[acct]:g.sig});saveCfg("Ignored");return}
   const miss=g.diff>0, t={id:uid(),type:miss?"expense":"income",cat:miss?"other":"other_in",amount:Math.abs(g.diff),fee:0,acct,date:g.last.date,
     note:miss?"Unlogged spending (gap finder)":"Unlogged income (gap finder)",ts:(g.last.ts||Date.now())-1,src:"gap"};
@@ -1317,7 +1356,7 @@ function favourites(){
 function quickAdd(i){
   const e=favourites()[i]; if(!e)return;
   const t={id:uid(),type:"expense",amount:e.amount,fee:0,cat:e.cat,acct:e.acct,date:isoDate(new Date()),note:e.note,ts:Date.now(),at:Date.now()};
-  closeSheet(); saveTx(t); toast("Added "+(e.note||CATNAME[e.cat])+" "+plain(e.amount)+" · tap to undo",()=>{deleteTx(t.id);toast("Undone")});
+  closeSheet(); saveTx(t); coinFx("expense"); toast("Added "+(e.note||CATNAME[e.cat])+" "+plain(e.amount)+" · tap to undo",()=>{deleteTx(t.id);toast("Undone")});
 }
 
 // ---------- making money last: an allowance plan, and how long your money lasts ----------
@@ -1528,22 +1567,22 @@ function securityView(){
 // Palettes, each with a light and a dark version. Order: bg, surface, sunk, line, fg, muted, accent, accent-ink, accent-soft, second colour, hero from, hero to.
 // Every pair used for text was checked for contrast: body and grey text at least 4.5:1 on every background, button text on the accent too.
 const PALETTES={
-  sunset:{name:"Kampala Sunset",note:"Terracotta and mango",
+  sunset:{name:"Ember",note:"Warm red and amber",
     light:["#FAF7F4","#FFFFFF","#F2EDE8","#EAE2DB","#24152A","#6B5967","#C4461E","#FFFFFF","#FBE3D8","#F5A524","#2B1630","#45203F"],
     dark:["#170D1A","#231428","#2E1B33","#422848","#FBEFE6","#BDA2B3","#FF7347","#1A0B10","#4A2026","#FFB940","#3B1A43","#5A2248"]},
-  lake:{name:"Lake Victoria",note:"Deep water and sand",
+  lake:{name:"Tide",note:"Deep teal and sand",
     light:["#F3F7F8","#FFFFFF","#E6EEF0","#D5E1E4","#0F2A33","#4A616B","#0B6F80","#FFFFFF","#D3EEF2","#E89B2F","#0F3442","#155E6E"],
     dark:["#0B1A20","#12262E","#18323C","#23434F","#E6F3F5","#9DB8C0","#3CC6D9","#062027","#123C45","#F6B75A","#133A47","#1B5563"]},
-  forest:{name:"Mabira Forest",note:"Leaf green and honey",
+  forest:{name:"Fern",note:"Leaf green and honey",
     light:["#F4F7F2","#FFFFFF","#E7EEE3","#D6E2D0","#17281A","#506454","#2E7D32","#FFFFFF","#DCEFD9","#D99A1E","#1B3A22","#2D5A33"],
     dark:["#0E1710","#16231A","#1D2E22","#2A4230","#E8F3E6","#A3BBA6","#6FCF7A","#0B1A0E","#1F3A24","#F1C04F","#1D3B24","#2C5434"]},
-  coffee:{name:"Bugisu Coffee",note:"Roast brown and cream",
+  coffee:{name:"Mocha",note:"Roast brown and cream",
     light:["#FAF6F0","#FFFFFF","#F0E8DC","#E5D9C8","#2B1D14","#655242","#8B4513","#FFFFFF","#F3E2D0","#D9A441","#3B2417","#5C3A24"],
     dark:["#17110C","#221912","#2D2118","#443224","#F6ECE1","#BFA894","#E0A06A","#1F140C","#43301F","#F0C36A","#3E2818","#5E3D25"]},
-  jacaranda:{name:"Jacaranda",note:"Purple bloom and gold",
+  jacaranda:{name:"Iris",note:"Violet and gold",
     light:["#F7F5FB","#FFFFFF","#ECE8F5","#DDD6EC","#221A33","#5A5170","#6B3FA0","#FFFFFF","#E7DDF5","#E9A23B","#2A1B47","#4B2C7A"],
     dark:["#130F1C","#1D1729","#271F36","#3A2F50","#F0EBF8","#B3A8C9","#B48CF2","#1A1029","#36284F","#F4B860","#2D1E4C","#4A2F78"]},
-  savanna:{name:"Savanna Gold",note:"Dry grass and sunset",
+  savanna:{name:"Honey",note:"Golden yellow and rust",
     light:["#FBF8F1","#FFFFFF","#F2ECDD","#E6DDC8","#2A2416","#615841","#8A5F00","#FFFFFF","#F5E8C7","#D9822B","#3A2E12","#5E4A1A"],
     dark:["#15120A","#201B10","#2A2416","#403724","#F7F0DE","#BDB08F","#E8B33C","#1C1505","#3F3418","#F09A4A","#3B2F12","#5B4818"]}};
 const PAL_KEYS=Object.keys(PALETTES);
@@ -1638,6 +1677,31 @@ function render(){
   renderStatus();
   ({home:renderHome,activity:renderActivity,insights:renderInsights,plan:renderPlan})[S.tab]();
   if(!$("drawer-root").hidden)renderDrawer();
+}
+// ---------- small animations (skipped when the phone asks for less motion) ----------
+const calm=()=>window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+function enterFx(el){if(!el||calm())return;el.classList.remove("enter");void el.offsetWidth;el.classList.add("enter");clearTimeout(el._fx);el._fx=setTimeout(()=>el.classList.remove("enter"),900)}
+// The big number rolls from what it showed before to what it shows now.
+function countUp(el){
+  if(!el)return; const m=el.textContent.match(/-?[\d,]+/); if(!m)return; const to=Number(m[0].replace(/,/g,"")), from=countUp.last;
+  countUp.last=to; if(from==null||from===to||calm())return;
+  const pre=el.textContent.slice(0,m.index), post=el.textContent.slice(m.index+m[0].length), t0=performance.now(), dur=650;
+  const step=now=>{const k=Math.min(1,(now-t0)/dur), e=1-Math.pow(1-k,3), v=Math.round(from+(to-from)*e);
+    if(!el.isConnected)return; el.textContent=pre+v.toLocaleString("en-US")+post; if(k<1)requestAnimationFrame(step)};
+  requestAnimationFrame(step);
+}
+const COIN_SVG='<svg viewBox="0 0 40 40"><circle cx="20" cy="21.5" r="17" fill="#C17F22"/><circle cx="20" cy="20" r="17" fill="#FFDD8F"/><circle cx="20" cy="20" r="14.5" fill="#FFC95C"/><circle cx="20" cy="20" r="10.5" fill="none" stroke="#E3A136" stroke-width="1.6"/></svg>';
+// A coin hops out of the + button when you log something: up and spinning for money in, a little drop for money out.
+function coinFx(kind){
+  if(calm())return; const f=$("fab").getBoundingClientRect(), c=document.createElement("div");
+  c.className="coinfx "+(kind==="income"?"up":"out"); c.innerHTML=COIN_SVG; c.style.left=(f.left+f.width/2-14)+"px"; c.style.top=(f.top+f.height/2-14)+"px";
+  document.body.appendChild(c); setTimeout(()=>c.remove(),1100);
+}
+// A short shower of coins when a goal is reached.
+function coinShower(){
+  if(calm())return; for(let i=0;i<14;i++){const c=document.createElement("div");c.className="coinfx rain";c.innerHTML=COIN_SVG;
+    c.style.left=(Math.random()*92+2)+"vw";c.style.top="-40px";c.style.animationDelay=(Math.random()*.5).toFixed(2)+"s";c.style.animationDuration=(1.1+Math.random()*.6).toFixed(2)+"s";
+    document.body.appendChild(c);setTimeout(()=>c.remove(),2400)}
 }
 // ---------- side panel ----------
 // The menu holds only what isn't one of the four tabs: your wallets, side income, and the app's settings.
@@ -1787,7 +1851,7 @@ function renderHome(){
   const recent=sortTx(list).slice(0,4);
   h+='<section class="sec"><div class="row"><h2>'+(S.pk==="day"?"That day":"Recent")+'</h2>'+(list.length>4?'<button class="linkbtn" data-goto="activity">See all</button>':'')+'</div>'+
     (recent.length?txGroups(recent):'<div class="card empty"><b>Nothing logged '+esc(pIn())+'</b>Tap + to add what you spent or received.</div>')+'</section>';
-  v.innerHTML=h;
+  v.innerHTML=h; countUp(v.querySelector(".hero .big"));
 }
 function renderActivity(){
   const v=document.getElementById("v-activity");
@@ -2249,27 +2313,41 @@ function planBills(){
 // ---------- Settings: a short list; each row opens its own page ----------
 function ago(ts){if(!ts)return "never";const m=Math.round((Date.now()-ts)/6e4);return m<1?"just now":m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":Math.round(m/1440)+" days ago"}
 function capStatus(){if(!S.cfg.capUrl)return "Off";if(S.cfg.capError)return "Needs attention";return "On · last message "+ago(S.cfg.capLastAt)}
+// Wallets: what each one holds now. Tap one to rename it, correct its balance or say whether it's savings.
+// (The balance it started from stays inside Sente: you only ever see and type what it holds now.)
 function walletsView(){
-  const used=new Set(allTx().flatMap(t=>[t.acct,t.toAcct])), bal=balances();
-  return '<p class="note">What each wallet held before you started with Sente. Balances update from there; auto-capture also corrects them from your SMS.</p>'+
-    '<div class="card"><div id="acct-rows" style="display:grid;gap:8px">'+wallets().map(a=>acctRow(a,used.has(a.id))).join("")+'</div>'+
-    '<div class="row" style="margin-top:12px"><button class="btn ghost" id="add-acct">Add wallet</button><button class="btn" id="save-accts">Save</button></div></div>'+
-    '<div class="group"><div class="label">Balance now · tap to mark savings</div><div class="list">'+wallets().map(a=>li({title:esc(a.name),sub:spendable(a)?"Day-to-day money, counted in Safe to spend":"Savings, kept out of Safe to spend",val:'<span class="num">'+ugx(bal[a.id])+'</span>',attr:' data-spendable="'+esc(a.id)+'"'})).join("")+'</div></div>'+
-    '<div class="card" style="display:grid;gap:10px"><b>A balance is wrong?</b><p class="small muted" style="margin:0">Type what the wallet really holds now. Count the difference as spending you didn\'t log (usual for cash), or just set the balance.</p>'+
-    '<div class="grid2"><select id="fix-acct" aria-label="Wallet">'+wallets().map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join("")+'</select><input type="text" id="fix-amt" inputmode="decimal" placeholder="Really holds now" aria-label="What it really holds now"></div>'+
-    '<div class="grid2"><button class="btn" id="fix-spend">Count as spending</button><button class="btn ghost" id="fix-bal">Just set it</button></div></div>';
+  const bal=balances(), ws=wallets(), every=ws.filter(spendable), save=ws.filter(a=>!spendable(a));
+  const row=a=>li({title:esc(a.name),val:'<span class="num'+(bal[a.id]<0?' neg':'')+'">'+ugx(bal[a.id])+'</span>',view:"wallet",arg:a.id});
+  let h='<div class="card"><div class="label">All wallets</div><div class="big2" style="margin-top:4px">'+ugx(totalBal())+'</div></div>';
+  if(every.length)h+='<div class="group"><div class="label">Everyday</div><div class="list">'+every.map(row).join("")+'</div></div>';
+  if(save.length)h+='<div class="group"><div class="label">Savings · not counted in Safe to spend</div><div class="list">'+save.map(row).join("")+'</div></div>';
+  return h+'<button class="btn ghost" data-view="wallet" data-arg="new" style="width:100%">Add a wallet</button>';
 }
-// Brings a wallet to what it really holds: either as unlogged spending (so totals stay honest) or by moving its start balance.
-function fixBalance(asSpend){
-  const id=$("fix-acct").value, real=parseAmt($("fix-amt").value), now=balances()[id]||0;
-  if($("fix-amt").value.trim()===""){toast("Type what the wallet holds now");return}
-  if(isNaN(real)){toast("That doesn't look like an amount. Try 25000 or 25k (use -25k if it's below zero)");return}
-  const diff=Math.round(real-now); if(!diff){toast("That's already the balance");return}
-  const a=S.cfg.accounts.find(x=>x.id===id);
-  if(asSpend&&diff<0){const t={id:uid(),type:"expense",cat:"other",amount:-diff,fee:0,acct:id,date:isoDate(new Date()),note:"Unlogged spending (balance check)",ts:Date.now()};
-    S.tx.set(t.id,t); saveCfg(ugx(-diff)+" logged as spending from "+a.name)}
-  // More money than Sente thought isn't spending, so it can only be a start-balance fix: say so.
-  else{a.opening=(Number(a.opening)||0)+diff; saveCfg(asSpend?a.name+" holds more than Sente thought, so its start balance went up by "+ugx(diff)+" (nothing counted as spending)":a.name+" set to "+ugx(real))}
+// One wallet. Savings is a real switch on this page, so a stray tap in a list can't change it, and every change can be undone.
+function walletView(id){
+  const isNew=id==="new", a=isNew?{id:"",name:"",save:false}:S.cfg.accounts.find(x=>x.id===id);
+  if(!a)return '<div class="card empty"><b>Not found</b></div>';
+  const bal=isNew?0:balances()[a.id]||0, sav=!isNew&&!spendable(a), used=!isNew&&allTx().some(t=>t.acct===a.id||t.toAcct===a.id);
+  let h=isNew?'':'<div class="card"><div class="label">Holds now</div><div class="big2'+(bal<0?' neg':'')+'" style="margin-top:4px">'+ugx(bal)+'</div></div>';
+  h+='<form id="wallet-form" class="card" style="display:grid;gap:12px" data-wallet="'+esc(a.id)+'">'+
+    '<div class="field"><label for="w-name">Name</label><input type="text" id="w-name" maxlength="40" value="'+esc(a.name)+'" placeholder="e.g. Stanbic, Cash at home"></div>'+
+    '<div class="field"><label for="w-bal">Balance now</label><input type="text" id="w-bal" inputmode="decimal" value="'+(bal?plain(bal):"")+'" placeholder="0"></div>'+
+    (isNew?'':'<p class="small muted" style="margin:-4px 0 0">Wrong? Type what it really holds and save. Sente carries on counting from there.</p>')+
+    '<button class="btn" type="submit">'+(isNew?"Add wallet":"Save")+'</button></form>';
+  h+='<div class="card"><div class="switchrow"><span><b>Savings wallet</b><small>Savings are kept out of Safe to spend, so that money isn\'t offered for daily spending.</small></span>'+
+    '<button type="button" class="switch" role="switch" aria-checked="'+sav+'" aria-label="Savings wallet" id="w-save"'+(isNew?' data-new="1"':'')+'><i></i></button></div></div>';
+  if(!isNew)h+=used?'<p class="note">This wallet has entries, so it can\'t be removed.</p>':'<button class="btn danger" id="w-del" data-wallet="'+esc(a.id)+'">Remove wallet</button>';
+  return h;
+}
+function saveWallet(f){
+  const id=f.dataset.wallet, name=$("w-name").value.trim(), raw=$("w-bal").value.trim(), real=raw===""?0:parseAmt(raw);
+  if(!name){toast("Give the wallet a name");return}
+  if(isNaN(real)){toast("That doesn't look like an amount. Try 25000 or 25k");return}
+  if(!id){const sav=$("w-save").getAttribute("aria-checked")==="true";
+    S.cfg.accounts.push({id:"a"+uid(),name:name.slice(0,40),opening:real,save:sav}); closeView(); saveCfg(name+" added"); return}
+  const a=S.cfg.accounts.find(x=>x.id===id), now=balances()[id]||0, diff=Math.round(real-now), old={name:a.name,opening:a.opening};
+  a.name=name.slice(0,40); a.opening=(Number(a.opening)||0)+diff;
+  saveCfg(); toast(diff?a.name+" set to "+ugx(real)+" · tap to undo":"Saved",diff?()=>{Object.assign(a,old);saveCfg("Undone")}:null);
 }
 function timeView(){
   const auto=incomeAuto();
@@ -2411,7 +2489,7 @@ function pickerView(){
 // ---------- the viewer: one full-screen page at a time, closed by ‹ or the phone's back button ----------
 const VIEWS={
   period:[()=>"Choose a period",pickerView], river:[()=>"Money river",riverFull], cal:[()=>"Spending calendar",calFull], bars:[()=>S.pk==="year"?"Month by month":"Day by day",barsFull],
-  wallets:[()=>"Wallets",walletsView], rate:[()=>"Dollar rate",rateView], time:[()=>"Your time",timeView], capture:[()=>"Auto-capture",captureView], backup:[()=>"Backup & export",backupView],
+  wallets:[()=>"Wallets",walletsView], wallet:[a=>a==="new"?"Add a wallet":acctName(a),walletView], rate:[()=>"Dollar rate",rateView], time:[()=>"Your time",timeView], capture:[()=>"Auto-capture",captureView], backup:[()=>"Backup & export",backupView],
   budgets:[()=>"Budget limits",budgetsView], "debt-new":[()=>"Add a debt",debtNewView], debt:[a=>acctName(a),debtView], "goal-new":[()=>"New goal",goalNewView],
   goal:[a=>((S.cfg.goals||[]).find(g=>g.id===a)||{}).name||"Goal",goalView], "sub-new":[()=>"Add a bill",subNewView], plan:[()=>"Make money last",planView], "job-new":[()=>"Add a job",()=>jobForm()],
   job:[a=>((S.cfg.jobs||[]).find(j=>j.id===a)||{}).client||"Job",jobView], security:[()=>"PIN lock",securityView], theme:[()=>"Appearance",themeView],
@@ -2473,11 +2551,6 @@ async function fetchRate(o){
   if(!main){if(o&&o.force)toast("Couldn't reach the rate services. Check your internet.");return}
   S.cfg.usdRate=main.rate; S.cfg.rateInfo={rate:main.rate,date:main.date,src:main.src,alt:alt&&alt.rate,altSrc:alt&&alt.src,fetched:Date.now()};
   persist(); if(S.tab==="more"||S.tab==="plan")render(); if(S.view&&S.view.kind==="rate")paintView(); if(o&&o.force)toast("Dollar rate updated: "+ugx(main.rate));
-}
-function acctRow(a,locked){
-  return '<div class="editrow" data-acct="'+esc(a.id)+'"><input type="text" value="'+esc(a.name)+'" aria-label="Wallet name" data-k="name">'+
-    '<input type="text" inputmode="decimal" value="'+(Number(a.opening)?plain(a.opening):"")+'" placeholder="Start balance" aria-label="Starting balance" data-k="opening">'+
-    '<button class="x" type="button" data-rmacct'+(locked?' disabled title="Has entries, can\'t remove"':'')+' aria-label="Remove wallet">✕</button></div>';
 }
 
 // ---------- files ----------
@@ -2611,7 +2684,7 @@ $("sheet").addEventListener("submit",e=>{
   else if(S.smsHash){t.src="sms";t.smsHash=S.smsHash;if(S.smsBal&&S.smsBal.acct===t.acct)t.smsBal=S.smsBal.bal;if(S.smsText)t.sms=String(S.smsText).replace(/\s+/g," ").trim().slice(0,600)}
   if(S.fromInbox)S.cfg.inbox=S.cfg.inbox.filter(x=>x.id!==S.fromInbox);
   const r=pRange(); if(t.date<r.from||t.date>r.to)setPeriod(S.pk,t.date);
-  const editing=!!S.editing, sb=S.smsBal; closeSheet(); saveTx(t); if(S.view)paintView();
+  const editing=!!S.editing, sb=S.smsBal; closeSheet(); saveTx(t); if(!editing)coinFx(t.type); if(S.view)paintView();
   // The SMS shows the wallet's real balance; flag it if Sente's number has drifted.
   if(sb&&sb.acct===t.acct){const mine=balances()[t.acct]||0;
     if(Math.abs(mine-sb.bal)>=1){toast("Heads up: the SMS says "+acctName(t.acct)+" has "+ugx(sb.bal)+", Sente shows "+ugx(mine)+". Fix it under Menu → Wallets if needed.");return}}
@@ -2635,7 +2708,7 @@ const TABS=["home","activity","insights","plan"];
 function go(tab){if(!TABS.includes(tab))tab="home";S.tab=tab;
   document.querySelectorAll("nav.tabs button").forEach(b=>{if(b.dataset.tab===tab)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   TABS.forEach(k=>$("v-"+k).hidden=k!==tab);
-  $("m-label").parentElement.style.visibility=tab==="plan"?"hidden":""; render(); window.scrollTo(0,0)}
+  $("m-label").parentElement.style.visibility=tab==="plan"?"hidden":""; render(); enterFx($("v-"+tab)); window.scrollTo(0,0)}
 document.querySelector("nav.tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)go(b.dataset.tab)});
 $("menu-btn").addEventListener("click",openDrawer);
 $("drawer-bg").addEventListener("click",()=>closeDrawer());
@@ -2652,7 +2725,7 @@ document.addEventListener("click",e=>{
   if((x=T("[data-view]"))){openView(x.dataset.view,x.dataset.arg);return}
   if((x=T("[data-goto]"))){closeAllViews();go(x.dataset.goto);return}
   if((x=T("[data-plantab]"))){S.planTab=x.dataset.plantab;if(S.view&&!x.closest("#v-plan"))closeAllViews();if(S.tab!=="plan")go("plan");else render();return}
-  if((x=T("[data-instab]"))){S.insTab=x.dataset.instab;render();return}
+  if((x=T("[data-instab]"))){S.insTab=x.dataset.instab;render();enterFx($("v-insights"));return}
   if((x=T("[data-story]"))){openStory(x.dataset.story);return}
   if((x=T("[data-day]"))){openView("cal",x.dataset.day);return}
   if((x=T("[data-calday]"))){S.sel=x.dataset.calday;paintView();return}
@@ -2687,7 +2760,6 @@ document.addEventListener("click",e=>{
   if((x=T("[data-badge]"))){toast(x.dataset.badge);return}
   if((x=T("[data-filter]"))){S.filter=x.dataset.filter;renderActivity();return}
   if((x=T("[data-donut]"))){S.donut=x.dataset.donut;render();return}
-  if((x=T("[data-spendable]"))){const a=S.cfg.accounts.find(q=>q.id===x.dataset.spendable);if(a){a.save=spendable(a);saveCfg(a.save?a.name+" is now savings":a.name+" counts as day-to-day money")}return}
   if((x=T("[data-lockmin]"))){S.cfg.lockMin=Number(x.dataset.lockmin);saveCfg("Saved");if(S.view)paintView();return}
   if((x=T("[data-delsub]"))){if(x.dataset.armed!=="1"){x.dataset.armed="1";x.textContent="Tap again to remove";return}
     S.cfg.subs=(S.cfg.subs||[]).filter(s=>s.id!==x.dataset.delsub);closeView();saveCfg("Bill removed");return}
@@ -2724,17 +2796,14 @@ document.addEventListener("click",e=>{
   if((x=T("[data-gapfix]"))){gapAction("fix",x.dataset.gapfix);return}
   if((x=T("[data-gapno]"))){gapAction("no",x.dataset.gapno);return}
   const el=T("[id]"), id=el?el.id:"";
-  if(id==="add-acct"){$("acct-rows").insertAdjacentHTML("beforeend",acctRow({id:"a"+uid(),name:"",opening:0},false));$("acct-rows").lastElementChild.querySelector("input").focus();return}
   if(id==="unread-all"){S.unreadAll=true;paintView();return}
-  if(id==="fix-spend"){fixBalance(true);return}
-  if(id==="fix-bal"){fixBalance(false);return}
-  if(id==="save-accts"){
-    const out=[];
-    for(const r of document.querySelectorAll("#acct-rows .editrow")){const name=r.querySelector('[data-k="name"]').value.trim(),op=parseAmt(r.querySelector('[data-k="opening"]').value||"0");
-      if(!name){toast("Give every wallet a name");return} if(isNaN(op)){toast("Check the starting balance for "+name);return}
-      out.push({id:r.dataset.acct,name:name.slice(0,40),opening:op})}
-    if(!out.length){toast("Keep at least one wallet");return}
-    S.cfg.accounts=[...out.map(o=>Object.assign({},S.cfg.accounts.find(a=>a.id===o.id),o)),...debts()]; saveCfg("Wallets saved"); return}
+  if(id==="w-save"){
+    if(el.dataset.new){el.setAttribute("aria-checked",String(el.getAttribute("aria-checked")!=="true"));return}
+    const a=S.cfg.accounts.find(q=>q.id===S.view.arg); if(!a)return; const was=a.save;
+    a.save=spendable(a); saveCfg(); toast(a.save?a.name+" is now savings · tap to undo":a.name+" is now everyday money · tap to undo",()=>{a.save=was;saveCfg("Undone")}); return}
+  if(id==="w-del"){if(el.dataset.armed!=="1"){el.dataset.armed="1";el.textContent="Tap again to remove it";return}
+    if(wallets().length<=1){toast("Keep at least one wallet");return}
+    const wid=el.dataset.wallet; S.cfg.accounts=S.cfg.accounts.filter(a=>a.id!==wid); closeView(); saveCfg("Wallet removed"); return}
   if(id==="save-rate"){const r=parseAmt($("usd-rate").value);if(isNaN(r)||r<=0){toast("Enter shillings per dollar, e.g. 3700");return}S.cfg.usdRate=r;saveCfg("Dollar rate saved");return}
   if(id==="reread"){el.querySelector("small,div")?el.querySelector(".t>div").textContent="Re-reading…":el.textContent="Re-reading…";rereadAll().then(()=>{if(S.view)paintView()});return}
   if(id==="reread-no"){S.cfg.reread=true;S.cfg.readerV=READER_V;saveCfg("You can do it later in Menu → Auto-capture");return}
@@ -2784,6 +2853,7 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("submit",e=>{
   const form=e.target; if(form.id==="sheet")return; e.preventDefault();
+  if(form.id==="wallet-form"){saveWallet(form);return}
   if(form.id==="sub-form"){const cur=$("sub-cur").value,name=$("sub-name").value.trim(),raw=$("sub-amt").value,day=parseInt($("sub-day").value||"1",10);
     // Dollars can have cents (9.99); shillings take the usual 15k / 1.2m shorthand.
     const amt=cur==="USD"?parseFloat(String(raw).replace(/[$,\s]/g,"")):parseAmt(raw);
@@ -2816,8 +2886,10 @@ document.addEventListener("submit",e=>{
     closeView(); saveCfg(jid?"Saved":"Job added"); return}
   if(form.dataset.goalform){const gid=form.dataset.goalform,n=parseAmt(form.querySelector("input").value),dir=e.submitter&&e.submitter.dataset.dir==="-1"?-1:1;
     if(isNaN(n)||n<=0){toast("Enter an amount");return}
+    const g0=(S.cfg.goals||[]).find(g=>g.id===gid), was=g0?Number(g0.saved)||0:0;
     S.cfg.goals=(S.cfg.goals||[]).map(g=>g.id===gid?Object.assign({},g,{saved:Math.max(0,(Number(g.saved)||0)+dir*n)}):g);
-    saveCfg(dir>0?"Added to goal":"Taken from goal"); return}
+    const hit=g0&&g0.target>0&&was<g0.target&&was+dir*n>=g0.target;
+    saveCfg(hit?"Goal reached! 🎉":dir>0?"Added to goal":"Taken from goal"); if(hit)coinShower(); return}
 });
 
 // ---------- boot ----------
