@@ -375,6 +375,46 @@ nav.tabs button[aria-current="page"]{color:var(--accent)}
   .st-body{animation:rise .45s ease-out}@keyframes rise{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
 }
 @media (max-width:380px){.editrow{grid-template-columns:1fr 104px auto}.budrow{grid-template-columns:1fr 110px}}
+/* ---- Calmer layout: one main number, one alert line, short sections, plenty of space ---- */
+section.view{gap:22px}
+button.hero{display:block;width:100%;text-align:left;border:0;font:inherit;cursor:pointer}
+.hero{padding:22px 20px 18px;border-radius:24px}
+.hero .big{font-size:38px;margin:8px 0 2px}
+.hero .why{font-size:12.5px;opacity:.72}
+.hero .split{margin-top:18px;gap:0;border-top:1px solid rgba(255,255,255,.16);padding-top:14px}
+.hero .split div{background:none;border-radius:0;padding:0}
+.hero .split div+div{padding-left:16px;border-left:1px solid rgba(255,255,255,.16)}
+.hero .split b{font-size:15.5px;margin-top:3px}
+.hero .split b.neg{color:#FFB4A8}
+.alertrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:13px 16px;color:var(--fg);margin-top:-8px}
+.alertrow .dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:var(--accent);margin:0}
+.alertrow .t{flex:1;min-width:0;font-size:14.5px;font-weight:550}
+.alertrow .t small{display:block;font-weight:400;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.alertrow .chev{color:var(--muted);font-size:18px}
+.sec{display:grid;gap:10px;min-width:0}
+.sec>.row{padding:0 2px}
+.topcats{padding:4px 16px}
+.tc{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;column-gap:10px;row-gap:7px;width:100%;border:0;background:none;padding:12px 0;text-align:left;color:var(--fg);border-bottom:1px solid var(--line)}
+.tc:last-child{border-bottom:0}
+.tc .sw{width:10px;height:10px;border-radius:3px}
+.tc .t{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tc .num{font-size:14px;font-weight:600}
+.tc .num small{font-weight:400;color:var(--muted);font-size:12.5px}
+.tc .meter{grid-column:2/4;height:5px}
+.tabs2 button{font-size:13px;padding:8px 2px;white-space:nowrap}
+/* Menu: a plain grouped list */
+.drawer{gap:22px}
+.dgroup{gap:6px}
+.dgroup>.label{padding:0 4px;text-transform:uppercase;letter-spacing:.06em;font-size:11.5px}
+.dlist{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.ditem{border-radius:0;padding:14px 16px;border-bottom:1px solid var(--line);gap:10px;font-size:15px}
+.ditem:last-child{border-bottom:0}
+.ditem .chev{color:var(--muted);opacity:.6;font-size:18px}
+.ditem .v{max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.month .mlabel{white-space:nowrap}
+@media (max-width:359px){.lefthead .brand{display:none}}
+.dfoot{text-align:center;margin-top:auto}
+.dfoot a{color:inherit}
 </style>
 </head>
 <body>
@@ -405,7 +445,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent)}
   <button data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
   <button data-tab="activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Activity</button>
   <button data-tab="insights"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg>Insights</button>
-  <button data-tab="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l5 3"/></svg>Plan</button>
+  <button data-tab="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>Plan</button>
 </div></nav>
 
 <div id="sheet-root" hidden>
@@ -1363,7 +1403,7 @@ function safeView(){
     h+='<p class="note">You have a money plan running, so today\'s amount comes from it: what\'s left of the plan, shared equally over the days it still has to cover. Money that comes in after you start a plan is added to it.</p>';
     h+='<div class="card sum">'+row(esc(p.name||"Plan")+' amount',ugx(p.base))+(p.extra?row('Came in since you started',"+ "+ugx(p.extra)):'')+row('Spent before today',"− "+ugx(before))+row('Left at the start of today',ugx(p.amount-before))+
       row('Days still to cover (with today)',"÷ "+p.left)+row('Your amount for each day',ugx(p.perDay),"tot")+row('Already spent today',"− "+ugx(p.spentToday))+row('Safe to spend today',ugx(Math.max(0,p.todayLeft)),"tot")+'</div>';
-    h+='<p class="note">Spend less today and tomorrow\'s amount goes up; spend more and it goes down. To change the plan, open Menu → Make money last.</p>';
+    h+='<p class="note">Spend less today and tomorrow\'s amount goes up; spend more and it goes down. To change the plan, open Plan → Budgets → Make money last.</p>';
   }else{
     h+='<p class="note">No money plan is running, so Sente adds up your day-to-day wallets, keeps back the bills and loans due in the next 30 days, and shares the rest equally over the days left this month. If a wallet below is wrong, tap Wallets in the menu to correct it.</p>';
     // Each wallet on its own, with where its figure comes from, so a wrong one stands out.
@@ -1377,7 +1417,7 @@ function safeView(){
       row('Days left until '+sf.end.toLocaleDateString("en-GB",{day:"numeric",month:"short"})+' (with today)',"÷ "+sf.left)+row('Your amount for each day',ugx(sf.per),"tot")+
       row('Already spent today',"− "+ugx(sf.spentToday))+row('Safe to spend today',ugx(Math.max(0,sf.v)),"tot")+'</div>';
     if(saved.length)h+='<p class="note">Not counted, because they\'re savings: '+saved.map(a=>esc(a.name)+' ('+ugx(bal[a.id])+')').join(", ")+'. Change this under Menu → Wallets.</p>';
-    h+='<p class="note">Bills come from Menu → Bills and loan due dates from Plan → Debts; add yours there and Sente keeps that money aside. Starting a plan (for example when your upkeep arrives) spreads money over weeks instead of to the month\'s end.</p>';
+    h+='<p class="note">Bills come from Plan → Bills and loan due dates from Plan → Debts; add yours there and Sente keeps that money aside. Starting a plan (for example when your upkeep arrives) spreads money over weeks instead of to the month\'s end.</p>';
     h+='<button class="btn ghost" data-view="plan" style="width:100%">Start a money plan</button>';
   }
   // Only say "you've gone past" when you actually spent today; otherwise the money simply isn't there.
@@ -1597,25 +1637,28 @@ function render(){
   document.getElementById("m-label").innerHTML=esc(pLabel())+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
   renderStatus();
   ({home:renderHome,activity:renderActivity,insights:renderInsights,plan:renderPlan})[S.tab]();
-  // A dot on the menu button when something is waiting.
-  const n=todoItems().length, mb=$("menu-btn"); if(mb){const d=mb.querySelector(".dot");if(n&&!d)mb.insertAdjacentHTML("beforeend",'<span class="dot"></span>');else if(!n&&d)d.remove();mb.setAttribute("aria-label",n?"Open menu, "+n+" to check":"Open menu")}
   if(!$("drawer-root").hidden)renderDrawer();
 }
 // ---------- side panel ----------
+// The menu holds only what isn't one of the four tabs: your wallets, side income, and the app's settings.
+// Plain text rows, no icons, so it reads like a list rather than a toolbox.
 function renderDrawer(){
-  const n=todoItems().length;
-  const it=(e,t,attr,extra)=>'<button class="ditem" '+attr+'><span class="e" aria-hidden="true">'+e+'</span><span class="t">'+t+'</span>'+(extra||'')+'</button>';
-  const grp=(label,rows)=>'<div class="dgroup"><div class="label">'+label+'</div>'+rows.join("")+'</div>';
+  const it=(t,attr,val)=>'<button class="ditem" '+attr+'><span class="t">'+t+'</span>'+(val!=null?'<span class="v">'+val+'</span>':'')+'<span class="chev" aria-hidden="true">›</span></button>';
+  const grp=(label,rows)=>'<div class="dgroup"><div class="label">'+label+'</div><div class="dlist">'+rows.join("")+'</div></div>';
   $("drawer").innerHTML='<div class="dhead"><div class="brand">Sente<i>.</i></div><button class="iconbtn" id="drawer-close" aria-label="Close menu">✕</button></div>'+
-    '<div class="qgrid"><button class="main" data-dact="add"><span class="e" aria-hidden="true">＋</span>Add an entry</button><button data-dact="sms"><span class="e" aria-hidden="true">📩</span>Paste an SMS</button>'+
-    '<button data-dact="move"><span class="e" aria-hidden="true">⇄</span>Move money</button><button data-dact="check"><span class="e" aria-hidden="true">🔄</span>Check messages now</button></div>'+
-    grp("Messages",[it("📥","To check",'data-dv="check"',n?'<span class="n">'+n+'</span>':''),it("📡","Auto-capture",'data-dv="capture"','<span class="v">'+(S.cfg.capUrl?(S.cfg.capError?"Needs attention":"On"):"Off")+'</span>')])+
-    grp("Your money",[it("👛","Wallets",'data-dv="wallets"','<span class="v">'+compact(totalBal())+'</span>'),it("🛡️","Safe to spend today",'data-dv="safe"'),it("📆","Make money last",'data-dv="plan"'),
-      it("🧾","Bills",'data-dv="bills"'),it("🤝","Debts & loans",'data-dplan="debts"'),it("🎯","Goals",'data-dplan="goals"'),it("📊","Budgets",'data-dplan="budgets"'),it("💼","Hustle & jobs",'data-dv="hustle"')])+
-    grp("Understand",[it("🌊","Money river",'data-dv="river"'),it("🗓️","Spending calendar",'data-dv="cal"'),it("🔮","Future you",'data-dv="future"'),it("🧠","Habits & feelings",'data-dv="habits"'),it("🎬","This month's story",'data-dact="story"')])+
-    grp("App",[it("🎨","Themes",'data-dv="theme"','<span class="v">'+esc(S.cfg.palMonthly?"Monthly":PALETTES[paletteNow()].name)+'</span>'),it("🔒","PIN lock",'data-dv="security"','<span class="v">'+(S.cfg.pin?"On":"Off")+'</span>'),
-      it("⏰","Nightly reminder",'data-dv="remind"'),it("💱","Dollar rate",'data-dv="rate"','<span class="v">'+plain(S.cfg.usdRate)+'</span>'),it("⏳","Your time",'data-dv="time"'),it("💾","Backup & export",'data-dv="backup"')])+
-    '<p class="note" style="text-align:center">Sente · works offline · <a href="setup.html" target="_blank" rel="noopener" style="color:inherit">setup guide</a></p>';
+    grp("Your money",[it("Wallets",'data-dv="wallets"',esc(compact(totalBal()))),it("Hustle & jobs",'data-dv="hustle"')])+
+    grp("Settings",[it("Auto-capture",'data-dv="capture"',S.cfg.capUrl?(S.cfg.capError?"Needs attention":"On"):"Off"),
+      it("Appearance",'data-dv="theme"',esc(S.cfg.palMonthly?"Monthly":PALETTES[paletteNow()].name)),
+      it("PIN lock",'data-dv="security"',S.cfg.pin?"On":"Off"),
+      it("Backup & export",'data-dv="backup"'),
+      it("Preferences",'data-dv="prefs"')])+
+    '<p class="note dfoot">Works offline · <a href="setup.html" target="_blank" rel="noopener">Setup guide</a></p>';
+}
+// Small settings that are rarely changed, together on one page.
+function prefsView(){
+  return '<div class="list">'+li({title:"Nightly reminder",sub:"A nudge to log the day",view:"remind"})+
+    li({title:"Dollar rate",sub:"For bills charged in dollars",val:plain(S.cfg.usdRate),view:"rate"})+
+    li({title:"Your time",sub:"Show spending as hours of work",view:"time"})+'</div>';
 }
 function openDrawer(){
   renderDrawer(); if($("drawer-root").hidden)pushLayer("drawer"); $("drawer-root").hidden=false; $("menu-btn").setAttribute("aria-expanded","true");
@@ -1706,45 +1749,44 @@ function todoItems(){
   if(quietCard())out.push(["📵","No messages captured for a few days"]);
   return out;
 }
-function todoCard(){
-  const it=todoItems(); if(!it.length)return "";
-  return '<div class="card todo"><div class="head"><h2>To check</h2><span class="pill">'+it.length+'</span></div><div>'+
-    it.map(([e,t])=>'<button class="li" data-view="check"><span class="e" aria-hidden="true">'+e+'</span><span class="t"><div style="white-space:normal">'+esc(t)+'</div></span><span class="chev">›</span></button>').join("")+'</div></div>';
-}
 function checkView(){
   const h=rereadCard()+quietCard()+upkeepPrompt()+billDueCard()+inboxCard()+gapCards();
   return h||'<div class="card empty"><b>All clear</b>Nothing is waiting for you. New messages and anything that doesn\'t add up will show here.</div>';
 }
+// Home answers three questions and nothing more: what can I spend, does anything need me, where did it go lately.
+// Everything else is one tap away in its own tab, so this screen stays short.
 function renderHome(){
-  const v=document.getElementById("v-home"), list=pTx(), sm=sumList(list), bal=balances();
-  const net=sm.got-sm.out, life=lifeTime(sm.out);
-  let h='<div class="hero"><div class="label">Spent '+esc(pIn())+'</div><div class="big">'+ugx(sm.out)+'</div>'+
-    (life?'<div class="life">≈ '+esc(life)+' of your work</div>':'')+
-    // "Out more than in" is plain fact; "overspent" sounded like a telling-off before payday.
-    '<div class="split"><div><span class="label">Received</span><b>'+ugx(sm.got)+'</b></div><div><span class="label">'+(net>=0?"Kept":"Out more than in")+'</span><b>'+ugx(Math.abs(net))+'</b></div></div>';
-  // What's safe to spend today (only when looking at the present). Budgets and the income goal live in Plan and Hustle.
+  const v=document.getElementById("v-home"), list=pTx(), sm=sumList(list);
   const r=pRange(), today=isoDate(new Date()), now=today>=r.from&&today<=r.to&&S.pk!=="year";
-  if(now){const sf=safeToday();h+='<button class="safe" data-view="safe"><span>Safe to spend today<span class="why">'+esc(sf.sub)+' · How? ›</span></span><b>'+ugx(Math.max(0,sf.v))+'</b></button>'}
-  h+='</div>';
-  // Balance first: what you have right now, across every wallet.
-  const owe=debts().filter(a=>a.kind==="loan").reduce((s,a)=>s+Math.max(0,-(bal[a.id]||0)),0);
-  const balCard='<div class="card balcard"><div class="row"><span class="label">Total balance now</span><button class="linkbtn" data-view="wallets">Wallets</button></div>'+
-    '<div class="big2'+(totalBal()<0?' neg':'')+'">'+ugx(totalBal())+'</div>'+(owe?'<button class="linkbtn small" data-plantab="debts" style="font-weight:500">'+ugx(totalBal()-owe)+' after your loans of '+ugx(owe)+' ›</button>':'')+
-    '<div class="accts">'+wallets().map(a=>'<div class="acct"><span class="small muted">'+esc(a.name)+'</span><b class="'+(bal[a.id]<0?"neg":"")+'">'+ugx(bal[a.id])+'</b></div>').join("")+'</div></div>';
-  h=todoCard()+balCard+h+planCard();
-  const cats=Object.entries(sm.byCat).sort((a,b)=>b[1]-a[1]);
-  if(cats.length||sm.fees){
-    const top=Math.max(sm.fees,...cats.map(c=>Math.max(c[1],Number(S.cfg.budgets[c[0]])||0)));
-    const showAll=S.catsOpen||cats.length<=5;
-    // Charges sit with the categories, as one more row, instead of a banner of their own.
-    const rows=(showAll?cats:cats.slice(0,5)).concat(sm.fees?[["_fees",sm.fees]]:[]);
-    h+='<div class="card"><div class="row" style="margin-bottom:12px"><h2>Where it went</h2>'+(S.pk==="month"?'<button class="linkbtn" data-plantab="budgets">Budgets</button>':'')+'</div><div class="bars">'+
-      rows.map(([c,val])=>{const b=S.pk==="month"&&c!=="_fees"?Number(S.cfg.budgets[c])||0:0,p=b?val/b*100:val/top*100,cls=b?(val>b?"over":val>b*.85?"near":""):"";
-        return '<button class="bar" data-view="cat" data-arg="'+esc(c)+'"><div class="row"><span>'+esc(c==="_fees"?"Mobile money & bank charges":CATNAME[c]||c)+'</span><span class="num">'+plain(val)+(b?' <span class="muted">/ '+compact(b)+'</span>':'')+' ›</span></div><div class="meter"><i class="'+cls+'" style="width:'+Math.min(100,p).toFixed(1)+'%'+(cls?'':';background:'+(CATCOL[c]||"var(--accent)"))+'"></i></div></button>'}).join("")+'</div>'+(showAll?'':'<button class="linkbtn" id="cats-more" style="margin-top:10px">Show all '+cats.length+' categories</button>')+'</div>';
+  const tb=totalBal();
+  let h;
+  if(now){
+    // The one number to act on today. Balance and this period's spending sit underneath as context.
+    const sf=safeToday();
+    h='<button class="hero" data-view="safe"><div class="label">Safe to spend today</div><div class="big">'+ugx(Math.max(0,sf.v))+'</div>'+
+      '<div class="why">'+esc(sf.sub)+' · How?</div>'+
+      '<div class="split"><div><span class="label">Balance</span><b'+(tb<0?' class="neg"':'')+'>'+ugx(tb)+'</b></div><div><span class="label">Spent '+esc(S.pk==="day"?"today":"this month")+'</span><b>'+ugx(sm.out)+'</b></div></div></button>';
+  }else{
+    // Looking back: what went out, and what came in.
+    const net=sm.got-sm.out;
+    h='<div class="hero"><div class="label">Spent '+esc(pIn())+'</div><div class="big">'+ugx(sm.out)+'</div>'+
+      '<div class="split"><div><span class="label">Received</span><b>'+ugx(sm.got)+'</b></div><div><span class="label">'+(net>=0?"Kept":"Out more than in")+'</span><b>'+ugx(Math.abs(net))+'</b></div></div></div>';
   }
-  const recent=sortTx(list).slice(0,5);
-  h+='<div><div class="row"><h2>'+(S.pk==="day"?"That day":"Recent")+'</h2>'+(list.length>5?'<button class="linkbtn" data-goto="activity">See all</button>':'')+'</div>'+
-    (recent.length?txGroups(recent):'<div class="card empty"><b>Nothing logged '+esc(pIn())+'</b>Tap + to add what you spent or received.</div>')+'</div>';
+  // One line when something needs you, never a stack of cards.
+  const todo=todoItems();
+  if(todo.length)h+='<button class="alertrow" data-view="check"><span class="dot"></span><span class="t">'+(todo.length===1?esc(todo[0][1]):'<b>'+todo.length+' things to check</b><small>'+esc(todo[0][1])+'</small>')+'</span><span class="chev">›</span></button>';
+  // The three biggest categories; the full breakdown lives in Insights.
+  const cats=Object.entries(sm.byCat).sort((a,b)=>b[1]-a[1]);
+  if(cats.length){
+    const top=cats[0][1];
+    h+='<section class="sec"><div class="row"><h2>Top spending</h2><button class="linkbtn" data-goto="insights">See all</button></div><div class="card topcats">'+
+      cats.slice(0,3).map(([c,val])=>{const b=S.pk==="month"?Number(S.cfg.budgets[c])||0:0,p=b?val/b*100:val/top*100,cls=b?(val>b?"over":val>b*.85?"near":""):"";
+        return '<button class="tc" data-view="cat" data-arg="'+esc(c)+'"><i class="sw" style="background:'+(CATCOL[c]||"var(--accent)")+'"></i><span class="t">'+esc(short(CATNAME[c]||c))+'</span><span class="num">'+plain(val)+(b?'<small> / '+compact(b)+'</small>':'')+'</span>'+
+          '<span class="meter"><i class="'+cls+'" style="width:'+Math.min(100,p).toFixed(1)+'%'+(cls?'':';background:'+(CATCOL[c]||"var(--accent)"))+'"></i></span></button>'}).join("")+'</div></section>';
+  }
+  const recent=sortTx(list).slice(0,4);
+  h+='<section class="sec"><div class="row"><h2>'+(S.pk==="day"?"That day":"Recent")+'</h2>'+(list.length>4?'<button class="linkbtn" data-goto="activity">See all</button>':'')+'</div>'+
+    (recent.length?txGroups(recent):'<div class="card empty"><b>Nothing logged '+esc(pIn())+'</b>Tap + to add what you spent or received.</div>')+'</section>';
   v.innerHTML=h;
 }
 function renderActivity(){
@@ -1754,7 +1796,7 @@ function renderActivity(){
     '<input type="search" id="a-q" placeholder="Search notes, categories, accounts" value="'+esc(S.q)+'" aria-label="Search">'+
     '<div class="chips">'+f.map(([k,l])=>'<button class="chip" data-filter="'+k+'" aria-pressed="'+(S.filter===k)+'">'+l+'</button>').join("")+'</div>'+
     '<select id="a-cat" aria-label="Category"><option value="">All categories</option>'+[...EXP,...INC].filter(([c])=>pTx().some(t=>t.cat===c)||S.catf===c).map(([c,n])=>'<option value="'+c+'"'+(S.catf===c?' selected':'')+'>'+esc(n)+'</option>').join("")+'</select>'+
-    compareLine()+'<div id="a-list">'+activityList(filteredActivity())+'</div>';
+    '<div id="a-list">'+activityList(filteredActivity())+'</div>';
 }
 function filteredActivity(){
   let list=sortTx(pTx()); if(S.filter!=="all")list=list.filter(t=>t.type===S.filter); if(S.catf)list=list.filter(t=>t.cat===S.catf);
@@ -1994,7 +2036,7 @@ function weekdayCard(){
 function timeCard(k){
   const r=hourly();
   let h='<div class="card"><div class="row"><h2>Your time is money</h2><span class="small muted">life-hours</span></div>';
-  if(!r)return h+'<p class="lead">Sente can show every purchase as hours of your work. Log your income, or set it in Menu → Your time.</p><button class="btn ghost" data-view="time" style="width:100%">Set it up</button></div>';
+  if(!r)return h+'<p class="lead">Sente can show every purchase as hours of your work. Log your income, or set it in Menu → Preferences → Your time.</p><button class="btn ghost" data-view="time" style="width:100%">Set it up</button></div>';
   const pl=pTx(), sm=sumList(pl), big=pl.filter(t=>t.type==="expense").sort((a,b)=>b.amount-a.amount).slice(0,4);
   h+='<p class="lead">An hour of your work is worth about <b class="num">'+ugx(r)+'</b>.</p>';
   h+='<div class="say">'+esc(pIn().replace(/^./,c=>c.toUpperCase()))+' you spent <b>'+esc(lifeTime(sm.out)||"0 min")+'</b> of your working time.</div>';
@@ -2004,10 +2046,17 @@ function timeCard(k){
 function renderInsights(){
   const v=document.getElementById("v-insights"), k=S.month;
   if(!S.tx.size){v.innerHTML='<div class="card empty"><b>Your insights live here</b>Projections, your money river, spending calendar, streaks and badges show up once you start logging. Tap + to add your first entry.</div>';return}
-  const bk=buckets(), bars=bk&&pTx().some(t=>outOf(t))?'<div class="card chart"><div class="cardhead" style="margin-bottom:8px"><h2>'+(S.pk==="year"?"Month by month":"Day by day")+'</h2>'+expBtn("bars","Details")+'</div><div class="tapchart" data-view="bars">'+barChart(bk)+'</div></div>':'';
-  // The four everyday charts here; the deeper ones each have a page of their own.
-  v.innerHTML='<h1 class="ptitle">Insights</h1>'+(S.pk==="month"?storyCard(k):"")+donutCard()+bars+riverCard()+heatCard()+
-    '<div class="group"><div class="label">Go deeper</div><div class="list">'+li({title:"Future you",sub:"Where your money is heading, and how long it lasts",view:"future"})+li({title:"Habits & feelings",sub:"Your big days, moods and life-hours",view:"habits"})+'</div></div>';
+  // One question per section, picked with the switch at the top, instead of every chart stacked on one long page.
+  const tabs=[["spend","Spending"],["flow","Flow"],["calendar","Calendar"],["future","Future"]];
+  if(!tabs.some(x=>x[0]===S.insTab))S.insTab="spend";
+  let body="";
+  if(S.insTab==="spend"){
+    const bk=buckets(), bars=bk&&pTx().some(t=>outOf(t))?'<div class="card chart"><div class="cardhead" style="margin-bottom:8px"><h2>'+(S.pk==="year"?"Month by month":"Day by day")+'</h2>'+expBtn("bars","Details")+'</div><div class="tapchart" data-view="bars">'+barChart(bk)+'</div></div>':'';
+    body=compareLine()+donutCard()+bars+(S.pk==="month"&&storyCard(k)?'<div class="list">'+li({title:"Your "+esc(monthLong(k))+" story",sub:"Your month in a few slides",attr:' data-story="'+esc(k)+'"'})+'</div>':'');
+  }else if(S.insTab==="flow")body=riverCard();
+  else if(S.insTab==="calendar")body=heatCard();
+  else body=runwayCard()+futureCard()+'<div class="list">'+li({title:"Habits & feelings",sub:"Your big days, moods and life-hours",view:"habits"})+'</div>';
+  v.innerHTML='<h1 class="ptitle">Insights</h1><div class="tabs2" role="group" aria-label="Insight sections">'+tabs.map(([key,l])=>'<button data-instab="'+key+'" aria-pressed="'+(S.insTab===key)+'">'+l+'</button>').join("")+'</div>'+body;
 }
 // Full calendar: one month at a time, big cells showing what was spent, tap a day for its entries.
 function calFull(){
@@ -2143,11 +2192,10 @@ function closeStory(fromPop){clearTimeout(ST.timer);if($("story").hidden)return;
 const li=(o)=>'<'+(o.view||o.attr?'button':'div')+' class="li"'+(o.view?' data-view="'+esc(o.view)+'"'+(o.arg!=null?' data-arg="'+esc(o.arg)+'"':''):'')+(o.attr||'')+'><span class="t"><div>'+o.title+'</div>'+(o.sub?'<small>'+o.sub+'</small>':'')+(o.meter||'')+'</span>'+
   (o.val!=null?'<span class="v">'+o.val+'</span>':'')+(o.view||o.attr?'<span class="chev">›</span>':'')+'</'+(o.view||o.attr?'button':'div')+'>';
 function renderPlan(){
-  const v=document.getElementById("v-plan"), tabs=[["budgets","Budgets"],["debts","Debts"],["goals","Goals"]];
+  const v=document.getElementById("v-plan"), tabs=[["budgets","Budgets"],["bills","Bills"],["debts","Debts"],["goals","Goals"]];
   if(!tabs.some(x=>x[0]===S.planTab))S.planTab="budgets";
   v.innerHTML='<h1 class="ptitle">Plan</h1><div class="tabs2" role="group" aria-label="Plan sections">'+tabs.map(([k,l])=>'<button data-plantab="'+k+'" aria-pressed="'+(S.planTab===k)+'">'+l+'</button>').join("")+'</div>'+
-    ({budgets:planBudgets,debts:planDebts,goals:planGoals}[S.planTab])()+
-    '<div class="group"><div class="label">Also in the menu</div><div class="list">'+li({title:"Bills",sub:"Regular payments and reminders",view:"bills"})+li({title:"Hustle & jobs",sub:"Clients, who owes you, your income goal",view:"hustle"})+'</div></div>';
+    ({budgets:planBudgets,bills:planBills,debts:planDebts,goals:planGoals}[S.planTab])();
 }
 // Budgets are monthly. In year view they show the current month (or December of a past year), and the month is always named.
 function budgetMonth(){if(S.pk!=="year")return S.month;const y=S.pd.slice(0,4),now=monthKey(new Date());return now.startsWith(y)?now:y+"-12"}
@@ -2366,8 +2414,8 @@ const VIEWS={
   wallets:[()=>"Wallets",walletsView], rate:[()=>"Dollar rate",rateView], time:[()=>"Your time",timeView], capture:[()=>"Auto-capture",captureView], backup:[()=>"Backup & export",backupView],
   budgets:[()=>"Budget limits",budgetsView], "debt-new":[()=>"Add a debt",debtNewView], debt:[a=>acctName(a),debtView], "goal-new":[()=>"New goal",goalNewView],
   goal:[a=>((S.cfg.goals||[]).find(g=>g.id===a)||{}).name||"Goal",goalView], "sub-new":[()=>"Add a bill",subNewView], plan:[()=>"Make money last",planView], "job-new":[()=>"Add a job",()=>jobForm()],
-  job:[a=>((S.cfg.jobs||[]).find(j=>j.id===a)||{}).client||"Job",jobView], security:[()=>"PIN lock",securityView], theme:[()=>"Themes",themeView],
-  check:[()=>"To check",checkView], bills:[()=>"Bills",planBills], hustle:[()=>"Hustle & jobs",planHustle],
+  job:[a=>((S.cfg.jobs||[]).find(j=>j.id===a)||{}).client||"Job",jobView], security:[()=>"PIN lock",securityView], theme:[()=>"Appearance",themeView],
+  check:[()=>"To check",checkView], bills:[()=>"Bills",planBills], prefs:[()=>"Preferences",prefsView], hustle:[()=>"Hustle & jobs",planHustle],
   future:[()=>"Future you",()=>{const f=futureCard(),r=runwayCard();return f+r}], habits:[()=>"Habits & feelings",()=>(moodCard()+weekdayCard()+timeCard())||'<div class="card empty"><b>Keep logging</b>Your habits show up after a couple of weeks of entries.</div>'], remind:[()=>"Nightly reminder",remindView], cat:[a=>catLabel(a),catView], safe:[()=>"Safe to spend today",safeView], sub:[a=>((S.cfg.subs||[]).find(s=>s.id===a)||{}).name||"Bill",subView]};
 // Every full-screen layer (a page, the add sheet, the story) gets its own step in the phone's history,
 // so Back closes just the top one, and closing one with its own button takes its step back off.
@@ -2604,6 +2652,7 @@ document.addEventListener("click",e=>{
   if((x=T("[data-view]"))){openView(x.dataset.view,x.dataset.arg);return}
   if((x=T("[data-goto]"))){closeAllViews();go(x.dataset.goto);return}
   if((x=T("[data-plantab]"))){S.planTab=x.dataset.plantab;if(S.view&&!x.closest("#v-plan"))closeAllViews();if(S.tab!=="plan")go("plan");else render();return}
+  if((x=T("[data-instab]"))){S.insTab=x.dataset.instab;render();return}
   if((x=T("[data-story]"))){openStory(x.dataset.story);return}
   if((x=T("[data-day]"))){openView("cal",x.dataset.day);return}
   if((x=T("[data-calday]"))){S.sel=x.dataset.calday;paintView();return}
