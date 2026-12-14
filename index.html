@@ -8,10 +8,11 @@
 <meta name="theme-color" content="#FFF6EE" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#170D1A" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="coins-192.png">
-<link rel="apple-touch-icon" href="coins-192.png">
+<link rel="icon" href="dollars-192.png">
+<link rel="apple-touch-icon" href="dollars-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" id="font-css" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400..900&display=swap">
+<link rel="stylesheet" id="font-all" disabled>
 <style>
 /* Layout: one phone-width column; sticky month bar on top, tab bar + add button pinned to the bottom.
    Palette "Kampala Sunset": terracotta, mango and deep plum on warm cream. */
@@ -21,8 +22,8 @@
   --accent:#C4461E; --accent-ink:#FFFFFF; --accent-soft:#FBE3D8; --mango:#F5A524;
   --warn:#B86E00; --bad:#C8322B; --good:#1E8A63; --good-soft:#D5F0E3;
   --hero:linear-gradient(160deg,#2B1630 0%,#45203F 100%); --hero-ink:#FFF6EE;
-  --display:"Plus Jakarta Sans", "Segoe UI", Roboto, system-ui, sans-serif;
-  --body:"Plus Jakarta Sans", "Segoe UI", Roboto, system-ui, sans-serif;
+  --display:"Nunito", "Segoe UI", Roboto, system-ui, sans-serif;
+  --body:"Nunito", "Segoe UI", Roboto, system-ui, sans-serif;
   --mono:var(--body);
   --r:16px; color-scheme:light;
 }
@@ -448,6 +449,29 @@ button.hero{display:block;width:100%;text-align:left;border:0;font:inherit;curso
   .hero{transition:transform .15s}
   .hero:active{transform:scale(.985)}
 }
+/* ---- Duolingo-style touch: chunky buttons that press down, bold round type, thick friendly bars ---- */
+body{font-weight:500}
+h2{font-weight:800}
+.ptitle{font-weight:900}
+.btn{border-radius:16px;padding:13px 16px;font-weight:800;letter-spacing:.01em;box-shadow:0 4px 0 color-mix(in srgb,var(--accent) 68%,#000);margin-bottom:4px;transition:transform .08s,box-shadow .08s}
+.btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 0 0 transparent}
+.btn.ghost{background:var(--surface);border:2px solid var(--line);box-shadow:0 4px 0 var(--line);color:var(--fg)}
+.btn.danger{border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.btn:disabled{box-shadow:none}
+.fab{box-shadow:0 5px 0 color-mix(in srgb,var(--accent) 65%,#000)!important;border-radius:20px!important}
+.fab:active{transform:translateY(5px)!important;box-shadow:0 0 0 transparent!important}
+.card,.list,.dlist,.alertrow{border-width:2px}
+.chip{border-width:2px;font-weight:700}
+.chip[aria-pressed="true"]{background:var(--accent-soft);color:var(--fg);border-color:var(--accent)}
+.tabs2 button{font-weight:800}
+.meter{height:12px}
+.meter i{box-shadow:inset 0 3px 0 rgba(255,255,255,.28)}
+.tc .meter,.li .meter{height:8px}
+.alertrow{box-shadow:0 3px 0 var(--line)}
+nav.tabs button{font-weight:800}
+.streak{display:inline-flex;align-items:center;gap:3px;border:2px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 9px 3px 6px;color:#E07B00;font-weight:900;font-size:14px}
+.streak svg{width:18px;height:18px}
+.fontrow[aria-pressed="true"]{background:var(--accent-soft)}
 /* Dime */
 .dime{display:block;width:100%;height:auto;overflow:visible}
 .hero.hasdime>.label,.hero.hasdime>.big,.hero.hasdime>.why{padding-right:78px}
@@ -455,9 +479,9 @@ button.hero{display:block;width:100%;text-align:left;border:0;font:inherit;curso
 .herodime{position:absolute;top:10px;right:10px;width:80px;cursor:pointer;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
 .dime-empty{width:84px;margin:0 auto 8px}
 .stdime{width:130px;margin:18px auto 0}
-.dimepop{position:fixed;inset:0;z-index:95;display:grid;place-content:center;justify-items:center;gap:10px;pointer-events:none;background:color-mix(in srgb,var(--bg) 55%,transparent)}
+.dimepop{position:fixed;inset:0;z-index:95;display:grid;place-content:center;justify-items:center;gap:10px;cursor:pointer;background:color-mix(in srgb,var(--bg) 55%,transparent)}
 .dimepop .dime{width:170px}
-.dimepop b{font-family:var(--display);font-size:22px;color:var(--fg);background:var(--surface);padding:8px 16px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.15)}
+.dimepop b{max-width:min(320px,calc(100vw - 48px));text-align:center;line-height:1.25;font-family:var(--display);font-size:19px;color:var(--fg);background:var(--surface);padding:10px 18px;border-radius:22px;border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
 .dimepop.out{opacity:0;transition:opacity .45s}
 @media (prefers-reduced-motion:no-preference){
   .dime .dbody{animation:dimebob 3.4s ease-in-out infinite}
@@ -467,6 +491,12 @@ button.hero{display:block;width:100%;text-align:left;border:0;font:inherit;curso
   .dime-sleepy .zz{animation:dimezz 3s ease-in-out infinite}
   .dime-party .dbody{animation:dimejump .9s ease-in-out infinite}
   .dime .spark{animation:dimetwinkle 1.1s ease-in-out infinite alternate}
+  .dime-crying .tear{transform-box:fill-box;transform-origin:top;animation:dimetear 1.2s ease-in-out infinite}
+  .dime-crying .t2{animation-delay:.4s}
+  .dime-crying .dbody{animation:dimesob .5s ease-in-out infinite}
+  .dime-angry .dbody{animation:dimeshake .35s linear infinite}
+  .dime-angry .steam{animation:dimesteam 1.1s ease-out infinite}
+  .dime-shocked .dbody{animation:dimejolt .6s cubic-bezier(.3,1.6,.5,1)}
   .dime.hop .dbody{animation:dimehop .5s cubic-bezier(.3,1.6,.5,1)}
   .dimepop .dime{animation:dimein .45s cubic-bezier(.3,1.5,.5,1)}
 }
@@ -476,6 +506,11 @@ button.hero{display:block;width:100%;text-align:left;border:0;font:inherit;curso
 @keyframes dimebreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
 @keyframes dimezz{0%{transform:translate(0,4px);opacity:0}40%{opacity:1}100%{transform:translate(6px,-8px);opacity:0}}
 @keyframes dimejump{0%,100%{transform:translateY(0) rotate(0)}40%{transform:translateY(-9px) rotate(-5deg)}70%{transform:translateY(-2px) rotate(3deg)}}
+@keyframes dimetear{0%{transform:scaleY(.3);opacity:.4}60%{transform:scaleY(1);opacity:.95}100%{transform:scaleY(1);opacity:0}}
+@keyframes dimesob{0%,100%{transform:translateY(0)}50%{transform:translateY(2px)}}
+@keyframes dimeshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-1.5px)}75%{transform:translateX(1.5px)}}
+@keyframes dimesteam{0%{transform:translateY(4px) scale(.6);opacity:0}40%{opacity:.9}100%{transform:translateY(-8px) scale(1.2);opacity:0}}
+@keyframes dimejolt{0%{transform:translateY(8px) scale(.9)}50%{transform:translateY(-10px) scale(1.06)}100%{transform:none}}
 @keyframes dimetwinkle{from{opacity:.3}to{opacity:1}}
 @keyframes dimehop{0%{transform:translateY(0)}40%{transform:translateY(-12px) scale(1.06)}100%{transform:translateY(0)}}
 @keyframes dimein{from{transform:scale(.3) translateY(40px);opacity:0}to{transform:none;opacity:1}}
@@ -491,7 +526,7 @@ button.hero{display:block;width:100%;text-align:left;border:0;font:inherit;curso
 <div class="wrap">
   <header class="top">
     <div class="lefthead"><button class="menubtn" id="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
-    <div class="brand">Sente<i>.</i></div></div>
+    <button class="streak" id="streak" data-view="cal" hidden></button></div>
     <div class="month" aria-label="Period">
       <button id="m-prev" aria-label="Previous">‹</button>
       <button id="m-label" class="mlabel" aria-label="Pick a day, month or year"></button>
@@ -1653,6 +1688,7 @@ function themeView(){
   let h='<div class="group"><div class="label">Colours</div><div class="palgrid">'+PAL_KEYS.map(k=>{const P=PALETTES[k],c=P[dark?"dark":"light"];
     return '<button class="pal" data-palette="'+k+'" aria-pressed="'+(!S.cfg.palMonthly&&cur===k)+'"><span class="sw"><i style="background:'+c[10]+'"></i><i style="background:'+c[6]+'"></i><i style="background:'+c[9]+'"></i><i style="background:'+c[2]+'"></i></span><b>'+esc(P.name)+'</b><small>'+esc(P.note)+'</small></button>'}).join("")+'</div></div>';
   h+='<div class="list">'+li({title:"Change with the month",sub:S.cfg.palMonthly?"This month: "+esc(PALETTES[cur].name)+". A new palette each month.":"A fresh palette each month, in turn",val:'<span class="chip" style="padding:5px 10px" aria-pressed="'+!!S.cfg.palMonthly+'">'+(S.cfg.palMonthly?"On":"Off")+'</span>',attr:' data-palmonthly'})+'</div>';
+  h+='<div class="list">'+li({title:"Font & text size",sub:esc(fontNow()[1])+" · "+Math.round((Number(S.cfg.textScale)||1)*100)+"%",view:"fonts"})+'</div>';
   h+='<div class="card"><div class="switchrow"><span><b>Show Dime</b><small>Sente\'s coin buddy. He reacts to how your day is going.</small></span><button type="button" class="switch" role="switch" aria-checked="'+(S.cfg.dime!==false)+'" aria-label="Show Dime" data-dimeset><i></i></button></div></div>';
   h+='<div class="group"><div class="label">Light or dark</div><div class="list">'+[["auto","Follow my phone"],["light","Light"],["dark","Dark"]].map(([k,l])=>li({title:l,val:t===k?'<b style="color:var(--accent)">✓</b>':'',attr:' data-theme-set="'+k+'"'})).join("")+'</div></div>';
   return h;
@@ -1724,7 +1760,7 @@ function rereadCard(){
 // ---------- rendering ----------
 function render(){
   document.getElementById("m-label").innerHTML=esc(pLabel())+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
-  renderStatus();
+  renderStatus(); renderStreak();
   ({home:renderHome,activity:renderActivity,insights:renderInsights,plan:renderPlan})[S.tab]();
   if(!$("drawer-root").hidden)renderDrawer();
 }
@@ -1753,58 +1789,123 @@ function coinShower(){
     c.style.left=(Math.random()*92+2)+"vw";c.style.top="-40px";c.style.animationDelay=(Math.random()*.5).toFixed(2)+"s";c.style.animationDuration=(1.1+Math.random()*.6).toFixed(2)+"s";
     document.body.appendChild(c);setTimeout(()=>c.remove(),2400)}
 }
-// ---------- Dime, Sente's copper coin mascot ----------
-// Copper tones shift with his mood (bright when things go well, dull bronze when worried); his cheeks and inner ring take the theme's colour.
-const DIME_COL={happy:["#E3894F","#F4AE78","#B9632F","#8A4520"],worried:["#B4825C","#CB9C76","#8A5C3B","#664029"],
-  sleepy:["#C4835A","#DAA27A","#975F3A","#70472B"],party:["#F2A24A","#FFCB8A","#CC7A2C","#9A5418"]};
-const DIME_SAY={happy:"Dime is happy: you're on track",worried:"Dime is worried: you're over today's amount",sleepy:"Dime is sleeping",party:"Dime is celebrating"};
+// ---------- Dime, Sente's coin mascot ----------
+// Everyday Dime is copper. Strong feelings change his metal: gold when he's thrilled, green-blue verdigris (copper's tarnish)
+// when he's crying, red-hot when he's cross, pale when he's shocked. Built Duolingo-style from a few round shapes:
+// round geometric eyes, a mouth that leans to one side, a flat pill-shaped shadow. The theme tints his normal copper.
+const DIME_COL={happy:["#E3894F","#F4AE78","#B9632F","#8A4520"],party:["#F6B73C","#FFD883","#D08A1E","#A0620F"],
+  worried:["#B4825C","#CB9C76","#8A5C3B","#664029"],crying:["#6FA596","#94C2B4","#4E8173","#365E53"],
+  angry:["#D9472A","#F06E4C","#A8311B","#772211"],shocked:["#EFC09C","#FAD7BC","#C98F64","#9C6741"],
+  sleepy:["#B07A58","#C99A78","#87573A","#5F3D29"]};
+const DIME_SAY={happy:"Dime is happy",party:"Dime is celebrating",worried:"Dime is worried",crying:"Dime is crying",angry:"Dime is cross",shocked:"Dime is shocked",sleepy:"Dime is asleep"};
 function dimeSvg(mood,cls){
   if(S.cfg.dime===false)return "";
-  mood=DIME_COL[mood]?mood:"happy"; const [face,rim,ring,edge]=DIME_COL[mood], ink="#2A1410", tint=c=>"color-mix(in srgb,"+c+" 84%,var(--accent,"+c+"))";
-  const eye=(x)=>mood==="sleepy"
-    ?'<path d="M'+(x-9)+' 60 q9 8 18 0" stroke="'+ink+'" stroke-width="3.6" fill="none" stroke-linecap="round"/>'
-    :'<g class="eye"><ellipse cx="'+x+'" cy="58" rx="11" ry="13" fill="#fff"/>'+
-      '<circle cx="'+x+'" cy="'+(mood==="worried"?54:60)+'" r="7.6" fill="'+ink+'"/>'+
-      '<circle cx="'+(x+3.2)+'" cy="'+(mood==="worried"?50:55.5)+'" r="3.1" fill="#fff"/><circle cx="'+(x-2.8)+'" cy="'+(mood==="worried"?57:63)+'" r="1.5" fill="#fff"/></g>';
-  const mouth={happy:'<path d="M50 75 q10 11 20 0 z" fill="#6E2A17"/><path d="M55 79.5 q5 3.5 10 0" fill="#E86F5C"/>',
-    worried:'<path d="M52 81 q8 -6 16 0" stroke="'+ink+'" stroke-width="3.4" fill="none" stroke-linecap="round"/>',
-    sleepy:'<ellipse cx="60" cy="78" rx="3.6" ry="4.2" fill="#6E2A17"/>',
-    party:'<path d="M47 73 q13 17 26 0 z" fill="#6E2A17"/><path d="M53 80 q7 5 14 0" fill="#E86F5C"/>'}[mood];
-  const arms={happy:'<path d="M17 74 q-9 10 -3 20" /><path d="M103 74 q9 -6 8 -20" />',
-    worried:'<path d="M17 76 q-8 10 -2 19" /><path d="M103 76 q8 10 2 19" />',
-    sleepy:'',party:'<path d="M18 62 q-14 -8 -12 -24" /><path d="M102 62 q14 -8 12 -24" />'}[mood];
-  const extra={worried:'<path class="sweat" d="M95 34 q7 10 0 15 q-7 -5 0 -15z" fill="#8FD3F5"/><path d="M36 39 l13 -5 M84 39 l-13 -5" stroke="'+ink+'" stroke-width="3" stroke-linecap="round"/>',
+  mood=DIME_COL[mood]?mood:"happy"; const [face,rim,ring,edge]=DIME_COL[mood], ink="#2A1410";
+  // Only his everyday copper takes the theme's colour; strong moods keep their own metal so the feeling reads at a glance.
+  const tint=c=>mood==="happy"||mood==="sleepy"?"color-mix(in srgb,"+c+" 84%,var(--accent,"+c+"))":c;
+  const open=(x,dy,r,pr)=>'<g class="eye"><circle cx="'+x+'" cy="58" r="'+r+'" fill="#fff"/><circle cx="'+x+'" cy="'+(58+dy)+'" r="'+pr+'" fill="'+ink+'"/>'+
+    (pr>5?'<circle cx="'+(x+3)+'" cy="'+(58+dy-3.6)+'" r="3" fill="#fff"/><circle cx="'+(x-2.6)+'" cy="'+(58+dy+3)+'" r="1.4" fill="#fff"/>':'')+'</g>';
+  const shut=(x,up)=>'<path d="M'+(x-9)+' '+(up?62:57)+' q9 '+(up?-10:9)+' 18 0" stroke="'+ink+'" stroke-width="4" fill="none" stroke-linecap="round"/>';
+  const squeeze=(x,l)=>'<path d="M'+(x+(l?-8:8))+' 51 l'+(l?13:-13)+' 7 l'+(l?-13:13)+' 7" stroke="'+ink+'" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+  const E={happy:open(46,1,12,7.6)+open(74,1,12,7.6),party:shut(46,1)+shut(74,1),worried:open(46,-4,12,7.4)+open(74,-4,12,7.4),
+    crying:squeeze(46,1)+squeeze(74,0),angry:open(46,3,11,7)+open(74,3,11,7),shocked:open(46,0,14,3.6)+open(74,0,14,3.6),sleepy:shut(46,0)+shut(74,0)}[mood];
+  // Mouths sit a little off-centre, which reads as more expressive.
+  const M={happy:'<path d="M51 75 q11 12 22 -1 z" fill="#6E2A17"/><path d="M57 80 q5 3 10 -1" fill="#E86F5C"/>',
+    party:'<path d="M45 72 q16 22 32 0 z" fill="#6E2A17"/><path d="M53 81 q8 6 16 0" fill="#E86F5C"/>',
+    worried:'<path d="M52 82 q5 -5 9 -1 q5 4 9 -2" stroke="'+ink+'" stroke-width="3.4" fill="none" stroke-linecap="round"/>',
+    crying:'<path d="M48 86 q13 -16 26 0 z" fill="#6E2A17"/><path d="M54 84 q7 -4 14 0" fill="#E86F5C"/>',
+    angry:'<rect x="49" y="76" width="24" height="9" rx="3" fill="#fff" stroke="'+ink+'" stroke-width="2.6"/><path d="M57 76 v9 M65 76 v9" stroke="'+ink+'" stroke-width="2"/>',
+    shocked:'<rect x="54" y="72" width="13" height="17" rx="6.5" fill="#6E2A17"/>',sleepy:'<rect x="56" y="76" width="9" height="6" rx="3" fill="#6E2A17"/>'}[mood];
+  const A={happy:'<path d="M17 74 q-9 10 -3 20"/><path d="M103 74 q9 -6 8 -20"/>',party:'<path d="M18 62 q-14 -8 -12 -26"/><path d="M102 62 q14 -8 12 -26"/>',
+    worried:'<path d="M17 76 q-8 10 -2 19"/><path d="M103 76 q8 10 2 19"/>',crying:'<path d="M19 70 q-12 -2 -8 -18"/><path d="M101 70 q12 -2 8 -18"/>',
+    angry:'<path d="M17 66 q-12 6 -4 18 l8 0"/><path d="M103 66 q12 6 4 18 l-8 0"/>',shocked:'<path d="M18 68 q-8 -8 4 -18"/><path d="M102 68 q8 -8 -4 -18"/>',sleepy:''}[mood];
+  const X={worried:'<path class="sweat" d="M95 34 q7 10 0 15 q-7 -5 0 -15z" fill="#8FD3F5"/><path d="M35 40 l13 -6 M85 40 l-13 -6" stroke="'+ink+'" stroke-width="3.4" stroke-linecap="round"/>',
+    crying:'<rect class="tear" x="35" y="64" width="7" height="34" rx="3.5" fill="#7FCBF2" opacity=".9"/><rect class="tear t2" x="78" y="64" width="7" height="34" rx="3.5" fill="#7FCBF2" opacity=".9"/><path d="M36 41 l12 -5 M84 41 l-12 -5" stroke="'+ink+'" stroke-width="3.4" stroke-linecap="round"/>',
+    angry:'<path d="M33 40 l18 9 M87 40 l-18 9" stroke="'+ink+'" stroke-width="4.4" stroke-linecap="round"/><g class="steam" fill="#fff" opacity=".85"><circle cx="22" cy="20" r="6"/><circle cx="14" cy="12" r="4"/><circle cx="98" cy="20" r="6"/><circle cx="106" cy="12" r="4"/></g>',
+    shocked:'<path d="M36 36 l12 -3 M84 36 l-12 -3" stroke="'+ink+'" stroke-width="3" stroke-linecap="round"/><g fill="#FFD66B"><rect x="57" y="0" width="6" height="12" rx="3"/><rect x="40" y="4" width="6" height="10" rx="3" transform="rotate(-25 43 9)"/><rect x="74" y="4" width="6" height="10" rx="3" transform="rotate(25 77 9)"/></g>',
     sleepy:'<g class="zz" fill="var(--muted,#888)" font-family="system-ui,sans-serif" font-weight="800"><text x="94" y="30" font-size="13">z</text><text x="103" y="18" font-size="9">z</text></g>',
-    party:'<g class="spark" fill="#FFD66B"><path d="M14 22 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/><path d="M106 96 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/><path d="M104 8 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2z"/></g>',happy:''}[mood];
-  return '<svg class="dime dime-'+mood+(cls?" "+cls:"")+'" viewBox="0 0 120 132" role="img" aria-label="'+DIME_SAY[mood]+'">'+
-    '<g class="dbody"><g stroke="'+edge+'" stroke-width="6" fill="none" stroke-linecap="round">'+arms+'<path d="M47 106 v14 h-8 M73 106 v14 h8"/></g>'+
+    party:'<g class="spark" fill="#FFD66B"><path d="M12 22 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/><path d="M106 96 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/><path d="M104 6 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2z"/></g>',happy:''}[mood];
+  return '<svg class="dime dime-'+mood+(cls?" "+cls:"")+'" viewBox="0 0 120 136" role="img" aria-label="'+DIME_SAY[mood]+'">'+
+    '<rect class="dshadow" x="30" y="124" width="60" height="8" rx="4" fill="#000" opacity=".14"/>'+
+    '<g class="dbody"><g stroke="'+edge+'" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round">'+A+'<path d="M47 106 v14 h-8 M73 106 v14 h8"/></g>'+
     '<circle cx="60" cy="66" r="46" fill="'+edge+'"/><circle cx="60" cy="62" r="46" fill="'+tint(rim)+'"/><circle cx="60" cy="62" r="40" fill="'+tint(face)+'"/>'+
-    '<circle cx="60" cy="62" r="31.5" fill="none" stroke="color-mix(in srgb,'+ring+' 70%,var(--accent,'+ring+'))" stroke-width="2.4" opacity=".75"/>'+
-    '<path d="M26 46 a38 38 0 0 1 22 -22" stroke="#FFE7D2" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/>'+
-    '<ellipse cx="38" cy="73" rx="6.5" ry="3.8" fill="var(--accent,#E2572B)" opacity=".38"/><ellipse cx="82" cy="73" rx="6.5" ry="3.8" fill="var(--accent,#E2572B)" opacity=".38"/>'+
-    eye(46)+eye(74)+mouth+extra+'</g></svg>';
+    '<circle cx="60" cy="62" r="31.5" fill="none" stroke="'+ring+'" stroke-width="2.4" opacity=".6"/>'+
+    '<path d="M26 46 a38 38 0 0 1 22 -22" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".5"/>'+
+    (mood==="angry"||mood==="crying"?'':'<rect x="31" y="70" width="13" height="7" rx="3.5" fill="var(--accent,#E2572B)" opacity=".35"/><rect x="76" y="70" width="13" height="7" rx="3.5" fill="var(--accent,#E2572B)" opacity=".35"/>')+
+    E+M+X+'</g></svg>';
 }
+// What Dime feels on Home. Strongest feeling wins: a reached goal or a no-spend day, then being ignored, then bedtime, then the day's spending.
 function dimeMood(){
-  const t0=isoDate(new Date()), h=new Date().getHours();
+  const now=new Date(), t0=isoDate(now), h=now.getHours(), list=allTx(), today=list.filter(t=>t.date===t0);
   if(S.cfg.goalHitAt&&Date.now()-S.cfg.goalHitAt<864e5)return "party";
-  if((h>=22||h<5)&&!allTx().some(t=>t.date===t0))return "sleepy";
-  const sf=safeToday(); return sf.v<0||sf.per<=0?"worried":"happy";
+  const last=list.reduce((m,t)=>t.date>m?t.date:m,""); dimeMood.idle=last?Math.round((today0()-parseIso(last))/864e5):0;
+  if(list.length&&dimeMood.idle>=3)return "angry";
+  if((h>=22||h<5)&&!today.length)return "sleepy";
+  const sf=safeToday();
+  if(sf.per<=0||sf.v<-Math.max(sf.per,1))return "crying";
+  if(sf.v<0)return "worried";
+  if(h>=18&&sf.spentToday===0&&list.length)return "party";
+  return "happy";
+}
+// Tap Dime on Home and he says how things stand, in one line, in his own voice.
+function dimeTalk(mood){
+  const sf=safeToday(), goal=S.cfg.goalHitAt&&Date.now()-S.cfg.goalHitAt<864e5;
+  return {happy:"Looking good! You still have "+ugx(Math.max(0,sf.v))+" to spend today.",
+    party:goal?"We reached a goal! I'm doing a happy dance.":"Not a shilling spent today! I'm so proud of you.",
+    worried:"Easy now: you're "+ugx(-sf.v)+" past today's amount. Tomorrow's will be a little smaller.",
+    crying:sf.per<=0?"Bills coming up need more than your everyday money. I'm a bit scared… let's be careful.":"We're "+ugx(-sf.v)+" past today's amount… Tomorrow we try again, together.",
+    angry:"You haven't logged anything in "+dimeMood.idle+" days. I'm not mad… okay, I'm a little mad.",
+    shocked:"Whoa!",sleepy:"Zzz… log anything you spent today before bed?"}[mood];
 }
 function dimeSpot(mood,svg){return svg?'<span class="herodime" data-dime="'+mood+'" role="button" tabindex="0" aria-label="'+DIME_SAY[mood]+'. Tap to hear what he says">'+svg+'</span>':""}
-// Tap Dime on Home and he says how things stand, in one friendly line.
-function dimeTalk(mood){
-  const sf=safeToday();
-  return {happy:"Nice! You still have "+ugx(Math.max(0,sf.v))+" to spend today.",
-    worried:sf.v<0?"Easy now: you're "+ugx(-sf.v)+" past today's amount. Tomorrow's will be a little smaller.":"Bills coming up need all your everyday money. Go gently.",
-    sleepy:"Zzz… log anything you spent today before bed?",party:"You reached a goal! I'm so proud of you."}[mood];
+// Dime fills the screen for a moment: a reached goal, a growing streak, a big spend. Tap anywhere to skip.
+function dimePop(mood,text,noRain){
+  if(mood==="party"&&!noRain)coinShower(); if(S.cfg.dime===false){if(text)toast(text);return}
+  document.querySelectorAll(".dimepop").forEach(x=>x.remove());
+  const d=document.createElement("div"); d.className="dimepop pop-"+mood; d.innerHTML=dimeSvg(mood)+(text?'<b>'+esc(text)+'</b>':'');
+  d.addEventListener("click",()=>d.remove()); document.body.appendChild(d);
+  setTimeout(()=>d.classList.add("out"),mood==="party"?2200:1700); setTimeout(()=>d.remove(),mood==="party"?2700:2200);
 }
-// Goal reached: Dime jumps in the middle of the screen while coins fall.
-function dimeCheer(text){
-  coinShower(); if(S.cfg.dime===false)return;
-  const d=document.createElement("div"); d.className="dimepop"; d.innerHTML=dimeSvg("party")+'<b>'+esc(text)+'</b>';
-  document.body.appendChild(d); setTimeout(()=>d.classList.add("out"),2200); setTimeout(()=>d.remove(),2700);
+function dimeCheer(text){dimePop("party",text)}
+// After you log something: the first entry of the day grows your streak (Duolingo-style), and a big spend gets a gasp.
+function dimeReact(t,firstToday){
+  if(t.type==="expense"){const per=Math.max(safeToday().per,0);
+    if(Number(t.amount)>=Math.max(30000,per*2)){setTimeout(()=>dimePop("shocked","Whoa! "+ugx(t.amount)+(t.note?" on "+t.note:"")+"?"),350);return}}
+  if(firstToday){const st=streaks();if(st&&st.logCur>=2)setTimeout(()=>dimePop("party",st.logCur+"-day logging streak!",true),350)}
 }
-// ---------- side panel ----------
+const FLAME='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3.5 5 5.5 5 10.5A5 5 0 0 1 7 12.5c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3.5-1-6 1-9z" fill="#FF9600"/><path d="M12 13c1.2 1.4 2.4 2.2 2.4 4a2.4 2.4 0 0 1-4.8 0c0-1.3.9-2.3 2.4-4z" fill="#FFC800"/></svg>';
+function renderStreak(){
+  const el=$("streak"); if(!el)return; const st=streaks(), n=st?st.logCur:0;
+  el.hidden=!n; el.innerHTML=FLAME+'<b>'+n+'</b>'; el.setAttribute("aria-label",n+" day logging streak");
+}
+// ---------- fonts and text size ----------
+// Twenty Google fonts. Only the one you pick is downloaded; the font page loads them all once so you can see each one.
+const FONTS=[["nunito","Nunito","wght@400..900","Round and friendly (default)"],["jakarta","Plus Jakarta Sans","wght@400..800","Crisp and modern"],
+  ["poppins","Poppins","wght@400;500;600;700;800","Geometric"],["inter","Inter","wght@400..800","Neutral and clear"],["dmsans","DM Sans","wght@400..800","Simple"],
+  ["manrope","Manrope","wght@400..800","Sleek"],["outfit","Outfit","wght@400..800","Clean and airy"],["rubik","Rubik","wght@400..800","Soft corners"],
+  ["quicksand","Quicksand","wght@400..700","Light and round"],["fredoka","Fredoka","wght@400..700","Bubbly"],["baloo","Baloo 2","wght@400..800","Playful"],
+  ["lexend","Lexend","wght@400..800","Made for easy reading"],["sora","Sora","wght@400..800","Wide and techy"],["figtree","Figtree","wght@400..800","Friendly and clean"],
+  ["urbanist","Urbanist","wght@400..800","Tall and elegant"],["comfortaa","Comfortaa","wght@400..700","Very round"],["atkinson","Atkinson Hyperlegible","wght@400;700","Easiest to tell letters apart"],
+  ["space","Space Grotesk","wght@400..700","Quirky"],["lora","Lora","wght@400..700","Book-like serif"],["merriweather","Merriweather","wght@400;700;900","Classic serif"]];
+const fontUrl=list=>"https://fonts.googleapis.com/css2?"+list.map(F=>"family="+F[1].replace(/ /g,"+")+":"+F[2]).join("&")+"&display=swap";
+function fontNow(){return FONTS.find(F=>F[0]===S.cfg.font)||FONTS[0]}
+function applyFont(){
+  const F=fontNow(), st=document.documentElement.style, fam='"'+F[1]+'", "Segoe UI", Roboto, system-ui, sans-serif';
+  const link=$("font-css"), url=fontUrl([F]); if(link&&link.getAttribute("href")!==url)link.setAttribute("href",url);
+  st.setProperty("--display",fam); st.setProperty("--body",fam);
+  // Text size scales the whole app (like the phone's own zoom), so spacing grows with the letters.
+  const z=Number(S.cfg.textScale)||1; document.body.style.zoom=z===1?"":String(z);
+}
+function fontsView(){
+  const all=$("font-all"); if(all&&all.disabled){all.setAttribute("href",fontUrl(FONTS));all.disabled=false}
+  const cur=fontNow()[0], z=Math.round((Number(S.cfg.textScale)||1)*100);
+  let h='<div class="card"><div class="row"><b>Text size</b><b class="num" id="ts-l">'+z+'%</b></div>'+
+    '<input type="range" id="ts" min="85" max="130" step="5" value="'+z+'" aria-label="Text size" style="width:100%;margin-top:10px">'+
+    '<div class="row small muted"><span>Smaller</span><span>Bigger</span></div></div>';
+  h+='<div class="group"><div class="label">Font</div><div class="list">'+FONTS.map(F=>'<button class="li fontrow" data-font="'+F[0]+'" aria-pressed="'+(F[0]===cur)+'" style="font-family:\''+F[1]+'\',system-ui,sans-serif">'+
+    '<span class="t"><div style="font-weight:700;font-size:16.5px">'+esc(F[1])+'</div><small>'+esc(F[3])+' · UGX 25,000 lunch</small></span>'+(F[0]===cur?'<b style="color:var(--accent)">✓</b>':'')+'</button>').join("")+'</div></div>';
+  return h+'<p class="note">Fonts download once with internet. Offline, Sente uses your phone\'s own font until then.</p>';
+}// ---------- side panel ----------
 // The menu holds only what isn't one of the four tabs: your wallets, side income, and the app's settings.
 // Plain text rows, no icons, so it reads like a list rather than a toolbox.
 function renderDrawer(){
@@ -2595,7 +2696,7 @@ const VIEWS={
   wallets:[()=>"Wallets",walletsView], wallet:[a=>a==="new"?"Add a wallet":acctName(a),walletView], rate:[()=>"Dollar rate",rateView], time:[()=>"Your time",timeView], capture:[()=>"Auto-capture",captureView], backup:[()=>"Backup & export",backupView],
   budgets:[()=>"Budget limits",budgetsView], "debt-new":[()=>"Add a debt",debtNewView], debt:[a=>acctName(a),debtView], "goal-new":[()=>"New goal",goalNewView],
   goal:[a=>((S.cfg.goals||[]).find(g=>g.id===a)||{}).name||"Goal",goalView], "sub-new":[()=>"Add a bill",subNewView], plan:[()=>"Make money last",planView], "job-new":[()=>"Add a job",()=>jobForm()],
-  job:[a=>((S.cfg.jobs||[]).find(j=>j.id===a)||{}).client||"Job",jobView], security:[()=>"PIN lock",securityView], theme:[()=>"Appearance",themeView],
+  job:[a=>((S.cfg.jobs||[]).find(j=>j.id===a)||{}).client||"Job",jobView], security:[()=>"PIN lock",securityView], theme:[()=>"Appearance",themeView], fonts:[()=>"Font & text size",fontsView],
   check:[()=>"To check",checkView], bills:[()=>"Bills",planBills], prefs:[()=>"Preferences",prefsView], hustle:[()=>"Hustle & jobs",planHustle],
   future:[()=>"Future you",()=>{const f=futureCard(),r=runwayCard();return f+r}], habits:[()=>"Habits & feelings",()=>(moodCard()+weekdayCard()+timeCard())||'<div class="card empty"><b>Keep logging</b>Your habits show up after a couple of weeks of entries.</div>'], remind:[()=>"Nightly reminder",remindView], cat:[a=>catLabel(a),catView], safe:[()=>"Safe to spend today",safeView], sub:[a=>((S.cfg.subs||[]).find(s=>s.id===a)||{}).name||"Bill",subView]};
 // Every full-screen layer (a page, the add sheet, the story) gets its own step in the phone's history,
@@ -2787,7 +2888,8 @@ $("sheet").addEventListener("submit",e=>{
   else if(S.smsHash){t.src="sms";t.smsHash=S.smsHash;if(S.smsBal&&S.smsBal.acct===t.acct)t.smsBal=S.smsBal.bal;if(S.smsText)t.sms=String(S.smsText).replace(/\s+/g," ").trim().slice(0,600)}
   if(S.fromInbox)S.cfg.inbox=S.cfg.inbox.filter(x=>x.id!==S.fromInbox);
   const r=pRange(); if(t.date<r.from||t.date>r.to)setPeriod(S.pk,t.date);
-  const editing=!!S.editing, sb=S.smsBal; closeSheet(); saveTx(t); if(!editing)coinFx(t.type); if(S.view)paintView();
+  const editing=!!S.editing, sb=S.smsBal, tIso=isoDate(new Date()), firstToday=!editing&&t.date===tIso&&!allTx().some(x=>x.date===tIso);
+  closeSheet(); saveTx(t); if(!editing){coinFx(t.type); dimeReact(t,firstToday)} if(S.view)paintView();
   // The SMS shows the wallet's real balance; flag it if Sente's number has drifted.
   if(sb&&sb.acct===t.acct){const mine=balances()[t.acct]||0;
     if(Math.abs(mine-sb.bal)>=1){toast("Heads up: the SMS says "+acctName(t.acct)+" has "+ugx(sb.bal)+", Sente shows "+ugx(mine)+". Fix it under Menu → Wallets if needed.");return}}
@@ -2894,6 +2996,7 @@ document.addEventListener("click",e=>{
     try{localStorage.removeItem(KEY)}catch(_){} location.reload();return}
   if((x=T("[data-pinmode]"))){showLock(x.dataset.pinmode);return}
   if((x=T("[data-theme-set]"))){S.cfg.theme=x.dataset.themeSet;applyTheme();saveCfg();return}
+  if((x=T("[data-font]"))){S.cfg.font=x.dataset.font;applyFont();saveCfg(fontNow()[1]);return}
   if((x=T("[data-palette]"))){S.cfg.palette=x.dataset.palette;S.cfg.palMonthly=false;applyTheme();saveCfg(PALETTES[x.dataset.palette].name);return}
   if((x=T("[data-palmonthly]"))){if(S.cfg.palMonthly)S.cfg.palette=paletteNow();S.cfg.palMonthly=!S.cfg.palMonthly;applyTheme();saveCfg(S.cfg.palMonthly?"A new palette each month. This month: "+PALETTES[paletteNow()].name:"Palette stays as it is");return}
   if((x=T("#toast"))&&toast.undo){const u=toast.undo;toast.undo=null;$("toast").hidden=true;u();return}
@@ -2951,6 +3054,7 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("change",e=>{if(e.target.id==="a-cat"){S.catf=e.target.value;renderActivity()}});
 document.addEventListener("input",e=>{
+  if(e.target.id==="ts"){const v=Number(e.target.value);$("ts-l").textContent=v+"%";S.cfg.textScale=v/100;applyFont();clearTimeout(S.tsT);S.tsT=setTimeout(persist,400);return}
   if(e.target.id==="a-q"){S.q=e.target.value;$("a-list").innerHTML=activityList(filteredActivity());return}
   if((e.target.id==="r-cut"||e.target.id==="r-extra")&&S.proj){
     if(e.target.id==="r-cut")S.cut=Number(e.target.value);else S.extra=Number(e.target.value);
@@ -3005,7 +3109,7 @@ const SEEN="sente.seen";
 function unlocked(){return !$("lock")||$("lock").hidden}
 function markSeen(){if(!unlocked())return;try{localStorage.setItem(SEEN,String(Date.now()))}catch(_){}}
 function awayTooLong(){let s=0;try{s=Number(localStorage.getItem(SEEN))||0}catch(_){}return !s||Date.now()-s>lockAfter()*60e3}
-load(); applyTheme(); go("home"); if(S.cfg.pin&&awayTooLong())showLock("unlock"); else markSeen(); fetchRate(); fetchCapture();
+load(); applyTheme(); applyFont(); go("home"); if(S.cfg.pin&&awayTooLong())showLock("unlock"); else markSeen(); fetchRate(); fetchCapture();
 setInterval(()=>{if(document.visibilityState==="visible")markSeen()},15e3);
 window.addEventListener("pagehide",markSeen);
 document.addEventListener("visibilitychange",()=>{

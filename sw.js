@@ -1,6 +1,6 @@
 // Sente offline support: keep the app files on the phone so it opens without data.
-const CACHE = "sente-v17";
-const APP = ["./", "index.html", "manifest.webmanifest", "coins-192.png", "coins-512.png", "coins-maskable.png"];
+const CACHE = "sente-v18";
+const APP = ["./", "index.html", "manifest.webmanifest", "dollars-192.png", "dollars-512.png", "dollars-maskable.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(APP)).then(() => self.skipWaiting()));
