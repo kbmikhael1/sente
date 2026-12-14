@@ -472,6 +472,22 @@ nav.tabs button{font-weight:800}
 .streak{display:inline-flex;align-items:center;gap:3px;border:2px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 9px 3px 6px;color:#E07B00;font-weight:900;font-size:14px}
 .streak svg{width:18px;height:18px}
 .fontrow[aria-pressed="true"]{background:var(--accent-soft)}
+/* profile */
+.dprof{display:flex;align-items:center;gap:12px;width:100%;margin:4px 0 14px;padding:12px;border:2px solid var(--line);border-radius:18px;background:var(--surface);color:var(--fg);text-align:left;box-shadow:0 3px 0 var(--line)}
+.dprof .t{flex:1;min-width:0;display:grid}.dprof small{color:var(--muted)}.dprof .chev{color:var(--muted);font-size:20px}
+.ava{display:inline-grid;place-items:center;flex:none;border-radius:50%;object-fit:cover;background:var(--accent-soft);color:var(--accent);font-weight:900;font-family:var(--display);border:3px solid var(--surface);box-shadow:0 0 0 2px var(--accent)}
+.profhead{display:grid;justify-items:center;text-align:center;gap:6px;padding:22px 16px 16px}
+.profhead h2{font-size:24px;margin-top:6px}.profhead p{margin:0}.profhead .btn{margin-top:10px;width:100%}
+.pgoal{font-weight:700;background:var(--accent-soft);border-radius:999px;padding:4px 12px}
+.pstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ptile{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:10px;border:2px solid var(--line);border-radius:16px;padding:12px;background:var(--surface)}
+.ptile .pi{grid-row:span 2;font-size:24px;width:30px;display:grid;place-items:center}.ptile .pi svg{width:26px;height:26px}
+.ptile b{font-size:20px;font-weight:900;line-height:1.1}.ptile span:last-child{font-size:12px;color:var(--muted);line-height:1.2}
+.moodgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.dmood{border:2px solid var(--line);background:var(--surface);border-radius:14px;padding:8px 4px 6px;display:grid;justify-items:center;gap:2px;color:var(--fg);font-size:12px;font-weight:700}
+.dmood .dime{width:100%;max-width:64px}
+.dmood.locked .dime{filter:brightness(0);opacity:.15}.dmood.locked span{color:var(--muted)}
+.profpic{display:flex;align-items:center;gap:16px}
 /* Dime */
 .dime{display:block;width:100%;height:auto;overflow:visible}
 .hero.hasdime>.label,.hero.hasdime>.big,.hero.hasdime>.why{padding-right:78px}
@@ -491,9 +507,9 @@ nav.tabs button{font-weight:800}
   .dime-sleepy .zz{animation:dimezz 3s ease-in-out infinite}
   .dime-party .dbody{animation:dimejump .9s ease-in-out infinite}
   .dime .spark{animation:dimetwinkle 1.1s ease-in-out infinite alternate}
-  .dime-crying .tear{transform-box:fill-box;transform-origin:top;animation:dimetear 1.2s ease-in-out infinite}
-  .dime-crying .t2{animation-delay:.4s}
-  .dime-crying .dbody{animation:dimesob .5s ease-in-out infinite}
+  .dime-crying .tear{animation:dimetear 1.8s ease-in infinite}
+  .dime-crying .t2{animation-delay:.9s}
+  .dime-crying .dbody{animation:dimesob 1.6s ease-in-out infinite}
   .dime-angry .dbody{animation:dimeshake .35s linear infinite}
   .dime-angry .steam{animation:dimesteam 1.1s ease-out infinite}
   .dime-shocked .dbody{animation:dimejolt .6s cubic-bezier(.3,1.6,.5,1)}
@@ -506,8 +522,8 @@ nav.tabs button{font-weight:800}
 @keyframes dimebreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
 @keyframes dimezz{0%{transform:translate(0,4px);opacity:0}40%{opacity:1}100%{transform:translate(6px,-8px);opacity:0}}
 @keyframes dimejump{0%,100%{transform:translateY(0) rotate(0)}40%{transform:translateY(-9px) rotate(-5deg)}70%{transform:translateY(-2px) rotate(3deg)}}
-@keyframes dimetear{0%{transform:scaleY(.3);opacity:.4}60%{transform:scaleY(1);opacity:.95}100%{transform:scaleY(1);opacity:0}}
-@keyframes dimesob{0%,100%{transform:translateY(0)}50%{transform:translateY(2px)}}
+@keyframes dimetear{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(22px);opacity:0}}
+@keyframes dimesob{0%,100%{transform:translateY(0)}50%{transform:translateY(1.5px) scaleY(.985)}}
 @keyframes dimeshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-1.5px)}75%{transform:translateX(1.5px)}}
 @keyframes dimesteam{0%{transform:translateY(4px) scale(.6);opacity:0}40%{opacity:.9}100%{transform:translateY(-8px) scale(1.2);opacity:0}}
 @keyframes dimejolt{0%{transform:translateY(8px) scale(.9)}50%{transform:translateY(-10px) scale(1.06)}100%{transform:none}}
@@ -1793,34 +1809,35 @@ function coinShower(){
 // Everyday Dime is copper. Strong feelings change his metal: gold when he's thrilled, green-blue verdigris (copper's tarnish)
 // when he's crying, red-hot when he's cross, pale when he's shocked. Built Duolingo-style from a few round shapes:
 // round geometric eyes, a mouth that leans to one side, a flat pill-shaped shadow. The theme tints his normal copper.
-const DIME_COL={happy:["#E3894F","#F4AE78","#B9632F","#8A4520"],party:["#F6B73C","#FFD883","#D08A1E","#A0620F"],
-  worried:["#B4825C","#CB9C76","#8A5C3B","#664029"],crying:["#6FA596","#94C2B4","#4E8173","#365E53"],
-  angry:["#D9472A","#F06E4C","#A8311B","#772211"],shocked:["#EFC09C","#FAD7BC","#C98F64","#9C6741"],
-  sleepy:["#B07A58","#C99A78","#87573A","#5F3D29"]};
+const DIME_COL={happy:["#F29A5C","#FFC294","#CC7438","#9C5226"],party:["#FFC63F","#FFE291","#E39C22","#B37213"],
+  worried:["#CD9868","#E6B78E","#A06D44","#7A4E2F"],crying:["#A493F2","#CBC1FB","#7F6DDB","#5D4DB0"],
+  angry:["#F45A36","#FF8A66","#C23F22","#8E2C16"],shocked:["#FFD2AE","#FFE6D1","#E0A57A","#B47A50"],
+  sleepy:["#C88E66","#E2B18E","#A06A45","#764C31"]};
 const DIME_SAY={happy:"Dime is happy",party:"Dime is celebrating",worried:"Dime is worried",crying:"Dime is crying",angry:"Dime is cross",shocked:"Dime is shocked",sleepy:"Dime is asleep"};
 function dimeSvg(mood,cls){
   if(S.cfg.dime===false)return "";
   mood=DIME_COL[mood]?mood:"happy"; const [face,rim,ring,edge]=DIME_COL[mood], ink="#2A1410";
   // Only his everyday copper takes the theme's colour; strong moods keep their own metal so the feeling reads at a glance.
-  const tint=c=>mood==="happy"||mood==="sleepy"?"color-mix(in srgb,"+c+" 84%,var(--accent,"+c+"))":c;
+  const tint=c=>mood==="happy"||mood==="sleepy"?"color-mix(in srgb,"+c+" 88%,var(--accent,"+c+"))":c;
   const open=(x,dy,r,pr)=>'<g class="eye"><circle cx="'+x+'" cy="58" r="'+r+'" fill="#fff"/><circle cx="'+x+'" cy="'+(58+dy)+'" r="'+pr+'" fill="'+ink+'"/>'+
     (pr>5?'<circle cx="'+(x+3)+'" cy="'+(58+dy-3.6)+'" r="3" fill="#fff"/><circle cx="'+(x-2.6)+'" cy="'+(58+dy+3)+'" r="1.4" fill="#fff"/>':'')+'</g>';
   const shut=(x,up)=>'<path d="M'+(x-9)+' '+(up?62:57)+' q9 '+(up?-10:9)+' 18 0" stroke="'+ink+'" stroke-width="4" fill="none" stroke-linecap="round"/>';
   const squeeze=(x,l)=>'<path d="M'+(x+(l?-8:8))+' 51 l'+(l?13:-13)+' 7 l'+(l?-13:13)+' 7" stroke="'+ink+'" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
   const E={happy:open(46,1,12,7.6)+open(74,1,12,7.6),party:shut(46,1)+shut(74,1),worried:open(46,-4,12,7.4)+open(74,-4,12,7.4),
-    crying:squeeze(46,1)+squeeze(74,0),angry:open(46,3,11,7)+open(74,3,11,7),shocked:open(46,0,14,3.6)+open(74,0,14,3.6),sleepy:shut(46,0)+shut(74,0)}[mood];
+    crying:open(46,-3,13,8.8)+open(74,-3,13,8.8),angry:open(46,3,11,7)+open(74,3,11,7),shocked:open(46,0,14,3.6)+open(74,0,14,3.6),sleepy:shut(46,0)+shut(74,0)}[mood];
   // Mouths sit a little off-centre, which reads as more expressive.
   const M={happy:'<path d="M51 75 q11 12 22 -1 z" fill="#6E2A17"/><path d="M57 80 q5 3 10 -1" fill="#E86F5C"/>',
     party:'<path d="M45 72 q16 22 32 0 z" fill="#6E2A17"/><path d="M53 81 q8 6 16 0" fill="#E86F5C"/>',
     worried:'<path d="M52 82 q5 -5 9 -1 q5 4 9 -2" stroke="'+ink+'" stroke-width="3.4" fill="none" stroke-linecap="round"/>',
-    crying:'<path d="M48 86 q13 -16 26 0 z" fill="#6E2A17"/><path d="M54 84 q7 -4 14 0" fill="#E86F5C"/>',
+    crying:'<path d="M51 86 q4 -7 10 -6 q6 -1 10 6 q-10 -3 -20 0z" fill="#6E2A17"/>',
     angry:'<rect x="49" y="76" width="24" height="9" rx="3" fill="#fff" stroke="'+ink+'" stroke-width="2.6"/><path d="M57 76 v9 M65 76 v9" stroke="'+ink+'" stroke-width="2"/>',
     shocked:'<rect x="54" y="72" width="13" height="17" rx="6.5" fill="#6E2A17"/>',sleepy:'<rect x="56" y="76" width="9" height="6" rx="3" fill="#6E2A17"/>'}[mood];
   const A={happy:'<path d="M17 74 q-9 10 -3 20"/><path d="M103 74 q9 -6 8 -20"/>',party:'<path d="M18 62 q-14 -8 -12 -26"/><path d="M102 62 q14 -8 12 -26"/>',
     worried:'<path d="M17 76 q-8 10 -2 19"/><path d="M103 76 q8 10 2 19"/>',crying:'<path d="M19 70 q-12 -2 -8 -18"/><path d="M101 70 q12 -2 8 -18"/>',
     angry:'<path d="M17 66 q-12 6 -4 18 l8 0"/><path d="M103 66 q12 6 4 18 l-8 0"/>',shocked:'<path d="M18 68 q-8 -8 4 -18"/><path d="M102 68 q8 -8 -4 -18"/>',sleepy:''}[mood];
   const X={worried:'<path class="sweat" d="M95 34 q7 10 0 15 q-7 -5 0 -15z" fill="#8FD3F5"/><path d="M35 40 l13 -6 M85 40 l-13 -6" stroke="'+ink+'" stroke-width="3.4" stroke-linecap="round"/>',
-    crying:'<rect class="tear" x="35" y="64" width="7" height="34" rx="3.5" fill="#7FCBF2" opacity=".9"/><rect class="tear t2" x="78" y="64" width="7" height="34" rx="3.5" fill="#7FCBF2" opacity=".9"/><path d="M36 41 l12 -5 M84 41 l-12 -5" stroke="'+ink+'" stroke-width="3.4" stroke-linecap="round"/>',
+    crying:'<path d="M37 41 l12 -5 M83 41 l-12 -5" stroke="'+ink+'" stroke-width="3.4" stroke-linecap="round"/><path d="M36 68 q10 5 20 0 M64 68 q10 5 20 0" stroke="#8FDBFF" stroke-width="3.2" fill="none" stroke-linecap="round"/>'+
+      '<g class="tear"><path d="M36 69 q-5 8 0 11 q5 -3 0 -11z" fill="#8FDBFF"/></g><g class="tear t2"><path d="M84 69 q-5 8 0 11 q5 -3 0 -11z" fill="#8FDBFF"/></g>',
     angry:'<path d="M33 40 l18 9 M87 40 l-18 9" stroke="'+ink+'" stroke-width="4.4" stroke-linecap="round"/><g class="steam" fill="#fff" opacity=".85"><circle cx="22" cy="20" r="6"/><circle cx="14" cy="12" r="4"/><circle cx="98" cy="20" r="6"/><circle cx="106" cy="12" r="4"/></g>',
     shocked:'<path d="M36 36 l12 -3 M84 36 l-12 -3" stroke="'+ink+'" stroke-width="3" stroke-linecap="round"/><g fill="#FFD66B"><rect x="57" y="0" width="6" height="12" rx="3"/><rect x="40" y="4" width="6" height="10" rx="3" transform="rotate(-25 43 9)"/><rect x="74" y="4" width="6" height="10" rx="3" transform="rotate(25 77 9)"/></g>',
     sleepy:'<g class="zz" fill="var(--muted,#888)" font-family="system-ui,sans-serif" font-weight="800"><text x="94" y="30" font-size="13">z</text><text x="103" y="18" font-size="9">z</text></g>',
@@ -1831,11 +1848,31 @@ function dimeSvg(mood,cls){
     '<circle cx="60" cy="66" r="46" fill="'+edge+'"/><circle cx="60" cy="62" r="46" fill="'+tint(rim)+'"/><circle cx="60" cy="62" r="40" fill="'+tint(face)+'"/>'+
     '<circle cx="60" cy="62" r="31.5" fill="none" stroke="'+ring+'" stroke-width="2.4" opacity=".6"/>'+
     '<path d="M26 46 a38 38 0 0 1 22 -22" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".5"/>'+
-    (mood==="angry"||mood==="crying"?'':'<rect x="31" y="70" width="13" height="7" rx="3.5" fill="var(--accent,#E2572B)" opacity=".35"/><rect x="76" y="70" width="13" height="7" rx="3.5" fill="var(--accent,#E2572B)" opacity=".35"/>')+
+    (mood==="angry"?'':'<rect x="31" y="70" width="13" height="7" rx="3.5" fill="var(--accent,#E2572B)" opacity=".35"/><rect x="76" y="70" width="13" height="7" rx="3.5" fill="var(--accent,#E2572B)" opacity=".35"/>')+
     E+M+X+'</g></svg>';
 }
 // What Dime feels on Home. Strongest feeling wins: a reached goal or a no-spend day, then being ignored, then bedtime, then the day's spending.
+// Dime is honest about money, but not gloomy all day. When things are tight he takes turns: every 3 hours he
+// either shows how today is going, or cheers one real bright spot (a streak, money that came in, a goal growing).
 function dimeMood(){
+  const real=dimeMoodReal(); dimeMood.say="";
+  if(real==="worried"||real==="crying"){const b=brightSpots(), slot=Math.floor(Date.now()/108e5);
+    if(b.length&&slot%2){const p=b[Math.floor(slot/2)%b.length]; dimeMood.say=p[1]; return p[0]}}
+  return real;
+}
+function brightSpots(){
+  const t0=isoDate(new Date()), list=allTx(), today=list.filter(t=>t.date===t0), st=streaks()||{logCur:0}, nm=firstName(), out=[];
+  if(today.some(t=>t.type==="income"))out.push(["party","Money came in today"+(nm?", "+nm:"")+"! Let's make it count."]);
+  if(st.logCur>=3)out.push(["party",st.logCur+" days of logging in a row! Rough patch or not, you keep showing up."]);
+  const g=(S.cfg.goals||[]).find(g=>g.target&&g.saved>0&&g.saved<g.target); if(g)out.push(["happy","You've saved "+Math.round(g.saved/g.target*100)+"% of "+g.name+" already. Little by little!"]);
+  if(today.length)out.push(["happy","Thanks for logging today"+(nm?", "+nm:"")+". Knowing where it goes is how we turn this around."]);
+  if(new Date().getHours()>=12&&!today.some(t=>t.type==="expense"))out.push(["happy","Nothing spent yet today. That helps a lot!"]);
+  return out;
+}
+function firstName(){const n=((S.cfg.me||{}).name||"").trim();return n?n.split(/\s+/)[0]:""}
+// Moods Dime has shown you, for the collection on your profile.
+function seeMood(m){const s=S.cfg.moodsSeen||(S.cfg.moodsSeen={});if(!s[m]){s[m]=Date.now();persist()}}
+function dimeMoodReal(){
   const now=new Date(), t0=isoDate(now), h=now.getHours(), list=allTx(), today=list.filter(t=>t.date===t0);
   if(S.cfg.goalHitAt&&Date.now()-S.cfg.goalHitAt<864e5)return "party";
   const last=list.reduce((m,t)=>t.date>m?t.date:m,""); dimeMood.idle=last?Math.round((today0()-parseIso(last))/864e5):0;
@@ -1849,19 +1886,20 @@ function dimeMood(){
 }
 // Tap Dime on Home and he says how things stand, in one line, in his own voice.
 function dimeTalk(mood){
+  if(dimeMood.say&&mood!=="shocked")return dimeMood.say;
   const sf=safeToday(), goal=S.cfg.goalHitAt&&Date.now()-S.cfg.goalHitAt<864e5;
-  return {happy:"Looking good! You still have "+ugx(Math.max(0,sf.v))+" to spend today.",
+  const nm=firstName(); return {happy:"Looking good"+(nm?", "+nm:"")+"! You still have "+ugx(Math.max(0,sf.v))+" to spend today.",
     party:goal?"We reached a goal! I'm doing a happy dance.":"Not a shilling spent today! I'm so proud of you.",
     worried:"Easy now: you're "+ugx(-sf.v)+" past today's amount. Tomorrow's will be a little smaller.",
     crying:sf.per<=0?"Bills coming up need more than your everyday money. I'm a bit scared… let's be careful.":"We're "+ugx(-sf.v)+" past today's amount… Tomorrow we try again, together.",
     angry:"You haven't logged anything in "+dimeMood.idle+" days. I'm not mad… okay, I'm a little mad.",
     shocked:"Whoa!",sleepy:"Zzz… log anything you spent today before bed?"}[mood];
 }
-function dimeSpot(mood,svg){return svg?'<span class="herodime" data-dime="'+mood+'" role="button" tabindex="0" aria-label="'+DIME_SAY[mood]+'. Tap to hear what he says">'+svg+'</span>':""}
+function dimeSpot(mood,svg){if(svg)seeMood(mood);return svg?'<span class="herodime" data-dime="'+mood+'" role="button" tabindex="0" aria-label="'+DIME_SAY[mood]+'. Tap to hear what he says">'+svg+'</span>':""}
 // Dime fills the screen for a moment: a reached goal, a growing streak, a big spend. Tap anywhere to skip.
 function dimePop(mood,text,noRain){
   if(mood==="party"&&!noRain)coinShower(); if(S.cfg.dime===false){if(text)toast(text);return}
-  document.querySelectorAll(".dimepop").forEach(x=>x.remove());
+  seeMood(mood); document.querySelectorAll(".dimepop").forEach(x=>x.remove());
   const d=document.createElement("div"); d.className="dimepop pop-"+mood; d.innerHTML=dimeSvg(mood)+(text?'<b>'+esc(text)+'</b>':'');
   d.addEventListener("click",()=>d.remove()); document.body.appendChild(d);
   setTimeout(()=>d.classList.add("out"),mood==="party"?2200:1700); setTimeout(()=>d.remove(),mood==="party"?2700:2200);
@@ -1905,13 +1943,70 @@ function fontsView(){
   h+='<div class="group"><div class="label">Font</div><div class="list">'+FONTS.map(F=>'<button class="li fontrow" data-font="'+F[0]+'" aria-pressed="'+(F[0]===cur)+'" style="font-family:\''+F[1]+'\',system-ui,sans-serif">'+
     '<span class="t"><div style="font-weight:700;font-size:16.5px">'+esc(F[1])+'</div><small>'+esc(F[3])+' · UGX 25,000 lunch</small></span>'+(F[0]===cur?'<b style="color:var(--accent)">✓</b>':'')+'</button>').join("")+'</div></div>';
   return h+'<p class="note">Fonts download once with internet. Offline, Sente uses your phone\'s own font until then.</p>';
+}// ---------- profile ----------
+// Like most apps: who you are at the top, your numbers, what you've earned. Kept on this phone only.
+const DIME_MOODS=[["happy","Happy","Stay within today's amount"],["party","Ecstatic","Reach a goal, or spend nothing until evening"],["worried","Worried","Go a little past today's amount"],
+  ["crying","Sad","Go far past today's amount"],["angry","Cross","Forget to log for 3 days"],["shocked","Shocked","Log one really big spend"],["sleepy","Sleepy","Open Sente late at night with nothing logged"]];
+function avatar(px){
+  const me=S.cfg.me||{}, st='width:'+px+'px;height:'+px+'px';
+  if(me.photo)return '<img class="ava" src="'+esc(me.photo)+'" alt="" style="'+st+'">';
+  const ini=(me.name||"").trim().split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join("");
+  return '<span class="ava" style="'+st+';font-size:'+Math.round(px*.38)+'px" aria-hidden="true">'+(ini?esc(ini):'<svg viewBox="0 0 24 24" width="55%" height="55%"><circle cx="12" cy="8" r="4.2" fill="currentColor"/><path d="M3.5 21c.8-4.4 4.3-6.8 8.5-6.8s7.7 2.4 8.5 6.8" fill="currentColor"/></svg>')+'</span>';
+}
+function profileView(){
+  const me=S.cfg.me||{}, st=streaks()||{logCur:0,logBest:0}, tx=allTx(), f=firstDate(), t0=today0();
+  const days=f?Math.round((t0-parseIso(f))/864e5)+1:0, {out}=dailyMaps(), first=new Date(t0.getFullYear(),t0.getMonth(),1);
+  let ns=0; if(f)for(let d=first;d<=t0;d=addDays(d,1)){const iso=isoDate(d);if(iso>=f&&!out[iso])ns++}
+  const goals=(S.cfg.goals||[]).filter(g=>g.target&&g.saved>=g.target).length;
+  let h='<div class="card profhead">'+avatar(92)+'<h2>'+(me.name?esc(me.name):"Your profile")+'</h2>'+
+    (me.about?'<p class="muted">'+esc(me.about)+'</p>':'')+(me.goal?'<p class="pgoal">🎯 '+esc(me.goal)+'</p>':'')+
+    '<p class="small muted">'+(f?"Tracking since "+parseIso(f).toLocaleDateString("en-GB",{month:"long",year:"numeric"}):"No entries yet")+'</p>'+
+    '<button class="btn ghost" data-view="profedit">'+(me.name?"Edit profile":"Set up your profile")+'</button></div>';
+  const tile=(ic,v,l)=>'<div class="ptile"><span class="pi">'+ic+'</span><b class="num">'+v+'</b><span>'+l+'</span></div>';
+  h+='<div class="group"><div class="label">Statistics</div><div class="pstats">'+
+    tile(FLAME,st.logCur,"day streak")+tile("🏅",st.logBest,"best streak")+tile("🧾",tx.length.toLocaleString("en-GB"),"entries logged")+
+    tile("📅",days,"days tracking")+tile("🌿",ns,"no-spend days this month")+tile("🏆",goals,"goals reached")+'</div></div>';
+  const bd=badges(streaks());
+  h+='<div class="group"><div class="label">Badges · '+bd.filter(b=>b[3]).length+' of '+bd.length+'</div><div class="badges">'+bd.map(b=>'<button class="badge'+(b[3]?'':' locked')+'" data-badge="'+esc(b[1]+": "+b[2]+(b[3]?" ✓ earned":""))+'"><span class="e">'+b[0]+'</span>'+esc(b[1])+'</button>').join("")+'</div></div>';
+  if(S.cfg.dime!==false){const seen=S.cfg.moodsSeen||{};
+    h+='<div class="group"><div class="label">Dime\'s moods · '+DIME_MOODS.filter(m=>seen[m[0]]).length+' of '+DIME_MOODS.length+' met</div><div class="moodgrid">'+
+      DIME_MOODS.map(([k,nm,hint])=>seen[k]?'<button class="dmood" data-moodplay="'+k+'">'+dimeSvg(k)+'<span>'+nm+'</span></button>':
+        '<button class="dmood locked" data-badge="'+esc("Not met yet. "+hint+" to meet this Dime.")+'">'+dimeSvg(k)+'<span>???</span></button>').join("")+
+      '</div><p class="note" style="margin-top:8px">Tap a mood you\'ve met to see it again.</p></div>';}
+  return h;
+}
+function profileEdit(){
+  const me=S.cfg.me||{};
+  return '<form id="prof-form" class="card" style="display:grid;gap:14px">'+
+    '<div class="profpic"><span id="p-ava">'+avatar(84)+'</span><div style="display:grid;gap:8px;justify-items:start"><label class="btn ghost" for="p-photo" style="margin:0">'+(me.photo?"Change photo":"Add a photo")+'</label>'+
+    '<input type="file" id="p-photo" accept="image/*" hidden>'+(me.photo?'<button type="button" class="linkbtn" id="p-nophoto">Remove photo</button>':'')+'</div></div>'+
+    '<div class="field"><label for="p-name">Name</label><input type="text" id="p-name" maxlength="40" autocomplete="name" value="'+esc(me.name||"")+'" placeholder="What should Dime call you?"></div>'+
+    '<div class="field"><label for="p-about">About you <small class="muted">optional</small></label><input type="text" id="p-about" maxlength="60" value="'+esc(me.about||"")+'" placeholder="e.g. Student, Makerere"></div>'+
+    '<div class="field"><label for="p-goal">What you\'re working towards <small class="muted">optional</small></label><input type="text" id="p-goal" maxlength="60" value="'+esc(me.goal||"")+'" placeholder="e.g. A laptop by June"></div>'+
+    '<button class="btn" type="submit">Save</button></form><p class="note">Your profile stays on this phone. It only leaves it inside backups you make.</p>';
+}
+function saveProfile(){
+  const me=S.cfg.me||(S.cfg.me={}); me.name=$("p-name").value.trim().slice(0,40); me.about=$("p-about").value.trim().slice(0,60); me.goal=$("p-goal").value.trim().slice(0,60);
+  closeView(); saveCfg(me.name?"Saved. Nice to meet you, "+firstName()+"!":"Profile saved");
+}
+// Photos are cropped to a square and shrunk to 160px, so they stay small enough for backups.
+function setPhoto(file){
+  if(!file||!/^image\//.test(file.type)){toast("Pick a photo");return}
+  const img=new Image(), url=URL.createObjectURL(file);
+  img.onload=()=>{const n=160,c=document.createElement("canvas"),sz=Math.min(img.width,img.height);c.width=c.height=n;
+    c.getContext("2d").drawImage(img,(img.width-sz)/2,(img.height-sz)/2,sz,sz,0,0,n,n);URL.revokeObjectURL(url);
+    (S.cfg.me||(S.cfg.me={})).photo=c.toDataURL("image/jpeg",.82);persist();if($("p-ava"))$("p-ava").innerHTML=avatar(84);toast("Photo updated")};
+  img.onerror=()=>{URL.revokeObjectURL(url);toast("That photo couldn't be opened")};
+  img.src=url;
 }// ---------- side panel ----------
 // The menu holds only what isn't one of the four tabs: your wallets, side income, and the app's settings.
 // Plain text rows, no icons, so it reads like a list rather than a toolbox.
 function renderDrawer(){
   const it=(t,attr,val)=>'<button class="ditem" '+attr+'><span class="t">'+t+'</span>'+(val!=null?'<span class="v">'+val+'</span>':'')+'<span class="chev" aria-hidden="true">›</span></button>';
   const grp=(label,rows)=>'<div class="dgroup"><div class="label">'+label+'</div><div class="dlist">'+rows.join("")+'</div></div>';
+  const me=S.cfg.me||{};
   $("drawer").innerHTML='<div class="dhead"><div class="brand">Sente<i>.</i></div><button class="iconbtn" id="drawer-close" aria-label="Close menu">✕</button></div>'+
+    '<button class="dprof" data-dv="profile">'+avatar(48)+'<span class="t"><b>'+(me.name?esc(me.name):"Set up your profile")+'</b><small>'+(me.name?"View profile":"Your name, photo and badges")+'</small></span><span class="chev" aria-hidden="true">›</span></button>'+
     grp("Your money",[it("Wallets",'data-dv="wallets"',esc(compact(totalBal()))),it("Hustle & jobs",'data-dv="hustle"')])+
     grp("Settings",[it("Auto-capture",'data-dv="capture"',S.cfg.capUrl?(S.cfg.capError?"Needs attention":"On"):"Off"),
       it("Appearance",'data-dv="theme"',esc(S.cfg.palMonthly?"Monthly":PALETTES[paletteNow()].name)),
@@ -2248,7 +2343,6 @@ function heatCard(){
   let h='<div class="card"><div class="cardhead"><h2>Spending calendar</h2>'+expBtn("cal","Open")+'</div><div class="chart" style="margin-top:10px">'+s+'</div>';
   h+='<div class="legend"><span><i style="background:var(--good);opacity:.4"></i>No-spend day</span><span><i style="background:var(--accent);opacity:.35"></i>Light</span><span><i style="background:var(--accent)"></i>Heavy</span></div>';
   if(st)h+='<div class="stats"><div><b>'+st.noSpendCur+'</b><span>no-spend days in a row</span></div><div><b>'+st.noSpendBest+'</b><span>best no-spend run</span></div><div><b>🔥'+st.logCur+'</b><span>days logging in a row</span></div></div>';
-  h+='<div class="label" style="margin-top:16px">Badges</div><div class="badges">'+badges(st).map(b=>'<button class="badge'+(b[3]?'':' locked')+'" data-badge="'+esc(b[1]+": "+b[2]+(b[3]?" ✓ earned":""))+'"><span class="e">'+b[0]+'</span>'+esc(b[1])+'</button>').join("")+'</div>';
   return h+'</div>';
 }
 function badges(st){
@@ -2696,7 +2790,7 @@ const VIEWS={
   wallets:[()=>"Wallets",walletsView], wallet:[a=>a==="new"?"Add a wallet":acctName(a),walletView], rate:[()=>"Dollar rate",rateView], time:[()=>"Your time",timeView], capture:[()=>"Auto-capture",captureView], backup:[()=>"Backup & export",backupView],
   budgets:[()=>"Budget limits",budgetsView], "debt-new":[()=>"Add a debt",debtNewView], debt:[a=>acctName(a),debtView], "goal-new":[()=>"New goal",goalNewView],
   goal:[a=>((S.cfg.goals||[]).find(g=>g.id===a)||{}).name||"Goal",goalView], "sub-new":[()=>"Add a bill",subNewView], plan:[()=>"Make money last",planView], "job-new":[()=>"Add a job",()=>jobForm()],
-  job:[a=>((S.cfg.jobs||[]).find(j=>j.id===a)||{}).client||"Job",jobView], security:[()=>"PIN lock",securityView], theme:[()=>"Appearance",themeView], fonts:[()=>"Font & text size",fontsView],
+  job:[a=>((S.cfg.jobs||[]).find(j=>j.id===a)||{}).client||"Job",jobView], security:[()=>"PIN lock",securityView], theme:[()=>"Appearance",themeView], fonts:[()=>"Font & text size",fontsView], profile:[()=>"Profile",profileView], profedit:[()=>"Edit profile",profileEdit],
   check:[()=>"To check",checkView], bills:[()=>"Bills",planBills], prefs:[()=>"Preferences",prefsView], hustle:[()=>"Hustle & jobs",planHustle],
   future:[()=>"Future you",()=>{const f=futureCard(),r=runwayCard();return f+r}], habits:[()=>"Habits & feelings",()=>(moodCard()+weekdayCard()+timeCard())||'<div class="card empty"><b>Keep logging</b>Your habits show up after a couple of weeks of entries.</div>'], remind:[()=>"Nightly reminder",remindView], cat:[a=>catLabel(a),catView], safe:[()=>"Safe to spend today",safeView], sub:[a=>((S.cfg.subs||[]).find(s=>s.id===a)||{}).name||"Bill",subView]};
 // Every full-screen layer (a page, the add sheet, the story) gets its own step in the phone's history,
@@ -2965,6 +3059,8 @@ document.addEventListener("click",e=>{
     openSheet(null);$("sms-box").hidden=false;$("more-box").open=true;$("sms-text").value=u.text;applySms(parseSms(u.text));if(u.at){const w=Date.parse(u.at)||Date.now();$("f-date").value=isoDate(new Date(w));$("f-time").value=hm(w)}paintView();return}
   if((x=T("[data-undis]"))){S.cfg.capUnread=(S.cfg.capUnread||[]).filter(q=>q.hash!==x.dataset.undis);S.cfg.capSeen=[...(S.cfg.capSeen||[]),x.dataset.undis].slice(-500);saveCfg("Ignored");return}
   if((x=T("[data-badge]"))){toast(x.dataset.badge);return}
+  if((x=T("[data-moodplay]"))){const m=x.dataset.moodplay;dimePop(m,(DIME_MOODS.find(z=>z[0]===m)||[])[1],true);return}
+  if((x=T("#p-nophoto"))){if(S.cfg.me)delete S.cfg.me.photo;persist();paintView();toast("Photo removed");return}
   if((x=T("[data-filter]"))){S.filter=x.dataset.filter;renderActivity();return}
   if((x=T("[data-donut]"))){S.donut=x.dataset.donut;render();return}
   if((x=T("[data-lockmin]"))){S.cfg.lockMin=Number(x.dataset.lockmin);saveCfg("Saved");if(S.view)paintView();return}
@@ -3052,7 +3148,7 @@ document.addEventListener("click",e=>{
     if(S.tx.size&&!restoreArmed){restoreArmed=true;el.querySelector(".t>div").textContent="This replaces what's on the phone. Tap again";return}
     restoreArmed=false; $("restore-file").click(); return}
 });
-document.addEventListener("change",e=>{if(e.target.id==="a-cat"){S.catf=e.target.value;renderActivity()}});
+document.addEventListener("change",e=>{if(e.target.id==="p-photo"){setPhoto(e.target.files[0]);e.target.value="";return}if(e.target.id==="a-cat"){S.catf=e.target.value;renderActivity()}});
 document.addEventListener("input",e=>{
   if(e.target.id==="ts"){const v=Number(e.target.value);$("ts-l").textContent=v+"%";S.cfg.textScale=v/100;applyFont();clearTimeout(S.tsT);S.tsT=setTimeout(persist,400);return}
   if(e.target.id==="a-q"){S.q=e.target.value;$("a-list").innerHTML=activityList(filteredActivity());return}
@@ -3063,6 +3159,7 @@ document.addEventListener("input",e=>{
 document.addEventListener("submit",e=>{
   const form=e.target; if(form.id==="sheet")return; e.preventDefault();
   if(form.id==="wallet-form"){saveWallet(form);return}
+  if(form.id==="prof-form"){saveProfile();return}
   if(form.id==="sub-form"){const cur=$("sub-cur").value,name=$("sub-name").value.trim(),raw=$("sub-amt").value,day=parseInt($("sub-day").value||"1",10);
     // Dollars can have cents (9.99); shillings take the usual 15k / 1.2m shorthand.
     const amt=cur==="USD"?parseFloat(String(raw).replace(/[$,\s]/g,"")):parseAmt(raw);
