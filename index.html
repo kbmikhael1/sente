@@ -17,7 +17,7 @@
    Palette "Kampala Sunset": terracotta, mango and deep plum on warm cream. */
 :root{
   --bg:#FAF7F4; --surface:#FFFFFF; --sunk:#F2EDE8; --line:#EAE2DB;
-  --fg:#24152A; --muted:#7A6876;
+  --fg:#24152A; --muted:#6B5967;
   --accent:#C4461E; --accent-ink:#FFFFFF; --accent-soft:#FBE3D8; --mango:#F5A524;
   --warn:#B86E00; --bad:#C8322B; --good:#1E8A63; --good-soft:#D5F0E3;
   --hero:linear-gradient(160deg,#2B1630 0%,#45203F 100%); --hero-ink:#FFF6EE;
@@ -92,8 +92,8 @@ h2{font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:-.01
 .hero .meter{background:rgba(255,255,255,.18);margin-top:14px}
 .hero .meter i{background:var(--mango)}
 
-.storycard{border:0;width:100%;text-align:left;border-radius:var(--r);padding:16px;color:#fff;
-  background:linear-gradient(120deg,#E2572B 0%,#F5A524 100%);display:flex;align-items:center;gap:14px}
+.storycard{border:0;width:100%;text-align:left;border-radius:var(--r);padding:16px;color:var(--hero-ink);
+  background:var(--hero);display:flex;align-items:center;gap:14px}
 .storycard b{display:block;font-family:var(--display);font-size:18px;line-height:1.15}
 .storycard span{font-size:13px;opacity:.92}
 .storycard .go{margin-left:auto;flex:0 0 40px;height:40px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:20px}
@@ -281,12 +281,55 @@ details.card[open]>summary::after{transform:rotate(90deg)}
 
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);
   padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
-nav.tabs .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav.tabs .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 nav.tabs button{border:0;background:none;padding:10px 0 12px;font-size:11.5px;font-weight:600;color:var(--muted);display:grid;justify-items:center;gap:3px}
 nav.tabs button svg{width:22px;height:22px}
 nav.tabs button[aria-current="page"]{color:var(--accent)}
 .fab{position:fixed;z-index:7;right:max(18px,calc(env(safe-area-inset-right,0px) + 18px));bottom:calc(env(safe-area-inset-bottom,0px) + 76px);
-  width:60px;height:60px;border-radius:20px;border:0;background:linear-gradient(135deg,var(--accent),var(--mango));color:#fff;font-size:32px;line-height:1;box-shadow:0 8px 24px rgba(226,87,43,.4)}
+  width:60px;height:60px;border-radius:20px;border:0;background:var(--accent);color:var(--accent-ink);font-size:32px;line-height:1;box-shadow:0 8px 24px color-mix(in srgb,var(--accent) 40%,transparent)}
+
+/* Side panel: quick actions and every page that isn't one of the four tabs */
+.menubtn{border:0;background:var(--surface);border:1px solid var(--line);width:40px;height:40px;flex:0 0 40px;border-radius:12px;display:grid;place-items:center;color:var(--fg);position:relative}
+.menubtn svg{width:20px;height:20px}
+.menubtn .dot{position:absolute;top:6px;right:6px;margin:0}
+.lefthead{display:flex;align-items:center;gap:10px;min-width:0}
+.drawer-bg{position:fixed;inset:0;z-index:44;background:rgba(10,6,14,.5)}
+.drawer{position:fixed;top:0;bottom:0;left:0;z-index:45;width:min(86vw,330px);background:var(--bg);border-right:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;
+  padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 24px) max(14px,env(safe-area-inset-left,0px));display:grid;align-content:start;gap:18px}
+.drawer .dhead{display:flex;align-items:center;justify-content:space-between}
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qgrid button{border:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:left;font-weight:600;font-size:13.5px;color:var(--fg);display:grid;gap:6px;line-height:1.2}
+.qgrid button .e{font-size:20px}
+.qgrid button.main{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.dgroup{display:grid;gap:2px}
+.dgroup>.label{padding:0 8px 4px}
+.ditem{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;border-radius:12px;padding:10px 8px;text-align:left;color:var(--fg);font-size:14.5px;font-weight:500}
+.ditem:active,.ditem:hover{background:var(--sunk)}
+.ditem .e{width:30px;height:30px;flex:0 0 30px;border-radius:9px;background:var(--sunk);display:grid;place-items:center;font-size:15px}
+.ditem .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ditem .n{background:var(--accent);color:var(--accent-ink);border-radius:999px;font-size:11.5px;font-weight:700;padding:2px 8px}
+.ditem .v{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:no-preference){.drawer{animation:slidein .2s ease-out}@keyframes slidein{from{transform:translateX(-30px);opacity:.5}to{transform:none;opacity:1}}}
+/* "To check" on Home: one short card instead of a stack of alerts */
+.todo{display:grid;gap:0;padding:6px 0}
+.todo .head{display:flex;justify-content:space-between;align-items:center;padding:6px 16px 4px}
+.todo button.li{padding:11px 16px}
+.todo .e{font-size:17px;width:24px;text-align:center}
+/* Themes */
+.palgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pal{border:2px solid var(--line);background:var(--surface);border-radius:16px;padding:10px;text-align:left;color:var(--fg);display:grid;gap:8px}
+.pal[aria-pressed="true"]{border-color:var(--fg)}
+.pal .sw{display:flex;height:34px;border-radius:10px;overflow:hidden}
+.pal .sw i{flex:1}
+.pal b{font-size:13.5px}
+.pal small{font-size:11.5px;color:var(--muted);margin-top:-6px}
+.tx .amt small.tm,.tx .mid .sub .tm{font-variant-numeric:tabular-nums}
+.timeline{display:grid;gap:0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface)}
+.timeline .ev{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13.5px}
+.timeline .ev:last-child{border-bottom:0}
+.timeline .ev .h{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12.5px}
+.timeline .ev .inc{color:var(--good);font-weight:600}
+.timeline .ev .pool{display:block;font-size:11.5px;color:var(--muted)}
 
 .backdrop{position:fixed;inset:0;z-index:35;background:rgba(20,6,18,.5)}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:36;background:var(--bg);border-radius:22px 22px 0 0;max-height:92%;overflow-y:auto;
@@ -337,7 +380,8 @@ nav.tabs button[aria-current="page"]{color:var(--accent)}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand">Sente<i>.</i></div>
+    <div class="lefthead"><button class="menubtn" id="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+    <div class="brand">Sente<i>.</i></div></div>
     <div class="month" aria-label="Period">
       <button id="m-prev" aria-label="Previous">‹</button>
       <button id="m-label" class="mlabel" aria-label="Pick a day, month or year"></button>
@@ -349,7 +393,11 @@ nav.tabs button[aria-current="page"]{color:var(--accent)}
   <section class="view" id="v-activity" hidden></section>
   <section class="view" id="v-insights" hidden></section>
   <section class="view" id="v-plan" hidden></section>
-  <section class="view" id="v-more" hidden></section>
+</div>
+
+<div id="drawer-root" hidden>
+  <div class="drawer-bg" id="drawer-bg"></div>
+  <nav class="drawer" id="drawer" aria-label="Menu" role="dialog" aria-modal="true"></nav>
 </div>
 
 <button class="fab" id="fab" aria-label="Add a transaction">+</button>
@@ -358,11 +406,10 @@ nav.tabs button[aria-current="page"]{color:var(--accent)}
   <button data-tab="activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Activity</button>
   <button data-tab="insights"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg>Insights</button>
   <button data-tab="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l5 3"/></svg>Plan</button>
-  <button data-tab="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</button>
 </div></nav>
 
 <div id="sheet-root" hidden>
-  <div class="backdrop" id="backdrop"></div>
+  <div class="backdrop" id="backdrop" aria-hidden="true"></div>
   <form class="sheet" id="sheet" autocomplete="off" role="dialog" aria-modal="true" aria-labelledby="s-title"><div class="in">
     <div class="grab"></div>
     <div class="row"><h2 id="s-title">Add</h2><button type="button" class="linkbtn" id="s-close">Close</button></div>
@@ -371,6 +418,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent)}
       <button type="button" data-type="income" aria-pressed="false">Received</button>
       <button type="button" data-type="transfer" aria-pressed="false">Move</button>
     </div>
+    <div id="f-quick"></div>
     <div class="amountbox">
       <div class="cur">UGX</div>
       <input id="f-amount" type="text" inputmode="decimal" placeholder="0" aria-label="Amount in UGX">
@@ -384,11 +432,13 @@ nav.tabs button[aria-current="page"]{color:var(--accent)}
       <div class="field" id="note-quick"><label for="f-note">Note</label><input id="f-note" type="text" placeholder="e.g. boda to campus"></div>
     </div>
     <div class="field" id="newloan-field" hidden><label for="f-newloan">Who lent it?</label><input id="f-newloan" type="text" maxlength="40" placeholder="e.g. a friend, a SACCO, a loan app"></div>
-    <details id="more-box"><summary id="more-sum">＋ Date, charge, feeling, paste SMS</summary><div class="in2">
+    <details id="more-box"><summary id="more-sum">＋ Date &amp; time, charge, feeling, paste SMS</summary><div class="in2">
       <div class="grid2">
         <div class="field"><label for="f-date">Date</label><input id="f-date" type="date"></div>
-        <div class="field"><label for="f-fee">MoMo / bank charge</label><input id="f-fee" type="text" inputmode="decimal" placeholder="0"></div>
+        <div class="field"><label for="f-time">Time it happened</label><input id="f-time" type="time"></div>
       </div>
+      <div class="hint" id="f-logged" hidden></div>
+      <div class="field"><label for="f-fee">MoMo / bank charge</label><input id="f-fee" type="text" inputmode="decimal" placeholder="0"></div>
       <div class="field" id="mood-field"><label>How did you feel? <span style="font-weight:400">(optional)</span></label>
         <div class="chips" id="f-moods"></div>
         <div class="chips" id="f-worth"><button type="button" class="chip" data-worth="worth" aria-pressed="false">👍 Worth it</button><button type="button" class="chip" data-worth="regret" aria-pressed="false">👎 Regret it</button></div>
@@ -429,9 +479,9 @@ const EXP = [
   ["fun","Going out"],["personal","Clothes & shoes"],["grooming","Grooming & toiletries"],["loans","Loan interest & fees"],["other","Other"]];
 const INC = [["upkeep","Upkeep & allowance"],["freelance","Freelance & design work"],["salary","Salary"],["gift","Gift"],["refund","Refund"],["other_in","Other income"]];
 const CATNAME = Object.fromEntries([...EXP,...INC,["transfer","Transfer"]]);
-const CATCOL = {food:"#E2572B",transport:"#F5A524",data:"#3C8DBC",rent:"#7B3F7A",utilities:"#1F8A70",family:"#D9467A",giving:"#B04A8C",
-  subs:"#5B6CC4",learning:"#2E9E9E",work:"#A0703B",health:"#E07A5F",fun:"#E3A92B",personal:"#9C5BB0",grooming:"#4F8FBF",loans:"#8F2E35",other:"#9A8C98",
-  upkeep:"#2FA37A",salary:"#1E8A63",freelance:"#3FB58A",gift:"#F5A524",refund:"#3C8DBC",other_in:"#7FB89A",transfer:"#7D6272",
+const CATCOL = {food:"#E2572B",transport:"#F5A524",data:"#3C8DBC",rent:"#7B3F7A",utilities:"#1B7A63",family:"#D9467A",giving:"#B04A8C",
+  subs:"#5B6CC4",learning:"#2E9E9E",work:"#8E6232",health:"#E07A5F",fun:"#E3A92B",personal:"#9C5BB0",grooming:"#4F8FBF",loans:"#8F2E35",other:"#9A8C98",
+  upkeep:"#2FA37A",salary:"#1A7A57",freelance:"#3FB58A",gift:"#F5A524",refund:"#3C8DBC",other_in:"#7FB89A",transfer:"#7D6272",
   _fees:"#6B5B73",_kept:"#1E8A63",_draw:"#9A8C98",_rest:"#B9A7B3"};
 const ACCTCOL = ["#7B3F7A","#3C8DBC","#A0703B","#1F8A70","#D9467A","#5B6CC4"];
 const MOODS = [["happy","😊","Happy"],["stressed","😤","Stressed"],["bored","😴","Bored"],["social","🎉","With people"],["needed","✅","Needed it"]];
@@ -484,6 +534,13 @@ function dayLabel(iso){const t=isoDate(new Date()),y=isoDate(new Date(Date.now()
   return parseIso(iso).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}
 function acctName(id){const a=S.cfg.accounts.find(x=>x.id===id);return a?a.name:"Removed account"}
 function short(name){return String(name).split(/ \(| &/)[0]}
+// Times: every entry carries ts (when it happened) and, from now on, at (when it was logged in Sente).
+function hm(ts){const d=new Date(ts);return pad(d.getHours())+":"+pad(d.getMinutes())}
+// The time is only known when the timestamp falls on the entry's own date; older entries got a bare midnight.
+function knownTime(t){if(!t||!t.ts||t.noTime)return null;const d=new Date(t.ts);if(isoDate(d)!==t.date)return null;if(!t.at&&!t.src&&!d.getHours()&&!d.getMinutes())return null;return t.ts}
+function whenLabel(ts){const d=new Date(ts);return dayLabel(isoDate(d))+" at "+hm(ts)}
+// A timestamp for a date and an "HH:MM" time, read as local time.
+function tsOf(date,time){const [y,m,d]=date.split("-").map(Number),[h,mi]=(time||"12:00").split(":").map(Number);return new Date(y,m-1,d,h||0,mi||0).getTime()}
 // A toast can carry an undo: tapping it runs the undo.
 // An important warning (like "couldn't save") isn't covered up by an ordinary message straight after it.
 function toast(msg,undo,force){if(!force&&Date.now()-(S.saveFailAt||0)<2500)return;const t=document.getElementById("toast");t.textContent=msg;t.hidden=false;toast.undo=undo||null;t.style.cursor=undo?"pointer":"";
@@ -588,6 +645,8 @@ function applyRestore(r,keep){
 function saveTx(t){S.tx.set(t.id,t);persist();render()}
 function deleteTx(id){S.tx.delete(id);persist();render()}
 function saveCfg(msg){persist();render();if(S.view)paintView();if(msg)toast(msg)}
+// After a change made from inside a page (like accepting a message on "To check"), redraw both the page and the tab behind it.
+function refresh(){render();if(S.view)paintView()}
 
 // ---------- calculations ----------
 function balances(extra){
@@ -807,7 +866,7 @@ function applySms(p){
   if(!["expense","income","withdraw"].includes(p.type)){
     const t=txFromSms(p,"",null); setType(t.type); fillSelect($("f-acct"),t.acct); fillSelect($("f-to"),t.toAcct||$("f-to").value);
     if(t.type==="transfer"){$("f-acct").value=t.acct;$("f-to").value=t.toAcct}else{S.fcat=t.cat;setType(t.type);$("f-acct").value=t.acct}
-    $("f-amount").value=plain(t.amount); $("f-amount").dispatchEvent(new Event("input")); $("f-fee").value=t.fee?plain(t.fee):""; $("f-note").value=t.note; if(t.date)$("f-date").value=t.date;
+    $("f-amount").value=plain(t.amount); $("f-amount").dispatchEvent(new Event("input")); $("f-fee").value=t.fee?plain(t.fee):""; $("f-note").value=t.note; if(t.date)$("f-date").value=t.date; if(p.time)$("f-time").value=hm(p.time);
     S.smsBal=p.bal!=null&&t.acct===p.acct?{acct:t.acct,bal:p.bal}:null; S.smsHash=smsHash($("sms-text").value); S.smsText=$("sms-text").value;
     const say={save:"Savings move: not spending or income.",unsave:"Savings move: not spending or income.",repay:"Loan repayment: moves money from your wallet to the debt.",
       borrow:"Loan received: it's a debt, so it doesn't count as income.",loaninfo:"Interest on your loan counts as spending.",lend:"Money lent: they owe you, so it isn't spending.",
@@ -817,7 +876,7 @@ function applySms(p){
   if(p.type==="withdraw"){setType("transfer");if(p.acct)$("f-acct").value=p.acct;$("f-to").value=findAcct(/cash/,$("f-to").value)}
   else{S.fcat=p.cat;setType(p.type);if(p.acct)$("f-acct").value=p.acct}
   $("f-amount").value=plain(p.amount); $("f-amount").dispatchEvent(new Event("input"));
-  $("f-fee").value=p.fee?plain(p.fee):""; if(p.note)$("f-note").value=p.note; if(p.date)$("f-date").value=p.date;
+  $("f-fee").value=p.fee?plain(p.fee):""; if(p.note)$("f-note").value=p.note; if(p.date)$("f-date").value=p.date; if(p.time)$("f-time").value=hm(p.time);
   S.smsBal=p.bal!=null?{acct:p.acct||$("f-acct").value,bal:p.bal}:null; S.smsHash=smsHash($("sms-text").value); S.smsText=$("sms-text").value;
   hint.className="hint ok";
   hint.textContent="✓ Read "+ugx(p.amount)+(p.fee?" + "+plain(p.fee)+" charges":"")+(p.who?" · "+p.who:"")+". Check the category, then Save.";
@@ -854,10 +913,15 @@ function ensureLent(name,wallet){
   if(!a){a={id:"lent_"+ln.replace(/[^a-z0-9]+/g,"")+"_"+uid().slice(-4),name:name.slice(0,40),opening:0,kind:"lent",lender:name,wallet:wallet||null,auto:true};S.cfg.accounts.push(a)}
   return a;
 }
-function txFromSms(p,text,at){
+function txFromSms(p,text,at,seq){
   // The time printed in the message wins over the time it reached the Sheet, if they're close.
-  const arrived=Date.parse(at)||Date.now(), ts=p.time&&Math.abs(p.time-arrived)<3*864e5?p.time:arrived, w=p.acct||(wallets()[0]||{}).id;
-  const t={id:uid(),amount:p.amount,fee:p.fee||0,date:p.date||isoDate(new Date(ts)),note:p.note||"",ts,src:"sms",smsHash:smsHash(text)};
+  const arrived=Date.parse(at)||Date.now(), w=p.acct||(wallets()[0]||{}).id;
+  let ts=p.time&&Math.abs(p.time-arrived)<3*864e5?p.time:arrived;
+  // A message that prints only a date, read on another day (a late delivery or a re-read): place it on its own date,
+  // keeping the order the messages arrived in, so two such messages never swap places.
+  const guess=!p.time&&p.date&&p.date!==isoDate(new Date(arrived)); if(guess)ts=tsOf(p.date,"12:00")+(seq||0)*1000;
+  const t={id:uid(),amount:p.amount,fee:p.fee||0,date:p.date||isoDate(new Date(ts)),note:p.note||"",ts,at:arrived,src:"sms",smsHash:smsHash(text)};
+  if(guess)t.noTime=true;
   if(ts!==arrived)t.arr=arrived;
   if(text)t.sms=String(text).replace(/\s+/g," ").trim().slice(0,600);
   if(p.tid)t.tid=p.tid; if(p.num)t.num=p.num; if(p.via)t.via=p.via; if(p.reversal)t.reversal=true;
@@ -983,7 +1047,8 @@ function ingest(rows){
   let n=0;
   // A notification can hold several messages at once (Google Messages groups them): split them apart first.
   const parts=[]; for(const r of rows)for(const text of splitMsgs(r.text))parts.push({text,at:r.at});
-  for(const r of parts.sort((a,b)=>(Date.parse(a.at)||0)-(Date.parse(b.at)||0))){
+  let seq=0;
+  for(const r of parts.sort((a,b)=>(Date.parse(a.at)||0)-(Date.parse(b.at)||0))){seq++;
     const text=String(r.text||""),h=smsHash(text); if(seen.has(h))continue; seen.add(h);
     const p=parseSms(text);
     // Keep messages Sente can't read or can't be sure about, so they can be checked and read again after a fix.
@@ -1004,7 +1069,7 @@ function ingest(rows){
     // Airtel often sends two messages for one payment, with the same transaction ID. A reversal quotes the ID of the payment it undoes, so it's never a repeat.
     if(p.tid&&!p.reversal){const d=[...allTx(),...pendingTx()].find(x=>x.tid===p.tid&&!x.reversal&&(x.acct===p.acct||x.toAcct===p.acct));
       if(d){if(!d.num&&p.num)d.num=p.num;if(!d.note&&p.note)d.note=p.note;skip(h);continue}}
-    const t=txFromSms(p,text,r.at);
+    const t=txFromSms(p,text,r.at,seq);
     // The same message delivered twice, once cut short: same wallet, amount and printed balance, close together.
     const all=[...allTx(),...pendingTx()];
     if(all.some(x=>x.src==="sms"&&Number(x.amount)===Number(t.amount)&&near(x,t,30*60e3)&&((t.smsBal!=null&&x.acct===t.acct&&x.smsBal===t.smsBal)||(t.smsBalTo!=null&&x.toAcct===t.toAcct&&x.smsBalTo===t.smsBalTo)))){skip(h);continue}
@@ -1065,8 +1130,12 @@ async function rereadAll(){
 // instead of being quietly absorbed.
 function syncOpenings(){for(const a of wallets()){const m=marksOf(a.id)[0];if(m){a.opening=(Number(a.opening)||0)-Math.round(balAt(a.id,m.t)-m.bal)}}}
 // Each line that is a complete payment (amount plus a balance or transaction ID) starts a new message; other lines belong to the one before.
+// Two notifications can also arrive glued together with only spaces: a line is cut wherever a new message usually starts,
+// and the pieces go through the same rule, so a piece only stands alone when it's a complete payment itself.
+const MSG_START=/(?=\b(?:Y'?ello\b|You have (?:sent|received|paid|withdrawn|deposited|bought|transferred)\b|You(?:'ve| have) received\b|You sent\b|Dear (?:customer|valued)\b|Payment of UGX|Sent UGX|Received UGX|Withdrawn UGX|Cash (?:in|out) of UGX|Transaction (?:of|for) UGX))/i;
 function splitMsgs(raw){
-  const lines=String(raw||"").split(/\r?\n+/).map(s=>s.trim()).filter(Boolean); if(lines.length<2)return [String(raw||"")];
+  const lines=String(raw||"").split(/\r?\n+/).map(s=>s.trim()).filter(Boolean).flatMap(l=>l.split(MSG_START).map(s=>s.trim()).filter(Boolean));
+  if(lines.length<2)return [String(raw||"")];
   const segs=[]; let cur="", full=false;
   for(const ln of lines){const q=parseSms(ln), whole=!!(q&&q.amount&&(q.bal!=null||q.tid));
     if(whole&&full){segs.push(cur);cur=ln}else{cur=cur?cur+" "+ln:ln;if(whole)full=true}}
@@ -1193,7 +1262,7 @@ function gapAction(kind,acct){
   if(kind==="no"){S.cfg.gapSeen=Object.assign({},S.cfg.gapSeen,{[acct]:g.sig});saveCfg("Ignored");return}
   const miss=g.diff>0, t={id:uid(),type:miss?"expense":"income",cat:miss?"other":"other_in",amount:Math.abs(g.diff),fee:0,acct,date:g.last.date,
     note:miss?"Unlogged spending (gap finder)":"Unlogged income (gap finder)",ts:(g.last.ts||Date.now())-1,src:"gap"};
-  S.tx.set(t.id,t); persist(); render(); toast("Logged "+ugx(t.amount)+". Tap it in Activity to add what it was.");
+  S.tx.set(t.id,t); persist(); refresh(); toast("Logged "+ugx(t.amount)+". Tap it in Activity to add what it was.");
 }
 
 // ---------- quick add: your most repeated cash spends, one tap each ----------
@@ -1205,14 +1274,10 @@ function favourites(){
     const e=m[k]||(m[k]={cat:t.cat,amount:t.amount,acct:t.acct,note:t.note||"",n:0,last:0});e.n++;e.last=Math.max(e.last,t.ts||0)}
   return Object.values(m).filter(e=>e.n>=2).sort((a,b)=>b.n-a.n||b.last-a.last).slice(0,8);
 }
-function quickRow(){
-  const f=favourites(); if(!f.length)return "";
-  return '<div><div class="label" style="margin-bottom:8px">Quick add</div><div class="quick">'+f.map((e,i)=>'<button data-fav="'+i+'"><b>'+compact(e.amount)+'</b>'+esc(short(e.note||CATNAME[e.cat]))+'</button>').join("")+'</div></div>';
-}
 function quickAdd(i){
   const e=favourites()[i]; if(!e)return;
-  const t={id:uid(),type:"expense",amount:e.amount,fee:0,cat:e.cat,acct:e.acct,date:isoDate(new Date()),note:e.note,ts:Date.now()};
-  saveTx(t); toast("Added "+(e.note||CATNAME[e.cat])+" "+plain(e.amount)+" · tap to undo",()=>{deleteTx(t.id);toast("Undone")});
+  const t={id:uid(),type:"expense",amount:e.amount,fee:0,cat:e.cat,acct:e.acct,date:isoDate(new Date()),note:e.note,ts:Date.now(),at:Date.now()};
+  closeSheet(); saveTx(t); toast("Added "+(e.note||CATNAME[e.cat])+" "+plain(e.amount)+" · tap to undo",()=>{deleteTx(t.id);toast("Undone")});
 }
 
 // ---------- making money last: an allowance plan, and how long your money lasts ----------
@@ -1298,9 +1363,9 @@ function safeView(){
     h+='<p class="note">You have a money plan running, so today\'s amount comes from it: what\'s left of the plan, shared equally over the days it still has to cover. Money that comes in after you start a plan is added to it.</p>';
     h+='<div class="card sum">'+row(esc(p.name||"Plan")+' amount',ugx(p.base))+(p.extra?row('Came in since you started',"+ "+ugx(p.extra)):'')+row('Spent before today',"− "+ugx(before))+row('Left at the start of today',ugx(p.amount-before))+
       row('Days still to cover (with today)',"÷ "+p.left)+row('Your amount for each day',ugx(p.perDay),"tot")+row('Already spent today',"− "+ugx(p.spentToday))+row('Safe to spend today',ugx(Math.max(0,p.todayLeft)),"tot")+'</div>';
-    h+='<p class="note">Spend less today and tomorrow\'s amount goes up; spend more and it goes down. To change the plan, open Plan → Make money last.</p>';
+    h+='<p class="note">Spend less today and tomorrow\'s amount goes up; spend more and it goes down. To change the plan, open Menu → Make money last.</p>';
   }else{
-    h+='<p class="note">No money plan is running, so Sente adds up your day-to-day wallets, keeps back the bills and loans due in the next 30 days, and shares the rest equally over the days left this month. If a wallet below is wrong, tap Wallets on Home to correct it.</p>';
+    h+='<p class="note">No money plan is running, so Sente adds up your day-to-day wallets, keeps back the bills and loans due in the next 30 days, and shares the rest equally over the days left this month. If a wallet below is wrong, tap Wallets in the menu to correct it.</p>';
     // Each wallet on its own, with where its figure comes from, so a wrong one stands out.
     const bal=balances(), src=a=>{const m=lastMark(a.id);if(m)return "from your "+(netOf(a.id)==="airtel"?"Airtel":"MoMo")+" SMS "+(/^(Today|Yesterday)$/.test(dayLabel(m.t.date))?dayLabel(m.t.date).toLowerCase():"of "+dayLabel(m.t.date))+(allTx().some(t=>(t.acct===a.id||t.toAcct===a.id)&&(t.date>m.t.date||(t.date===m.t.date&&(t.ts||0)>(m.t.ts||0))))?", plus entries since":"");
       return netOf(a.id)?"Sente's own count: no SMS balance yet":"only what you've logged by hand, so unlogged spending leaves it too high"};
@@ -1311,8 +1376,8 @@ function safeView(){
       (sf.items.length?'':row('Bills and loans due in the next 30 days','none set'))+row('Free to spend',ugx(sf.have-sf.due),"tot")+
       row('Days left until '+sf.end.toLocaleDateString("en-GB",{day:"numeric",month:"short"})+' (with today)',"÷ "+sf.left)+row('Your amount for each day',ugx(sf.per),"tot")+
       row('Already spent today',"− "+ugx(sf.spentToday))+row('Safe to spend today',ugx(Math.max(0,sf.v)),"tot")+'</div>';
-    if(saved.length)h+='<p class="note">Not counted, because they\'re savings: '+saved.map(a=>esc(a.name)+' ('+ugx(bal[a.id])+')').join(", ")+'. Change this under Home → Wallets.</p>';
-    h+='<p class="note">Bills come from Plan → Bills and loan due dates from Plan → Debts; add yours there and Sente keeps that money aside. Starting a plan (for example when your upkeep arrives) spreads money over weeks instead of to the month\'s end.</p>';
+    if(saved.length)h+='<p class="note">Not counted, because they\'re savings: '+saved.map(a=>esc(a.name)+' ('+ugx(bal[a.id])+')').join(", ")+'. Change this under Menu → Wallets.</p>';
+    h+='<p class="note">Bills come from Menu → Bills and loan due dates from Plan → Debts; add yours there and Sente keeps that money aside. Starting a plan (for example when your upkeep arrives) spreads money over weeks instead of to the month\'s end.</p>';
     h+='<button class="btn ghost" data-view="plan" style="width:100%">Start a money plan</button>';
   }
   // Only say "you've gone past" when you actually spent today; otherwise the money simply isn't there.
@@ -1370,8 +1435,9 @@ function billSuggest(){
   return '<div class="group"><div class="label">Looks like a regular bill</div><div class="list">'+b.map(x=>'<div class="li"><span class="t"><div>'+esc(x.name)+'</div><small>About day '+x.day+' each month</small></span><span class="v num">'+plain(x.amount)+'</span>'+
     '<button class="linkbtn" data-billadd="'+esc(x.key)+'">Add</button><button class="linkbtn" style="color:var(--muted)" data-billno="'+esc(x.key)+'" aria-label="Not a bill">✕</button></div>').join("")+'</div></div>';
 }
+function billsSoon(){return (S.cfg.subs||[]).map(s=>({s,dd:nextDue(s)})).filter(x=>x.dd<=2&&(S.cfg.billSeen||{})[x.s.id]!==isoDate(addDays(today0(),x.dd)))}
 function billDueCard(){
-  const soon=(S.cfg.subs||[]).map(s=>({s,dd:nextDue(s)})).filter(x=>x.dd<=2&&(S.cfg.billSeen||{})[x.s.id]!==isoDate(addDays(today0(),x.dd)));
+  const soon=billsSoon();
   if(!soon.length)return "";
   return '<div class="card"><div class="row"><b>Coming up</b><button class="linkbtn" id="bills-ok" style="color:var(--muted)">Got it</button></div>'+soon.map(x=>'<div class="kv"><span>'+esc(x.s.name)+' · '+(x.dd===0?"today":x.dd===1?"tomorrow":"in 2 days")+'</span><b>'+ugx(subMonthly(x.s))+'</b></div>').join("")+'</div>';
 }
@@ -1406,7 +1472,7 @@ async function pinKey(k){
   if(!ok){LK.buf="";paintLock("Wrong PIN");return}
   if(LK.mode==="remove"){S.cfg.pin=null;hideLock();saveCfg("PIN removed");return}
   if(LK.mode==="change"){LK.mode="set";LK.buf="";LK.first="";paintLock();return}
-  hideLock();
+  hideLock(); markSeen();
 }
 const LOCK_OPTS=[[0,"Straight away"],[1,"After 1 minute"],[5,"After 5 minutes"],[15,"After 15 minutes"],[60,"After 1 hour"]];
 function lockAfter(){const v=S.cfg.lockMin;return v==null?5:Number(v)}
@@ -1415,17 +1481,52 @@ function securityView(){
   return '<p class="note">A PIN keeps your money private if someone else picks up your phone. Sente asks for it when you open it, and when you come back after being away.</p><div class="list">'+
     (S.cfg.pin?li({title:"Change PIN",attr:' data-pinmode="change"'})+li({title:"Remove PIN",attr:' data-pinmode="remove"'}):li({title:"Set a PIN",attr:' data-pinmode="set"'}))+'</div>'+
     '<div class="group"><div class="label">Ask again when I come back</div><div class="list">'+LOCK_OPTS.map(([k,l])=>li({title:l,val:m===k?'<b style="color:var(--accent)">✓</b>':'',attr:' data-lockmin="'+k+'"'})).join("")+'</div></div>'+
-    '<p class="note">If you forget it, the only way in is to erase this phone\'s Sente data, so keep the Sheet backup on (Settings → Auto-capture).</p>';
+    '<p class="note">If you forget it, the only way in is to erase this phone\'s Sente data, so keep the Sheet backup on (Menu → Auto-capture).</p>';
 }
 
 // ---------- appearance & reminders ----------
-function applyTheme(){const t=S.cfg.theme||"auto";if(t==="auto")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;
-  // The phone's status bar follows a manual choice too.
-  try{document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{const dark=m.getAttribute("media")&&m.getAttribute("media").includes("dark");
-    m.setAttribute("content",t==="auto"?(dark?"#170D1A":"#FFF6EE"):t==="dark"?"#170D1A":"#FFF6EE")})}catch(_){}}
+// Palettes, each with a light and a dark version. Order: bg, surface, sunk, line, fg, muted, accent, accent-ink, accent-soft, second colour, hero from, hero to.
+// Every pair used for text was checked for contrast: body and grey text at least 4.5:1 on every background, button text on the accent too.
+const PALETTES={
+  sunset:{name:"Kampala Sunset",note:"Terracotta and mango",
+    light:["#FAF7F4","#FFFFFF","#F2EDE8","#EAE2DB","#24152A","#6B5967","#C4461E","#FFFFFF","#FBE3D8","#F5A524","#2B1630","#45203F"],
+    dark:["#170D1A","#231428","#2E1B33","#422848","#FBEFE6","#BDA2B3","#FF7347","#1A0B10","#4A2026","#FFB940","#3B1A43","#5A2248"]},
+  lake:{name:"Lake Victoria",note:"Deep water and sand",
+    light:["#F3F7F8","#FFFFFF","#E6EEF0","#D5E1E4","#0F2A33","#4A616B","#0B6F80","#FFFFFF","#D3EEF2","#E89B2F","#0F3442","#155E6E"],
+    dark:["#0B1A20","#12262E","#18323C","#23434F","#E6F3F5","#9DB8C0","#3CC6D9","#062027","#123C45","#F6B75A","#133A47","#1B5563"]},
+  forest:{name:"Mabira Forest",note:"Leaf green and honey",
+    light:["#F4F7F2","#FFFFFF","#E7EEE3","#D6E2D0","#17281A","#506454","#2E7D32","#FFFFFF","#DCEFD9","#D99A1E","#1B3A22","#2D5A33"],
+    dark:["#0E1710","#16231A","#1D2E22","#2A4230","#E8F3E6","#A3BBA6","#6FCF7A","#0B1A0E","#1F3A24","#F1C04F","#1D3B24","#2C5434"]},
+  coffee:{name:"Bugisu Coffee",note:"Roast brown and cream",
+    light:["#FAF6F0","#FFFFFF","#F0E8DC","#E5D9C8","#2B1D14","#655242","#8B4513","#FFFFFF","#F3E2D0","#D9A441","#3B2417","#5C3A24"],
+    dark:["#17110C","#221912","#2D2118","#443224","#F6ECE1","#BFA894","#E0A06A","#1F140C","#43301F","#F0C36A","#3E2818","#5E3D25"]},
+  jacaranda:{name:"Jacaranda",note:"Purple bloom and gold",
+    light:["#F7F5FB","#FFFFFF","#ECE8F5","#DDD6EC","#221A33","#5A5170","#6B3FA0","#FFFFFF","#E7DDF5","#E9A23B","#2A1B47","#4B2C7A"],
+    dark:["#130F1C","#1D1729","#271F36","#3A2F50","#F0EBF8","#B3A8C9","#B48CF2","#1A1029","#36284F","#F4B860","#2D1E4C","#4A2F78"]},
+  savanna:{name:"Savanna Gold",note:"Dry grass and sunset",
+    light:["#FBF8F1","#FFFFFF","#F2ECDD","#E6DDC8","#2A2416","#615841","#8A5F00","#FFFFFF","#F5E8C7","#D9822B","#3A2E12","#5E4A1A"],
+    dark:["#15120A","#201B10","#2A2416","#403724","#F7F0DE","#BDB08F","#E8B33C","#1C1505","#3F3418","#F09A4A","#3B2F12","#5B4818"]}};
+const PAL_KEYS=Object.keys(PALETTES);
+// "Change every month": each month of the year gets the next palette in turn.
+function paletteNow(){const c=S.cfg;if(c.palMonthly){const d=new Date();return PAL_KEYS[(d.getFullYear()*12+d.getMonth())%PAL_KEYS.length]}return PALETTES[c.palette]?c.palette:"sunset"}
+function darkNow(){const t=S.cfg.theme||"auto";return t==="dark"||(t==="auto"&&!!(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches))}
+function applyTheme(){
+  const dark=darkNow(), p=PALETTES[paletteNow()][dark?"dark":"light"], st=document.documentElement.style;
+  const names=["--bg","--surface","--sunk","--line","--fg","--muted","--accent","--accent-ink","--accent-soft","--mango"];
+  names.forEach((n,i)=>st.setProperty(n,p[i]));
+  st.setProperty("--hero","linear-gradient(160deg,"+p[10]+" 0%,"+p[11]+" 100%)"); st.setProperty("--hero-ink",dark?"#FFF6EE":"#FFFAF4");
+  st.setProperty("color-scheme",dark?"dark":"light"); document.documentElement.dataset.theme=dark?"dark":"light";
+  // The phone's status bar matches the background.
+  try{document.querySelectorAll('meta[name="theme-color"]').forEach(m=>m.setAttribute("content",p[0]))}catch(_){}
+}
+try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if((S.cfg.theme||"auto")==="auto")applyTheme()})}catch(_){}
 function themeView(){
-  const t=S.cfg.theme||"auto";
-  return '<div class="list">'+[["auto","Follow my phone"],["light","Light"],["dark","Dark"]].map(([k,l])=>li({title:l,val:t===k?'<b style="color:var(--accent)">✓</b>':'',attr:' data-theme-set="'+k+'"'})).join("")+'</div>';
+  const t=S.cfg.theme||"auto", cur=paletteNow(), dark=darkNow();
+  let h='<div class="group"><div class="label">Colours</div><div class="palgrid">'+PAL_KEYS.map(k=>{const P=PALETTES[k],c=P[dark?"dark":"light"];
+    return '<button class="pal" data-palette="'+k+'" aria-pressed="'+(!S.cfg.palMonthly&&cur===k)+'"><span class="sw"><i style="background:'+c[10]+'"></i><i style="background:'+c[6]+'"></i><i style="background:'+c[9]+'"></i><i style="background:'+c[2]+'"></i></span><b>'+esc(P.name)+'</b><small>'+esc(P.note)+'</small></button>'}).join("")+'</div></div>';
+  h+='<div class="list">'+li({title:"Change with the month",sub:S.cfg.palMonthly?"This month: "+esc(PALETTES[cur].name)+". A new palette each month.":"A fresh palette each month, in turn",val:'<span class="chip" style="padding:5px 10px" aria-pressed="'+!!S.cfg.palMonthly+'">'+(S.cfg.palMonthly?"On":"Off")+'</span>',attr:' data-palmonthly'})+'</div>';
+  h+='<div class="group"><div class="label">Light or dark</div><div class="list">'+[["auto","Follow my phone"],["light","Light"],["dark","Dark"]].map(([k,l])=>li({title:l,val:t===k?'<b style="color:var(--accent)">✓</b>':'',attr:' data-theme-set="'+k+'"'})).join("")+'</div></div>';
+  return h;
 }
 // Wherever this copy of Sente is hosted (yours, or someone else's copy of the template).
 const APP_URL=(location.origin&&location.origin!=="null"?location.origin+location.pathname.replace(/[^/]*$/,""):"https://kbmikhael1.github.io/sente/");
@@ -1447,10 +1548,14 @@ function compareLine(){
   // Never past the end of the earlier period: day 30 of March compares with all of February, not with 2 March.
   if(today>=cr.from&&today<=cr.to){const n=Math.round((today0()-parseIso(cr.from))/864e5),end=isoDate(addDays(parseIso(r.from),n));if(end<r.to){r.to=end;l=l0+" (first "+(n+1)+" days)"}}
   const cur=sumList(pTx().filter(t=>t.date<=today)), prev=sumList(allTx().filter(t=>t.date>=r.from&&t.date<=r.to));
-  if(!prev.out&&!cur.out)return "";
+  // Nothing logged in the period before means there's nothing to compare with: say nothing rather than a puzzling "new".
+  if(!prev.out||!cur.out)return "";
   let mover=null; for(const c of new Set([...Object.keys(cur.byCat),...Object.keys(prev.byCat)])){const d=(cur.byCat[c]||0)-(prev.byCat[c]||0);if(!mover||Math.abs(d)>Math.abs(mover[1]))mover=[c,d]}
-  const ch=prev.out?(cur.out-prev.out)/prev.out*100:null;
-  return '<div class="cmp"><span>vs '+esc(l)+': <b>'+(ch==null?"new":(ch>=0?"▲ ":"▼ ")+Math.abs(Math.round(ch))+"%")+'</b></span>'+(mover&&mover[1]?'<span class="muted">'+esc(short(CATNAME[mover[0]]||mover[0]))+' '+(mover[1]>0?"+":"−")+compact(Math.abs(mover[1]))+'</span>':'')+'</div>';
+  const ch=Math.round((cur.out-prev.out)/prev.out*100), partial=l!==l0;
+  const by=partial?(S.pk==="year"?"by this date last year":"by "+parseIso(r.to).toLocaleDateString("en-GB",{day:"numeric",month:"long"})):"in "+l0;
+  let s=(partial?"So far you've spent ":"You spent ")+'<b>'+ugx(cur.out)+'</b>: '+(Math.abs(ch)<2?"about the same as":'<b>'+Math.abs(ch)+'% '+(ch>0?"more":"less")+'</b> than')+' the '+ugx(prev.out)+' you\'d spent '+esc(by)+'.';
+  if(mover&&Math.abs(mover[1])>=500)s+=' Biggest change: '+esc(CATNAME[mover[0]]||mover[0])+', '+(mover[1]>0?"up ":"down ")+ugx(Math.abs(mover[1]))+'.';
+  return '<div class="cmp" style="display:block;line-height:1.45">'+s+'</div>';
 }
 
 // ---------- debts ----------
@@ -1491,23 +1596,67 @@ function rereadCard(){
 function render(){
   document.getElementById("m-label").innerHTML=esc(pLabel())+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
   renderStatus();
-  ({home:renderHome,activity:renderActivity,insights:renderInsights,plan:renderPlan,more:renderMore})[S.tab]();
+  ({home:renderHome,activity:renderActivity,insights:renderInsights,plan:renderPlan})[S.tab]();
+  // A dot on the menu button when something is waiting.
+  const n=todoItems().length, mb=$("menu-btn"); if(mb){const d=mb.querySelector(".dot");if(n&&!d)mb.insertAdjacentHTML("beforeend",'<span class="dot"></span>');else if(!n&&d)d.remove();mb.setAttribute("aria-label",n?"Open menu, "+n+" to check":"Open menu")}
+  if(!$("drawer-root").hidden)renderDrawer();
+}
+// ---------- side panel ----------
+function renderDrawer(){
+  const n=todoItems().length;
+  const it=(e,t,attr,extra)=>'<button class="ditem" '+attr+'><span class="e" aria-hidden="true">'+e+'</span><span class="t">'+t+'</span>'+(extra||'')+'</button>';
+  const grp=(label,rows)=>'<div class="dgroup"><div class="label">'+label+'</div>'+rows.join("")+'</div>';
+  $("drawer").innerHTML='<div class="dhead"><div class="brand">Sente<i>.</i></div><button class="iconbtn" id="drawer-close" aria-label="Close menu">✕</button></div>'+
+    '<div class="qgrid"><button class="main" data-dact="add"><span class="e" aria-hidden="true">＋</span>Add an entry</button><button data-dact="sms"><span class="e" aria-hidden="true">📩</span>Paste an SMS</button>'+
+    '<button data-dact="move"><span class="e" aria-hidden="true">⇄</span>Move money</button><button data-dact="check"><span class="e" aria-hidden="true">🔄</span>Check messages now</button></div>'+
+    grp("Messages",[it("📥","To check",'data-dv="check"',n?'<span class="n">'+n+'</span>':''),it("📡","Auto-capture",'data-dv="capture"','<span class="v">'+(S.cfg.capUrl?(S.cfg.capError?"Needs attention":"On"):"Off")+'</span>')])+
+    grp("Your money",[it("👛","Wallets",'data-dv="wallets"','<span class="v">'+compact(totalBal())+'</span>'),it("🛡️","Safe to spend today",'data-dv="safe"'),it("📆","Make money last",'data-dv="plan"'),
+      it("🧾","Bills",'data-dv="bills"'),it("🤝","Debts & loans",'data-dplan="debts"'),it("🎯","Goals",'data-dplan="goals"'),it("📊","Budgets",'data-dplan="budgets"'),it("💼","Hustle & jobs",'data-dv="hustle"')])+
+    grp("Understand",[it("🌊","Money river",'data-dv="river"'),it("🗓️","Spending calendar",'data-dv="cal"'),it("🔮","Future you",'data-dv="future"'),it("🧠","Habits & feelings",'data-dv="habits"'),it("🎬","This month's story",'data-dact="story"')])+
+    grp("App",[it("🎨","Themes",'data-dv="theme"','<span class="v">'+esc(S.cfg.palMonthly?"Monthly":PALETTES[paletteNow()].name)+'</span>'),it("🔒","PIN lock",'data-dv="security"','<span class="v">'+(S.cfg.pin?"On":"Off")+'</span>'),
+      it("⏰","Nightly reminder",'data-dv="remind"'),it("💱","Dollar rate",'data-dv="rate"','<span class="v">'+plain(S.cfg.usdRate)+'</span>'),it("⏳","Your time",'data-dv="time"'),it("💾","Backup & export",'data-dv="backup"')])+
+    '<p class="note" style="text-align:center">Sente · works offline · <a href="setup.html" target="_blank" rel="noopener" style="color:inherit">setup guide</a></p>';
+}
+function openDrawer(){
+  renderDrawer(); if($("drawer-root").hidden)pushLayer("drawer"); $("drawer-root").hidden=false; $("menu-btn").setAttribute("aria-expanded","true");
+  for(const c of [...document.body.children])if(c!==$("drawer-root")&&c.id!=="toast"&&c.id!=="lock")c.inert=true;
+  setTimeout(()=>{const b=$("drawer-close");if(b)b.focus()},30);
+}
+function hideDrawer(){$("drawer-root").hidden=true;$("menu-btn").setAttribute("aria-expanded","false");if(!($("lock")&&!$("lock").hidden))for(const c of [...document.body.children])c.inert=false}
+function closeDrawer(fromPop){if($("drawer-root").hidden)return;hideDrawer();dropLayer("drawer",fromPop);if(fromPop!==true)$("menu-btn").focus()}
+// The panel's step in the phone's history is handed to the page it opens, so Back from that page returns to where you were.
+function fromDrawer(fn){
+  hideDrawer(); const i=S.layers.lastIndexOf("drawer"); if(i>=0)S.layers.splice(i,1); S.reuse=1;
+  fn();
+  if(S.reuse){S.reuse=0;S.ignorePop=(S.ignorePop||0)+1;try{history.back()}catch(_){S.ignorePop--}}
+}
+function drawerAct(x){
+  const d=x.dataset;
+  if(d.dv){fromDrawer(()=>openView(d.dv));return}
+  if(d.dplan){closeDrawer();S.planTab=d.dplan;go("plan");return}
+  if(d.dact==="add")fromDrawer(()=>openSheet(null));
+  else if(d.dact==="sms")fromDrawer(()=>{openSheet(null);$("sms-btn").click()});
+  else if(d.dact==="move")fromDrawer(()=>{openSheet(null);setType("transfer")});
+  else if(d.dact==="story")fromDrawer(()=>openStory(S.month));
+  else if(d.dact==="check"){closeDrawer();if(!S.cfg.capUrl){toast("Auto-capture is off. Set it up under Menu → Auto-capture.");return}toast("Checking your messages…");fetchCapture({force:true})}
 }
 function renderStatus(){
   const el=document.getElementById("status");
-  if(S.loadBroken){el.hidden=false;el.textContent="Your saved records couldn't be read. A copy was kept on this phone; restore a backup file (Settings → Backup & export) or from your Sheet.";return}
+  if(S.loadBroken){el.hidden=false;el.textContent="Your saved records couldn't be read. A copy was kept on this phone; restore a backup file (Menu → Backup & export) or from your Sheet.";return}
   if(!S.storageOk){el.hidden=false;el.textContent="Sente can't save on this phone right now: it may be full, or in private browsing. Free up some space.";return}
   const last=S.cfg.lastBackup?new Date(S.cfg.lastBackup):null, days=last?(Date.now()-last)/864e5:Infinity;
-  if(S.tx.size>=10&&days>30){el.hidden=false;el.innerHTML='<span>'+(last?"Last backup was "+Math.floor(days)+" days ago.":"You haven't backed up yet.")+'</span><button class="linkbtn" data-goto="more">Back up</button>';return}
+  if(S.tx.size>=10&&days>30){el.hidden=false;el.innerHTML='<span>'+(last?"Last backup was "+Math.floor(days)+" days ago.":"You haven't backed up yet.")+'</span><button class="linkbtn" data-view="backup">Back up</button>';return}
   el.hidden=true;
 }
 // Dark letters on light colours (mango, yellow), white on dark ones, so every icon letter stays readable.
-function inkOn(hex){const c=[1,3,5].map(i=>parseInt(hex.substr(i,2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4));return .2126*c[0]+.7152*c[1]+.0722*c[2]>.3?"#24152A":"#FFFFFF"}
+// Whichever of white or near-black stands out more against the colour.
+function inkOn(hex){const c=[1,3,5].map(i=>parseInt(hex.substr(i,2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)), L=.2126*c[0]+.7152*c[1]+.0722*c[2];
+  return 1.05/(L+.05)>=(L+.05)/(.0118+.05)?"#FFFFFF":"#1A0F1F"}
 function txRow(t){
   const isIn=t.type==="income", isTr=t.type==="transfer";
   const title=t.note||CATNAME[t.cat]||"Transaction";
   const tags=(t.mood&&MOOD[t.mood]?MOOD[t.mood][1]+" ":"")+(t.worth==="regret"?"👎 ":t.worth==="worth"?"👍 ":"");
-  const sub=tags+(isTr?acctName(t.acct)+" → "+acctName(t.toAcct):(t.note?CATNAME[t.cat]+" · ":"")+acctName(t.acct));
+  const kt=knownTime(t), sub=(kt?hm(kt)+" · ":"")+tags+(isTr?acctName(t.acct)+" → "+acctName(t.toAcct):(t.note?CATNAME[t.cat]+" · ":"")+acctName(t.acct));
   const ini=isTr?"⇄":(CATNAME[t.cat]||"?").charAt(0);
   const amt=(isIn?"+":isTr?"":"−")+plain(t.amount);
   const fee=Number(t.fee)?'<small>+'+plain(t.fee)+' charge</small>':"";
@@ -1546,43 +1695,55 @@ function storyCard(k){
   if(monthTx(k).filter(t=>t.type!=="transfer").length<3)return "";
   return '<button class="storycard" data-story="'+esc(k)+'"><div><b>Your '+esc(monthLong(k))+' story</b><span>Swipe through your month, Wrapped-style</span></div><span class="go">▶</span></button>';
 }
+// Everything waiting for you, as one short list on Home. Each row opens the "To check" page, where the full cards live.
+function todoItems(){
+  const out=[], box=(S.cfg.inbox||[]).length;
+  if(rereadCard())out.push(["✨","Re-read your messages with the smarter reader"]);
+  if(box)out.push(["📥",box+" new from your messages"]);
+  for(const g of gaps())out.push(["🔍",acctName(g.acct)+" is "+ugx(Math.abs(g.diff))+" off your last SMS"]);
+  if(upkeepPrompt())out.push(["💰","Your upkeep arrived: plan how long it must last"]);
+  for(const x of billsSoon())out.push(["📅",x.s.name+" due "+(x.dd===0?"today":x.dd===1?"tomorrow":"in 2 days")]);
+  if(quietCard())out.push(["📵","No messages captured for a few days"]);
+  return out;
+}
+function todoCard(){
+  const it=todoItems(); if(!it.length)return "";
+  return '<div class="card todo"><div class="head"><h2>To check</h2><span class="pill">'+it.length+'</span></div><div>'+
+    it.map(([e,t])=>'<button class="li" data-view="check"><span class="e" aria-hidden="true">'+e+'</span><span class="t"><div style="white-space:normal">'+esc(t)+'</div></span><span class="chev">›</span></button>').join("")+'</div></div>';
+}
+function checkView(){
+  const h=rereadCard()+quietCard()+upkeepPrompt()+billDueCard()+inboxCard()+gapCards();
+  return h||'<div class="card empty"><b>All clear</b>Nothing is waiting for you. New messages and anything that doesn\'t add up will show here.</div>';
+}
 function renderHome(){
   const v=document.getElementById("v-home"), list=pTx(), sm=sumList(list), bal=balances();
-  const bu=S.pk==="month"?budgetUse(S.month):{tot:0}, net=sm.got-sm.out, life=lifeTime(sm.out);
+  const net=sm.got-sm.out, life=lifeTime(sm.out);
   let h='<div class="hero"><div class="label">Spent '+esc(pIn())+'</div><div class="big">'+ugx(sm.out)+'</div>'+
     (life?'<div class="life">≈ '+esc(life)+' of your work</div>':'')+
     // "Out more than in" is plain fact; "overspent" sounded like a telling-off before payday.
     '<div class="split"><div><span class="label">Received</span><b>'+ugx(sm.got)+'</b></div><div><span class="label">'+(net>=0?"Kept":"Out more than in")+'</span><b>'+ugx(Math.abs(net))+'</b></div></div>';
-  if(bu.tot){const p=Math.min(100,bu.used/bu.tot*100);
-    h+='<div class="meter"><i style="width:'+p.toFixed(1)+'%"></i></div><div class="small" style="margin-top:6px;opacity:.85">'+
-      (bu.used<=bu.tot?ugx(bu.tot-bu.used)+" left of your "+ugx(bu.tot)+" budgets":ugx(bu.used-bu.tot)+" over your "+ugx(bu.tot)+" budgets")+'</div>';}
-  // Income goal, and what's safe to spend today (only when looking at the present).
-  const goal=Number(S.cfg.incomeGoal)||0, r=pRange(), today=isoDate(new Date()), now=today>=r.from&&today<=r.to&&S.pk!=="year";
-  if(goal&&S.pk==="month"){const e=earnedIn(r.from,r.to),p=Math.min(100,e/goal*100);
-    h+='<div class="small" style="margin-top:12px;opacity:.85">Earned '+ugx(e)+' of your '+compact(goal)+' goal</div><div class="meter" style="margin-top:6px"><i style="width:'+p.toFixed(1)+'%;background:#52D3A2"></i></div>'}
+  // What's safe to spend today (only when looking at the present). Budgets and the income goal live in Plan and Hustle.
+  const r=pRange(), today=isoDate(new Date()), now=today>=r.from&&today<=r.to&&S.pk!=="year";
   if(now){const sf=safeToday();h+='<button class="safe" data-view="safe"><span>Safe to spend today<span class="why">'+esc(sf.sub)+' · How? ›</span></span><b>'+ugx(Math.max(0,sf.v))+'</b></button>'}
   h+='</div>';
   // Balance first: what you have right now, across every wallet.
   const owe=debts().filter(a=>a.kind==="loan").reduce((s,a)=>s+Math.max(0,-(bal[a.id]||0)),0);
   const balCard='<div class="card balcard"><div class="row"><span class="label">Total balance now</span><button class="linkbtn" data-view="wallets">Wallets</button></div>'+
-    '<div class="big2'+(totalBal()<0?' neg':'')+'">'+ugx(totalBal())+'</div>'+(owe?'<div class="small muted">'+ugx(totalBal()-owe)+' after your loans</div>':'')+
+    '<div class="big2'+(totalBal()<0?' neg':'')+'">'+ugx(totalBal())+'</div>'+(owe?'<button class="linkbtn small" data-plantab="debts" style="font-weight:500">'+ugx(totalBal()-owe)+' after your loans of '+ugx(owe)+' ›</button>':'')+
     '<div class="accts">'+wallets().map(a=>'<div class="acct"><span class="small muted">'+esc(a.name)+'</span><b class="'+(bal[a.id]<0?"neg":"")+'">'+ugx(bal[a.id])+'</b></div>').join("")+'</div></div>';
-  h=rereadCard()+quietCard()+upkeepPrompt()+billDueCard()+inboxCard()+gapCards()+balCard+h+quickRow()+planCard();
-  h+=debtCard(false);
-  if(sm.fees)h+='<button class="charges small" data-view="cat" data-arg="_fees" style="display:block;width:100%;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer">Charges '+esc(pIn())+': <b class="num">'+ugx(sm.fees)+'</b> in mobile money and bank fees. <span style="color:var(--accent);font-weight:600">See them ›</span></button>';
+  h=todoCard()+balCard+h+planCard();
   const cats=Object.entries(sm.byCat).sort((a,b)=>b[1]-a[1]);
-  if(cats.length){
-    const top=Math.max(...cats.map(c=>Math.max(c[1],Number(S.cfg.budgets[c[0]])||0)));
+  if(cats.length||sm.fees){
+    const top=Math.max(sm.fees,...cats.map(c=>Math.max(c[1],Number(S.cfg.budgets[c[0]])||0)));
     const showAll=S.catsOpen||cats.length<=5;
+    // Charges sit with the categories, as one more row, instead of a banner of their own.
+    const rows=(showAll?cats:cats.slice(0,5)).concat(sm.fees?[["_fees",sm.fees]]:[]);
     h+='<div class="card"><div class="row" style="margin-bottom:12px"><h2>Where it went</h2>'+(S.pk==="month"?'<button class="linkbtn" data-plantab="budgets">Budgets</button>':'')+'</div><div class="bars">'+
-      (showAll?cats:cats.slice(0,5)).map(([c,val])=>{const b=S.pk==="month"?Number(S.cfg.budgets[c])||0:0,p=b?val/b*100:val/top*100,cls=b?(val>b?"over":val>b*.85?"near":""):"";
-        return '<button class="bar" data-view="cat" data-arg="'+esc(c)+'"><div class="row"><span>'+esc(CATNAME[c]||c)+'</span><span class="num">'+plain(val)+(b?' <span class="muted">/ '+compact(b)+'</span>':'')+' ›</span></div><div class="meter"><i class="'+cls+'" style="width:'+Math.min(100,p).toFixed(1)+'%'+(cls?'':';background:'+(CATCOL[c]||"var(--accent)"))+'"></i></div></button>'}).join("")+'</div>'+(showAll?'':'<button class="linkbtn" id="cats-more" style="margin-top:10px">Show all '+cats.length+' categories</button>')+'</div>';
-    const bk=buckets();
-    if(bk)h+='<div class="card chart"><div class="cardhead" style="margin-bottom:8px"><h2>'+(S.pk==="year"?"Month by month":"Day by day")+'</h2>'+expBtn("bars","Details")+'</div><div class="tapchart" data-view="bars">'+barChart(bk)+'</div></div>';
+      rows.map(([c,val])=>{const b=S.pk==="month"&&c!=="_fees"?Number(S.cfg.budgets[c])||0:0,p=b?val/b*100:val/top*100,cls=b?(val>b?"over":val>b*.85?"near":""):"";
+        return '<button class="bar" data-view="cat" data-arg="'+esc(c)+'"><div class="row"><span>'+esc(c==="_fees"?"Mobile money & bank charges":CATNAME[c]||c)+'</span><span class="num">'+plain(val)+(b?' <span class="muted">/ '+compact(b)+'</span>':'')+' ›</span></div><div class="meter"><i class="'+cls+'" style="width:'+Math.min(100,p).toFixed(1)+'%'+(cls?'':';background:'+(CATCOL[c]||"var(--accent)"))+'"></i></div></button>'}).join("")+'</div>'+(showAll?'':'<button class="linkbtn" id="cats-more" style="margin-top:10px">Show all '+cats.length+' categories</button>')+'</div>';
   }
-  if(S.pk==="month")h+=storyCard(S.month);
-  const recent=sortTx(list).slice(0,6);
-  h+='<div><div class="row"><h2>'+(S.pk==="day"?"That day":"Recent")+'</h2>'+(list.length>6?'<button class="linkbtn" data-goto="activity">See all</button>':'')+'</div>'+
+  const recent=sortTx(list).slice(0,5);
+  h+='<div><div class="row"><h2>'+(S.pk==="day"?"That day":"Recent")+'</h2>'+(list.length>5?'<button class="linkbtn" data-goto="activity">See all</button>':'')+'</div>'+
     (recent.length?txGroups(recent):'<div class="card empty"><b>Nothing logged '+esc(pIn())+'</b>Tap + to add what you spent or received.</div>')+'</div>';
   v.innerHTML=h;
 }
@@ -1666,25 +1827,33 @@ function futureCard(){
 }
 
 // Money river: where the period's money came from, which wallet it left from, and what it paid for.
+// The period is walked in the order things happened: spending is paid from income that had ALREADY arrived (oldest first),
+// and anything spent before the income came in, or beyond it, came from money you already had.
+function byTime(a,b){return a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0)}
 function riverModel(list,allCats){
-  const inc={},spendA={},flow={},feeA={}; let I=0,O=0;
-  for(const t of list){const a=Number(t.amount)||0,f=Number(t.fee)||0;
-    if(f){feeA[t.acct]=(feeA[t.acct]||0)+f;spendA[t.acct]=(spendA[t.acct]||0)+f;O+=f}
-    if(t.type==="income"){inc[t.cat]=(inc[t.cat]||0)+a;I+=a}
-    else if(t.type==="expense"){spendA[t.acct]=(spendA[t.acct]||0)+a;flow[t.acct+"|"+t.cat]=(flow[t.acct+"|"+t.cat]||0)+a;O+=a}}
+  const inc={},spendA={},flow={},feeA={},l1={},pool=[],events=[]; let I=0,O=0,had=0;
+  const draw=(acct,amt,ev)=>{let need=amt;
+    for(const p of pool){if(need<=0)break;if(p.left<=0)continue;const u=Math.min(p.left,need);p.left-=u;need-=u;l1[p.src+"|"+acct]=(l1[p.src+"|"+acct]||0)+u;ev.inc[p.src]=(ev.inc[p.src]||0)+u}
+    if(need>0){had+=need;ev.had+=need;l1["_draw|"+acct]=(l1["_draw|"+acct]||0)+need}};
+  for(const t of list.slice().sort(byTime)){const a=Number(t.amount)||0,f=Number(t.fee)||0, ev={t,had:0,inc:{}};
+    if(t.type==="income"){inc[t.cat]=(inc[t.cat]||0)+a;I+=a;pool.push({src:t.cat,left:a})}
+    else if(t.type==="expense"){spendA[t.acct]=(spendA[t.acct]||0)+a;flow[t.acct+"|"+t.cat]=(flow[t.acct+"|"+t.cat]||0)+a;O+=a;draw(t.acct,a,ev)}
+    if(f){feeA[t.acct]=(feeA[t.acct]||0)+f;spendA[t.acct]=(spendA[t.acct]||0)+f;O+=f;draw(t.acct,f,ev)}
+    if(t.type!=="transfer"||f)events.push(ev)}
   if(!O)return null;
-  const kept=Math.max(0,I-O),draw=Math.max(0,O-I),T=I+draw;
+  let kept=0; for(const p of pool)if(p.left>0){kept+=p.left;l1[p.src+"|_kept"]=(l1[p.src+"|_kept"]||0)+p.left}
+  const draw0=had,T=I+had;
   const catTot={}; for(const [key,v] of Object.entries(flow)){const c=key.split("|")[1];catTot[c]=(catTot[c]||0)+v}
   const topC=new Set(Object.entries(catTot).sort((a,b)=>b[1]-a[1]).slice(0,allCats?99:6).map(c=>c[0])), rid=c=>topC.has(c)?c:"_rest";
   const R={}; for(const [c,v] of Object.entries(catTot))R[rid(c)]=(R[rid(c)]||0)+v;
   const feeTot=Object.values(feeA).reduce((a,b)=>a+b,0); if(feeTot)R._fees=feeTot;
   const ord=id=>id==="_rest"?1:id==="_fees"?2:0;
   const right=Object.entries(R).sort((a,b)=>ord(a[0])-ord(b[0])||b[1]-a[1]);
-  const left=Object.entries(inc).sort((a,b)=>b[1]-a[1]); if(draw)left.push(["_draw",draw]);
+  const left=Object.entries(inc).sort((a,b)=>b[1]-a[1]); if(draw0)left.push(["_draw",draw0]);
   const mid=Object.entries(spendA).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]); if(kept)mid.push(["_kept",kept]);
-  return {I,O,T,kept,draw,left,mid,right,flow,feeA,rid,catTot};
+  return {I,O,T,kept,draw:draw0,left,mid,right,flow,feeA,rid,catTot,l1,events};
 }
-function riverName(id){return id==="_draw"?"From savings":id==="_kept"?"Kept":id==="_rest"?"Everything else":id==="_fees"?"Charges":CATNAME[id]?short(CATNAME[id]):short(acctName(id))}
+function riverName(id){return id==="_draw"?"Already had":id==="_kept"?"Kept":id==="_rest"?"Everything else":id==="_fees"?"Charges":CATNAME[id]?short(CATNAME[id]):short(acctName(id))}
 function riverCol(id){const i=S.cfg.accounts.findIndex(a=>a.id===id);return CATCOL[id]||ACCTCOL[Math.max(0,i)%ACCTCOL.length]}
 function riverSvg(md,o){
   o=o||{}; const big=!!o.big, sel=o.sel||null, fs=big?12:10.5;
@@ -1696,7 +1865,7 @@ function riverSvg(md,o){
   const on=(a,b)=>!sel||a===sel||b===sel;
   const band=(xa,ya,xb,yb,hh,c,i,a,b)=>{const xm=(xa+xb)/2;return '<path d="M'+xa+' '+ya.toFixed(1)+'C'+xm+' '+ya.toFixed(1)+' '+xm+' '+yb.toFixed(1)+' '+xb+' '+yb.toFixed(1)+'L'+xb+' '+(yb+hh).toFixed(1)+'C'+xm+' '+(yb+hh).toFixed(1)+' '+xm+' '+(ya+hh).toFixed(1)+' '+xa+' '+(ya+hh).toFixed(1)+'Z" fill="'+c+'" opacity="'+(on(a,b)?(sel?.6:.36):.06)+'" style="animation-delay:'+(i*50)+'ms"/>'};
   let s='<svg class="river" viewBox="0 0 '+W+' '+(Hn+top+8)+'" role="img" aria-label="Money flow diagram">', li=0;
-  for(const l of L)for(const m of M){const hh=l.v*m.v/T*sc;if(hh<.2)continue;s+=band(X1,l.o,X2,m.i,hh,riverCol(l.id),li++,l.id,m.id);l.o+=hh;m.i+=hh}
+  for(const l of L)for(const m of M){const hh=(md.l1[l.id+"|"+m.id]||0)*sc;if(hh<.2)continue;s+=band(X1,l.o,X2,m.i,hh,riverCol(l.id),li++,l.id,m.id);l.o+=hh;m.i+=hh}
   for(const m of M){if(m.id==="_kept")continue;for(const r of Rn){
     let v=0; if(r.id==="_fees")v=feeA[m.id]||0; else for(const [key,fv] of Object.entries(flow)){const [a,c]=key.split("|");if(a===m.id&&rid(c)===r.id)v+=fv}
     const hh=v*sc;if(hh<.2)continue;s+=band(X3,m.o,X4,r.i,hh,riverCol(r.id),li++,m.id,r.id);m.o+=hh;r.i+=hh}}
@@ -1715,18 +1884,32 @@ function riverSvg(md,o){
   L.forEach(n=>s+=node(n,"L")); M.forEach(n=>s+=node(n,"M")); Rn.forEach(n=>s+=node(n,"R"));
   return s+'</svg>';
 }
-function riverSay(md){return md.kept?'You kept <b>'+ugx(md.kept)+'</b>, '+Math.round(md.kept/md.I*100)+'% of what came in.':md.I?'You spent <b>'+ugx(md.draw)+'</b> more than came in, so it came out of savings.':'No income logged '+esc(pIn())+', so all of it came from savings.'}
+function riverSay(md){
+  if(!md.I)return 'No income logged '+esc(pIn())+', so all of it came from money you already had.';
+  const kept=md.kept?'You kept <b>'+ugx(md.kept)+'</b>, '+Math.round(md.kept/md.I*100)+'% of what came in.':'All of what came in was spent.';
+  return kept+(md.draw?' <b>'+ugx(md.draw)+'</b> of your spending was paid from money you already had: it happened before the income arrived, or went beyond it.':'');
+}
+// The day hour by hour: each spend shows whether it was paid from income that had already arrived or from money you already had.
+function timeline(md){
+  const ev=md.events.filter(e=>knownTime(e.t)); if(ev.length<2)return "";
+  return '<div class="group"><div class="label">Through the day</div><div class="timeline">'+ev.map(e=>{const t=e.t,isIn=t.type==="income",out=outOf(t);
+    const srcs=Object.keys(e.inc).map(c=>short(CATNAME[c]||c)), from=isIn?"Came in to "+acctName(t.acct):e.had&&srcs.length?"Partly from "+srcs.join(", ")+", partly money you already had":e.had?"From money you already had":"From "+srcs.join(", ")+" that came in earlier";
+    return '<button class="ev" data-edit="'+esc(t.id)+'" style="border:0;border-bottom:1px solid var(--line);background:none;text-align:left;color:inherit;font:inherit;width:100%"><span class="h">'+hm(t.ts)+'</span><span style="min-width:0"><span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(t.note||CATNAME[t.cat]||"Entry")+'</span><span class="pool">'+esc(from)+'</span></span><span class="num'+(isIn?' inc':'')+'">'+(isIn?"+"+plain(t.amount):"−"+plain(out))+'</span></button>'}).join("")+'</div>'+
+    (ev.length<md.events.length?'<p class="note" style="margin-top:6px">'+(md.events.length-ev.length)+' older entries have no time, so they aren\'t shown here.</p>':'')+'</div>';
+}
 function riverCard(){
   const md=riverModel(pTx());
   let h='<div class="card"><div class="cardhead"><h2>Money river</h2>'+(md?expBtn("river"):'')+'</div>';
   if(!md)return h+'<p class="lead">Once you log some spending '+esc(pIn())+', you\'ll see it flow from income, through your wallets, into what it paid for.</p></div>';
-  return h+'<p class="note" style="margin:6px 0 8px">Income → wallet → what it paid for. Tap to explore.</p><div class="chart tapchart" data-view="river">'+riverSvg(md)+'</div><div class="say">'+riverSay(md)+'</div></div>';
+  return h+'<p class="note" style="margin:6px 0 8px">Income → wallet → what it paid for, in the order it happened. Tap to explore.</p><div class="chart tapchart" data-view="river">'+riverSvg(md)+'</div><div class="say">'+riverSay(md)+'</div></div>';
 }
 function riverFull(){
   const md=riverModel(pTx(),true); if(!md)return '<div class="card empty"><b>Nothing to show</b>No spending '+esc(pIn())+'.</div>';
   const sel=S.riverSel, row=(id,v,tot)=>'<button class="li" data-node="'+esc(id)+'"'+(sel===id?' style="background:var(--sunk)"':'')+'><span class="t"><div><span class="swatch" style="background:'+riverCol(id)+'"></span>'+esc(riverName(id))+'</div></span><span class="v">'+plain(v)+' <span class="muted small">'+Math.round(v/tot*100)+'%</span></span></button>';
   let h='<p class="note">'+esc(pLabel(true))+'. Tap any stream or row to follow it; tap again to clear.</p>';
   h+='<div class="card chart" style="padding:12px">'+riverSvg(md,{big:true,sel})+'</div><div class="say" style="margin:0">'+riverSay(md)+'</div>';
+  if(S.pk==="day")h+=timeline(md);
+  else h+='<p class="note">Spending is matched to income in the order it happened. To follow one day hour by hour, pick that day with the date button at the top.</p>';
   if(sel){const tx=pTx().filter(t=>t.acct===sel||t.cat===sel||(sel==="_fees"&&Number(t.fee))).filter(t=>t.type!=="transfer"||sel==="_fees");
     if(tx.length)h+='<div><div class="row"><h2>'+esc(riverName(sel))+'</h2><button class="linkbtn" data-node="'+esc(sel)+'">Clear</button></div>'+txGroups(sortTx(tx).slice(0,40))+'</div>'}
   h+='<div class="group"><div class="label">Came in · '+ugx(md.T)+'</div><div class="list">'+md.left.map(([id,v])=>row(id,v,md.T)).join("")+'</div></div>';
@@ -1811,7 +1994,7 @@ function weekdayCard(){
 function timeCard(k){
   const r=hourly();
   let h='<div class="card"><div class="row"><h2>Your time is money</h2><span class="small muted">life-hours</span></div>';
-  if(!r)return h+'<p class="lead">Sente can show every purchase as hours of your work. Log your income, or set it in Settings → Your time.</p><button class="btn ghost" data-view="time" style="width:100%">Set it up</button></div>';
+  if(!r)return h+'<p class="lead">Sente can show every purchase as hours of your work. Log your income, or set it in Menu → Your time.</p><button class="btn ghost" data-view="time" style="width:100%">Set it up</button></div>';
   const pl=pTx(), sm=sumList(pl), big=pl.filter(t=>t.type==="expense").sort((a,b)=>b.amount-a.amount).slice(0,4);
   h+='<p class="lead">An hour of your work is worth about <b class="num">'+ugx(r)+'</b>.</p>';
   h+='<div class="say">'+esc(pIn().replace(/^./,c=>c.toUpperCase()))+' you spent <b>'+esc(lifeTime(sm.out)||"0 min")+'</b> of your working time.</div>';
@@ -1821,7 +2004,10 @@ function timeCard(k){
 function renderInsights(){
   const v=document.getElementById("v-insights"), k=S.month;
   if(!S.tx.size){v.innerHTML='<div class="card empty"><b>Your insights live here</b>Projections, your money river, spending calendar, streaks and badges show up once you start logging. Tap + to add your first entry.</div>';return}
-  v.innerHTML=(S.pk==="month"?storyCard(k):"")+donutCard()+futureCard()+runwayCard()+riverCard()+heatCard()+moodCard()+weekdayCard()+timeCard();
+  const bk=buckets(), bars=bk&&pTx().some(t=>outOf(t))?'<div class="card chart"><div class="cardhead" style="margin-bottom:8px"><h2>'+(S.pk==="year"?"Month by month":"Day by day")+'</h2>'+expBtn("bars","Details")+'</div><div class="tapchart" data-view="bars">'+barChart(bk)+'</div></div>':'';
+  // The four everyday charts here; the deeper ones each have a page of their own.
+  v.innerHTML='<h1 class="ptitle">Insights</h1>'+(S.pk==="month"?storyCard(k):"")+donutCard()+bars+riverCard()+heatCard()+
+    '<div class="group"><div class="label">Go deeper</div><div class="list">'+li({title:"Future you",sub:"Where your money is heading, and how long it lasts",view:"future"})+li({title:"Habits & feelings",sub:"Your big days, moods and life-hours",view:"habits"})+'</div></div>';
 }
 // Full calendar: one month at a time, big cells showing what was spent, tap a day for its entries.
 function calFull(){
@@ -1957,9 +2143,11 @@ function closeStory(fromPop){clearTimeout(ST.timer);if($("story").hidden)return;
 const li=(o)=>'<'+(o.view||o.attr?'button':'div')+' class="li"'+(o.view?' data-view="'+esc(o.view)+'"'+(o.arg!=null?' data-arg="'+esc(o.arg)+'"':''):'')+(o.attr||'')+'><span class="t"><div>'+o.title+'</div>'+(o.sub?'<small>'+o.sub+'</small>':'')+(o.meter||'')+'</span>'+
   (o.val!=null?'<span class="v">'+o.val+'</span>':'')+(o.view||o.attr?'<span class="chev">›</span>':'')+'</'+(o.view||o.attr?'button':'div')+'>';
 function renderPlan(){
-  const v=document.getElementById("v-plan"), tabs=[["budgets","Budgets"],["debts","Debts"],["goals","Goals"],["bills","Bills"],["hustle","Hustle"]];
-  v.innerHTML='<h1 class="ptitle">Plan</h1><div class="tabs2" role="tablist">'+tabs.map(([k,l])=>'<button data-plantab="'+k+'" aria-pressed="'+(S.planTab===k)+'">'+l+'</button>').join("")+'</div>'+
-    ({budgets:planBudgets,debts:planDebts,goals:planGoals,bills:planBills,hustle:planHustle}[S.planTab]||planBudgets)();
+  const v=document.getElementById("v-plan"), tabs=[["budgets","Budgets"],["debts","Debts"],["goals","Goals"]];
+  if(!tabs.some(x=>x[0]===S.planTab))S.planTab="budgets";
+  v.innerHTML='<h1 class="ptitle">Plan</h1><div class="tabs2" role="group" aria-label="Plan sections">'+tabs.map(([k,l])=>'<button data-plantab="'+k+'" aria-pressed="'+(S.planTab===k)+'">'+l+'</button>').join("")+'</div>'+
+    ({budgets:planBudgets,debts:planDebts,goals:planGoals}[S.planTab])()+
+    '<div class="group"><div class="label">Also in the menu</div><div class="list">'+li({title:"Bills",sub:"Regular payments and reminders",view:"bills"})+li({title:"Hustle & jobs",sub:"Clients, who owes you, your income goal",view:"hustle"})+'</div></div>';
 }
 // Budgets are monthly. In year view they show the current month (or December of a past year), and the month is always named.
 function budgetMonth(){if(S.pk!=="year")return S.month;const y=S.pd.slice(0,4),now=monthKey(new Date());return now.startsWith(y)?now:y+"-12"}
@@ -2013,19 +2201,6 @@ function planBills(){
 // ---------- Settings: a short list; each row opens its own page ----------
 function ago(ts){if(!ts)return "never";const m=Math.round((Date.now()-ts)/6e4);return m<1?"just now":m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":Math.round(m/1440)+" days ago"}
 function capStatus(){if(!S.cfg.capUrl)return "Off";if(S.cfg.capError)return "Needs attention";return "On · last message "+ago(S.cfg.capLastAt)}
-function renderMore(){
-  const v=document.getElementById("v-more"), last=S.cfg.lastBackup?ago(S.cfg.lastBackup):"never", needUp=S.cfg.capUrl&&(S.cfg.scriptV||1)<2;
-  const grp=(label,rows)=>'<div class="group"><div class="label">'+label+'</div><div class="list">'+rows.join("")+'</div></div>';
-  v.innerHTML='<h1 class="ptitle">Settings</h1>'+
-    grp("Money",[li({title:"Wallets",sub:esc(wallets().map(a=>a.name).join(", ")),val:'<span class="num">'+ugx(totalBal())+'</span>',view:"wallets"}),
-      li({title:"Dollar rate",sub:S.cfg.rateAuto!==false?"Updates automatically":"Set by you",val:'<span class="num">'+plain(S.cfg.usdRate)+'</span>',view:"rate"}),
-      li({title:"Your time",sub:hourly()?"An hour of your work ≈ "+ugx(hourly()):"Shows prices as hours of work",view:"time"})])+
-    grp("Messages",[li({title:"Auto-capture"+(needUp||S.cfg.capError?'<span class="dot"></span>':''),sub:esc(capStatus()),view:"capture"})])+
-    grp("App",[li({title:"Appearance",sub:({auto:"Follows your phone",light:"Light",dark:"Dark"})[S.cfg.theme||"auto"],view:"theme"}),
-      li({title:"PIN lock",sub:S.cfg.pin?"On":"Off",view:"security"}),li({title:"Nightly reminder",sub:"A 9pm nudge to log cash",view:"remind"})])+
-    grp("Your data",[li({title:"Backup & export",sub:S.tx.size+" entries · last backup "+esc(last)+(S.cfg.cloudAt?" · Sheet copy "+esc(ago(S.cfg.cloudAt)):""),view:"backup"})])+
-    '<p class="note" style="text-align:center">Sente · works offline · <a href="setup.html" target="_blank" rel="noopener" style="color:inherit">setup guide</a></p>';
-}
 function walletsView(){
   const used=new Set(allTx().flatMap(t=>[t.acct,t.toAcct])), bal=balances();
   return '<p class="note">What each wallet held before you started with Sente. Balances update from there; auto-capture also corrects them from your SMS.</p>'+
@@ -2100,7 +2275,7 @@ function backupView(){
   let h='<div class="card"><div class="kv"><span>Entries on this phone</span><b>'+S.tx.size+'</b></div><div class="kv"><span>Last backup file</span><span>'+esc(last)+'</span></div>'+
     '<div class="kv"><span>Copy in your Sheet</span><span>'+(v2?esc(S.cfg.cloudAt?ago(S.cfg.cloudAt):"not yet"):"off")+'</span></div></div>';
   h+=v2?'<p class="note">Sente saves a copy of everything to your Google Sheet each day you open it, so a lost phone or cleared browser can\'t wipe your records.</p>'
-    :'<p class="note">'+(S.cfg.capUrl?'Update your Sheet script (Settings → Auto-capture) to keep an automatic daily copy in your Sheet.':'Turn on auto-capture to also keep an automatic daily copy in your Google Sheet.')+'</p>';
+    :'<p class="note">'+(S.cfg.capUrl?'Update your Sheet script (Menu → Auto-capture) to keep an automatic daily copy in your Sheet.':'Turn on auto-capture to also keep an automatic daily copy in your Google Sheet.')+'</p>';
   h+='<div class="list">'+(v2?li({title:"Save to Sheet now",attr:' id="cloud-save"'})+li({title:"Restore from Sheet",sub:"Replaces what's on this phone with the copy in your Sheet",attr:' id="cloud-restore"'}):'')+
     li({title:"Save backup file",sub:"To Downloads; keep it on Google Drive",attr:' id="backup"'})+li({title:"Restore from backup file",attr:' id="restore"'})+li({title:"Export spreadsheet (CSV)",attr:' id="export"'})+'</div>';
   return h;
@@ -2191,10 +2366,12 @@ const VIEWS={
   wallets:[()=>"Wallets",walletsView], rate:[()=>"Dollar rate",rateView], time:[()=>"Your time",timeView], capture:[()=>"Auto-capture",captureView], backup:[()=>"Backup & export",backupView],
   budgets:[()=>"Budget limits",budgetsView], "debt-new":[()=>"Add a debt",debtNewView], debt:[a=>acctName(a),debtView], "goal-new":[()=>"New goal",goalNewView],
   goal:[a=>((S.cfg.goals||[]).find(g=>g.id===a)||{}).name||"Goal",goalView], "sub-new":[()=>"Add a bill",subNewView], plan:[()=>"Make money last",planView], "job-new":[()=>"Add a job",()=>jobForm()],
-  job:[a=>((S.cfg.jobs||[]).find(j=>j.id===a)||{}).client||"Job",jobView], security:[()=>"PIN lock",securityView], theme:[()=>"Appearance",themeView], remind:[()=>"Nightly reminder",remindView], cat:[a=>catLabel(a),catView], safe:[()=>"Safe to spend today",safeView], sub:[a=>((S.cfg.subs||[]).find(s=>s.id===a)||{}).name||"Bill",subView]};
+  job:[a=>((S.cfg.jobs||[]).find(j=>j.id===a)||{}).client||"Job",jobView], security:[()=>"PIN lock",securityView], theme:[()=>"Themes",themeView],
+  check:[()=>"To check",checkView], bills:[()=>"Bills",planBills], hustle:[()=>"Hustle & jobs",planHustle],
+  future:[()=>"Future you",()=>{const f=futureCard(),r=runwayCard();return f+r}], habits:[()=>"Habits & feelings",()=>(moodCard()+weekdayCard()+timeCard())||'<div class="card empty"><b>Keep logging</b>Your habits show up after a couple of weeks of entries.</div>'], remind:[()=>"Nightly reminder",remindView], cat:[a=>catLabel(a),catView], safe:[()=>"Safe to spend today",safeView], sub:[a=>((S.cfg.subs||[]).find(s=>s.id===a)||{}).name||"Bill",subView]};
 // Every full-screen layer (a page, the add sheet, the story) gets its own step in the phone's history,
 // so Back closes just the top one, and closing one with its own button takes its step back off.
-function pushLayer(k){S.layers.push(k);try{history.pushState({sv:S.layers.length},"")}catch(_){}}
+function pushLayer(k){S.layers.push(k);if(S.reuse){S.reuse=0;return}try{history.pushState({sv:S.layers.length},"")}catch(_){}}
 function dropLayer(k,fromPop){const i=S.layers.lastIndexOf(k);if(i<0)return;S.layers.splice(i,1);
   // Only a real Back press passes true (a click handler passes its event, which must still undo the step).
   if(fromPop!==true){S.ignorePop=(S.ignorePop||0)+1;try{history.back()}catch(_){S.ignorePop--}}}
@@ -2230,7 +2407,7 @@ function closeView(fromPop){
 }
 window.addEventListener("popstate",()=>{if(S.ignorePop>0){S.ignorePop--;return}
   const top=S.layers[S.layers.length-1];
-  if(top==="story")closeStory(true); else if(top==="sheet")closeSheet(true); else if(top==="view")closeView(true)});
+  if(top==="story")closeStory(true); else if(top==="sheet")closeSheet(true); else if(top==="view")closeView(true); else if(top==="drawer")closeDrawer(true)});
 
 // Clipboard needs a user tap; if the phone refuses, show the text ready to select and copy by hand.
 async function copyText(text,boxId,label){
@@ -2301,7 +2478,12 @@ function setType(t){
   $("f-acct-label").textContent=t==="income"?"Received into":t==="transfer"?"Moved from":"Paid from";
   const list=t==="income"?INC:EXP; if(!list.some(c=>c[0]===S.fcat))S.fcat=list[0][0];
   $("f-cats").innerHTML=list.map(([c,n])=>'<button type="button" class="chip" data-cat="'+c+'" aria-pressed="'+(S.fcat===c)+'">'+esc(n)+'</button>').join("");
-  amountHint(); newLoanField();
+  amountHint(); newLoanField(); paintQuick();
+}
+// Your most repeated cash spends, one tap each, at the top of a new Spent entry.
+function paintQuick(){
+  const f=!S.editing&&S.ftype==="expense"?favourites():[];
+  $("f-quick").innerHTML=f.length?'<div class="label" style="margin-bottom:6px">Quick add: one tap saves it</div><div class="quick" style="margin:0;padding:0">'+f.map((e,i)=>'<button type="button" data-fav="'+i+'"><b>'+compact(e.amount)+'</b>'+esc(short(e.note||CATNAME[e.cat]))+'</button>').join("")+'</div>':'';
 }
 function paintMood(){
   $("f-moods").innerHTML=MOODS.map(([k,e,n])=>'<button type="button" class="chip" data-mood="'+k+'" aria-pressed="'+(S.fmood===k)+'">'+e+' '+esc(n)+'</button>').join("");
@@ -2324,6 +2506,9 @@ function openSheet(id){
   fillSelect($("f-acct"),t?t.acct:defAcct); fillSelect($("f-to"),t?t.toAcct:(S.cfg.accounts[1]||S.cfg.accounts[0]||{}).id);
   $("f-amount").value=t?plain(t.amount):""; $("f-fee").value=t&&Number(t.fee)?plain(t.fee):"";
   $("f-note").value=t?t.note||"":""; $("f-date").value=t?t.date:isoDate(new Date());
+  // When it happened (editable), and when it reached Sente (fixed, for reference).
+  const kt=t?knownTime(t):Date.now(); $("f-time").value=kt?hm(kt):"";
+  const lg=t&&(t.at||t.arr); $("f-logged").hidden=!lg; $("f-logged").textContent=lg?(t.src==="sms"?"Message reached Sente ":"Logged ")+whenLabel(lg).replace(/^(Today|Yesterday)/,s=>s.toLowerCase())+".":"";
   S.fcat=t&&t.cat?t.cat:"food"; S.fmood=t?t.mood||null:null; S.fworth=t?t.worth||null:null; setType(t?t.type:"expense"); paintMood();
   $("orig-box").hidden=!(t&&t.sms); $("orig-box").open=false; $("orig-text").textContent=t&&t.sms||"";
   $("s-del").hidden=!t; $("s-del").classList.remove("armed"); $("s-del").textContent="Delete";
@@ -2345,7 +2530,7 @@ $("sms-btn").addEventListener("click",async()=>{
 });
 $("sms-text").addEventListener("input",e=>{if(e.target.value.trim())applySms(parseSms(e.target.value))});
 $("s-close").addEventListener("click",closeSheet); $("backdrop").addEventListener("click",closeSheet);
-document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("story").hidden)closeStory();else if(!$("sheet-root").hidden)closeSheet();else if(S.view)closeView()});
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("drawer-root").hidden)closeDrawer();else if(!$("story").hidden)closeStory();else if(!$("sheet-root").hidden)closeSheet();else if(S.view)closeView()});
 $("sheet").addEventListener("submit",e=>{
   e.preventDefault(); e.stopPropagation();
   const amount=parseAmt($("f-amount").value), fee=parseAmt($("f-fee").value||"0");
@@ -2364,12 +2549,15 @@ $("sheet").addEventListener("submit",e=>{
   // A year like 0099 or 2099 is almost always a typing slip.
   if(Number($("f-date").value.slice(0,4))<2000||$("f-date").value>isoDate(addDays(today0(),366))){toast("Check the date: it's "+($("f-date").value<"2000"?"too far back":"more than a year ahead"));$("f-date").focus();return}
   const prev=S.editing?S.tx.get(S.editing):null;
-  const t={id:S.editing||uid(),type:S.ftype,amount,fee,acct:$("f-acct").value,date:$("f-date").value,note:$("f-note").value.trim().slice(0,120),ts:prev?prev.ts:Date.now()};
+  // When it happened: the time typed, else (editing) the time it already had on that date, else midday.
+  const day=$("f-date").value, tm=$("f-time").value, ts=tm?tsOf(day,tm):prev&&isoDate(new Date(prev.ts))===day?prev.ts:tsOf(day,"12:00");
+  const t={id:S.editing||uid(),type:S.ftype,amount,fee,acct:$("f-acct").value,date:day,note:$("f-note").value.trim().slice(0,120),ts,at:prev?prev.at:Date.now()};
+  if(!t.at)delete t.at; if(!tm&&(!prev||prev.noTime||!knownTime(prev)))t.noTime=true;
   if(!prev&&!S.smsHash&&wallets().some(a=>a.id===t.acct))S.cfg.lastAcct=t.acct;
   if(S.ftype==="transfer"){t.toAcct=$("f-to").value;t.cat="transfer"}else t.cat=S.fcat;
   if(S.ftype==="expense"){if(S.fmood)t.mood=S.fmood;if(S.fworth)t.worth=S.fworth}
   // Keep the message links (fingerprints, printed balances, pairing) and mark it as edited so a re-read keeps your changes.
-  if(prev){["src","smsHash","sms","smsBal","smsBalTo","pairHash","tid","num","via","reversal"].forEach(k=>{if(prev[k]!=null)t[k]=prev[k]});if(prev.src==="sms")t.edited=true;
+  if(prev){["src","smsHash","sms","smsBal","smsBalTo","pairHash","tid","num","via","reversal","arr"].forEach(k=>{if(prev[k]!=null)t[k]=prev[k]});if(prev.src==="sms")t.edited=true;
     // A printed balance belongs to the wallet the message was about: if you moved the entry to another wallet, it no longer applies.
     if(t.acct!==prev.acct)delete t.smsBal; if(t.toAcct!==prev.toAcct)delete t.smsBalTo}
   else if(S.smsHash){t.src="sms";t.smsHash=S.smsHash;if(S.smsBal&&S.smsBal.acct===t.acct)t.smsBal=S.smsBal.bal;if(S.smsText)t.sms=String(S.smsText).replace(/\s+/g," ").trim().slice(0,600)}
@@ -2378,7 +2566,7 @@ $("sheet").addEventListener("submit",e=>{
   const editing=!!S.editing, sb=S.smsBal; closeSheet(); saveTx(t); if(S.view)paintView();
   // The SMS shows the wallet's real balance; flag it if Sente's number has drifted.
   if(sb&&sb.acct===t.acct){const mine=balances()[t.acct]||0;
-    if(Math.abs(mine-sb.bal)>=1){toast("Heads up: the SMS says "+acctName(t.acct)+" has "+ugx(sb.bal)+", Sente shows "+ugx(mine)+". Fix it under Home → Wallets if needed.");return}}
+    if(Math.abs(mine-sb.bal)>=1){toast("Heads up: the SMS says "+acctName(t.acct)+" has "+ugx(sb.bal)+", Sente shows "+ugx(mine)+". Fix it under Menu → Wallets if needed.");return}}
   toast(editing?"Entry updated":"Saved "+ugx(amount));
 });
 $("s-del").addEventListener("click",()=>{
@@ -2395,14 +2583,17 @@ $("m-prev").addEventListener("click",()=>{shiftPeriod(-1);render()});
 $("m-next").addEventListener("click",()=>{shiftPeriod(1);render()});
 $("m-label").addEventListener("click",()=>openView("period"));
 $("v-close").addEventListener("click",()=>closeView());
-const TABS=["home","activity","insights","plan","more"];
-function go(tab){S.tab=tab;
+const TABS=["home","activity","insights","plan"];
+function go(tab){if(!TABS.includes(tab))tab="home";S.tab=tab;
   document.querySelectorAll("nav.tabs button").forEach(b=>{if(b.dataset.tab===tab)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   TABS.forEach(k=>$("v-"+k).hidden=k!==tab);
-  $("fab").hidden=tab==="more"; $("m-label").parentElement.style.visibility=tab==="plan"||tab==="more"?"hidden":""; render(); window.scrollTo(0,0)}
+  $("m-label").parentElement.style.visibility=tab==="plan"?"hidden":""; render(); window.scrollTo(0,0)}
 document.querySelector("nav.tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)go(b.dataset.tab)});
+$("menu-btn").addEventListener("click",openDrawer);
+$("drawer-bg").addEventListener("click",()=>closeDrawer());
+$("drawer").addEventListener("click",e=>{const x=e.target.closest("[data-dv],[data-dplan],[data-dact]");if(x){e.stopPropagation();drawerAct(x);return}if(e.target.closest("#drawer-close")){e.stopPropagation();closeDrawer()}});
 function moveSheet(from,to,note){openSheet(null);setType("transfer");fillSelect($("f-acct"),from);fillSelect($("f-to"),to);$("f-note").value=note||"";setTimeout(()=>$("f-amount").focus(),60)}
-function pickPeriod(kind,iso){setPeriod(kind,iso);closeAllViews();if(S.tab==="plan"||S.tab==="more")go("home");else render()}
+function pickPeriod(kind,iso){setPeriod(kind,iso);closeAllViews();if(S.tab==="plan")go("home");else render()}
 
 document.addEventListener("click",e=>{
   const T=s=>e.target.closest(s);
@@ -2412,7 +2603,7 @@ document.addEventListener("click",e=>{
   if(S.view&&S.view.kind==="river"&&(x=T("[data-node]"))){S.riverSel=S.riverSel===x.dataset.node?null:x.dataset.node;paintView();return}
   if((x=T("[data-view]"))){openView(x.dataset.view,x.dataset.arg);return}
   if((x=T("[data-goto]"))){closeAllViews();go(x.dataset.goto);return}
-  if((x=T("[data-plantab]"))){S.planTab=x.dataset.plantab;if(S.tab!=="plan")go("plan");else render();return}
+  if((x=T("[data-plantab]"))){S.planTab=x.dataset.plantab;if(S.view&&!x.closest("#v-plan"))closeAllViews();if(S.tab!=="plan")go("plan");else render();return}
   if((x=T("[data-story]"))){openStory(x.dataset.story);return}
   if((x=T("[data-day]"))){openView("cal",x.dataset.day);return}
   if((x=T("[data-calday]"))){S.sel=x.dataset.calday;paintView();return}
@@ -2442,7 +2633,7 @@ document.addEventListener("click",e=>{
     if(a.kind==="loan")moveSheet(a.id,w,"Borrowed from "+a.name);else moveSheet(w,a.id,"Lent to "+a.name);return}
   // messages Sente couldn't place
   if((x=T("[data-unlog]"))){const u=(S.cfg.capUnread||[]).find(q=>q.hash===x.dataset.unlog);if(!u)return;S.cfg.capUnread=S.cfg.capUnread.filter(q=>q!==u);S.cfg.capSeen=[...(S.cfg.capSeen||[]),u.hash].slice(-500);persist();
-    openSheet(null);$("sms-box").hidden=false;$("more-box").open=true;$("sms-text").value=u.text;applySms(parseSms(u.text));if(u.at)$("f-date").value=isoDate(new Date(Date.parse(u.at)||Date.now()));paintView();return}
+    openSheet(null);$("sms-box").hidden=false;$("more-box").open=true;$("sms-text").value=u.text;applySms(parseSms(u.text));if(u.at){const w=Date.parse(u.at)||Date.now();$("f-date").value=isoDate(new Date(w));$("f-time").value=hm(w)}paintView();return}
   if((x=T("[data-undis]"))){S.cfg.capUnread=(S.cfg.capUnread||[]).filter(q=>q.hash!==x.dataset.undis);S.cfg.capSeen=[...(S.cfg.capSeen||[]),x.dataset.undis].slice(-500);saveCfg("Ignored");return}
   if((x=T("[data-badge]"))){toast(x.dataset.badge);return}
   if((x=T("[data-filter]"))){S.filter=x.dataset.filter;renderActivity();return}
@@ -2454,8 +2645,8 @@ document.addEventListener("click",e=>{
   if((x=T("[data-delgoal]"))){if(x.dataset.armed!=="1"){x.dataset.armed="1";x.textContent="Tap again to remove";return}
     S.cfg.goals=(S.cfg.goals||[]).filter(g=>g.id!==x.dataset.delgoal);closeView();saveCfg("Goal removed");return}
   if((x=T("[data-rmacct]"))){x.closest(".editrow").remove();return}
-  if((x=T("[data-inacc]"))){acceptInbox(x.dataset.inacc);persist();render();toast("Added");return}
-  if((x=T("[data-inedit]"))){const t=acceptInbox(x.dataset.inedit);if(!t)return;persist();render();openSheet(t.id);toast("Added. Change anything, then Save");return}
+  if((x=T("[data-inacc]"))){acceptInbox(x.dataset.inacc);persist();refresh();toast("Added");return}
+  if((x=T("[data-inedit]"))){const t=acceptInbox(x.dataset.inedit);if(!t)return;persist();refresh();openSheet(t.id);toast("Added. Change anything, then Save");return}
   if((x=T("[data-indis]"))){const i=S.cfg.inbox.find(q=>q.id===x.dataset.indis);if(i){S.cfg.capSeen=[...(S.cfg.capSeen||[]),i.hash,i.t.pairHash].filter(Boolean).slice(-500);S.cfg.inbox=S.cfg.inbox.filter(q=>q!==i)}saveCfg("Dismissed");return}
   if((x=T("[data-fav]"))){quickAdd(Number(x.dataset.fav));return}
   if((x=T("[data-planweeks]"))){const w=Number(x.dataset.planweeks),st=x.dataset.plandate;
@@ -2477,6 +2668,8 @@ document.addEventListener("click",e=>{
     try{localStorage.removeItem(KEY)}catch(_){} location.reload();return}
   if((x=T("[data-pinmode]"))){showLock(x.dataset.pinmode);return}
   if((x=T("[data-theme-set]"))){S.cfg.theme=x.dataset.themeSet;applyTheme();saveCfg();return}
+  if((x=T("[data-palette]"))){S.cfg.palette=x.dataset.palette;S.cfg.palMonthly=false;applyTheme();saveCfg(PALETTES[x.dataset.palette].name);return}
+  if((x=T("[data-palmonthly]"))){if(S.cfg.palMonthly)S.cfg.palette=paletteNow();S.cfg.palMonthly=!S.cfg.palMonthly;applyTheme();saveCfg(S.cfg.palMonthly?"A new palette each month. This month: "+PALETTES[paletteNow()].name:"Palette stays as it is");return}
   if((x=T("#toast"))&&toast.undo){const u=toast.undo;toast.undo=null;$("toast").hidden=true;u();return}
   if((x=T("[data-gaplog]"))){gapAction("log",x.dataset.gaplog);return}
   if((x=T("[data-gapfix]"))){gapAction("fix",x.dataset.gapfix);return}
@@ -2495,14 +2688,14 @@ document.addEventListener("click",e=>{
     S.cfg.accounts=[...out.map(o=>Object.assign({},S.cfg.accounts.find(a=>a.id===o.id),o)),...debts()]; saveCfg("Wallets saved"); return}
   if(id==="save-rate"){const r=parseAmt($("usd-rate").value);if(isNaN(r)||r<=0){toast("Enter shillings per dollar, e.g. 3700");return}S.cfg.usdRate=r;saveCfg("Dollar rate saved");return}
   if(id==="reread"){el.querySelector("small,div")?el.querySelector(".t>div").textContent="Re-reading…":el.textContent="Re-reading…";rereadAll().then(()=>{if(S.view)paintView()});return}
-  if(id==="reread-no"){S.cfg.reread=true;S.cfg.readerV=READER_V;saveCfg("You can do it later in Settings → Auto-capture");return}
+  if(id==="reread-no"){S.cfg.reread=true;S.cfg.readerV=READER_V;saveCfg("You can do it later in Menu → Auto-capture");return}
   if(id==="cats-more"){S.catsOpen=true;render();return}
   if(id==="bills-ok"){const seen=Object.assign({},S.cfg.billSeen);for(const s of S.cfg.subs||[]){const dd=nextDue(s);if(dd<=2)seen[s.id]=isoDate(addDays(today0(),dd))}S.cfg.billSeen=seen;saveCfg();return}
   if(id==="plan-stop"){if(el.dataset.armed!=="1"){el.dataset.armed="1";el.textContent="Tap again to end it";return}S.cfg.plan=null;saveCfg("Plan ended");return}
   if(id==="copy-addlink"){copyText(APP_URL+"?add=1","addlink-box","Link");return}
   if(id==="quiet-ok"){S.cfg.quietSeen=S.cfg.capLastAt||Date.now();saveCfg();return}
   if(id==="inbox-all"){const n=S.cfg.inbox.length;S.cfg.inbox.slice().forEach(i=>acceptInbox(i.id));saveCfg("Added "+n+" entries");return}
-  if(id==="inbox-more"){S.inboxOpen=true;render();return}
+  if(id==="inbox-more"){S.inboxOpen=true;refresh();return}
   if(id==="cap-script"){copyText(capScript(),"cap-copy-script","Script");return}
   if(id==="cap-macro"){copyText(capLink(),"cap-copy-macro","MacroDroid link");return}
   if(id==="cap-auto"){S.cfg.autoAdd=!S.cfg.autoAdd;saveCfg(S.cfg.autoAdd?"New messages will be added straight away":"New messages will wait on Home");return}
@@ -2571,7 +2764,7 @@ document.addEventListener("submit",e=>{
     const data={client:client.slice(0,40),what:$("j-what").value.trim().slice(0,60),amount:amt,date:$("j-date").value||isoDate(new Date()),status:$("j-status").value};
     const jid=form.dataset.job, jobs=S.cfg.jobs||[];
     S.cfg.jobs=jid?jobs.map(j=>j.id===jid?Object.assign({},j,data):j):[...jobs,Object.assign({id:uid()},data)];
-    S.planTab="hustle"; closeView(); saveCfg(jid?"Saved":"Job added"); return}
+    closeView(); saveCfg(jid?"Saved":"Job added"); return}
   if(form.dataset.goalform){const gid=form.dataset.goalform,n=parseAmt(form.querySelector("input").value),dir=e.submitter&&e.submitter.dataset.dir==="-1"?-1:1;
     if(isNaN(n)||n<=0){toast("Enter an amount");return}
     S.cfg.goals=(S.cfg.goals||[]).map(g=>g.id===gid?Object.assign({},g,{saved:Math.max(0,(Number(g.saved)||0)+dir*n)}):g);
@@ -2579,11 +2772,21 @@ document.addEventListener("submit",e=>{
 });
 
 // ---------- boot ----------
-load(); applyTheme(); go("home"); if(S.cfg.pin)showLock("unlock"); fetchRate(); fetchCapture();
+// The PIN is asked for only after you've been away longer than your chosen time (5 minutes unless changed).
+// Android often closes a page left in the background, so coming back can mean a fresh start: the moment you were
+// last in Sente is kept on the phone, and a fresh start within the time doesn't ask again.
+const SEEN="sente.seen";
+function unlocked(){return !$("lock")||$("lock").hidden}
+function markSeen(){if(!unlocked())return;try{localStorage.setItem(SEEN,String(Date.now()))}catch(_){}}
+function awayTooLong(){let s=0;try{s=Number(localStorage.getItem(SEEN))||0}catch(_){}return !s||Date.now()-s>lockAfter()*60e3}
+load(); applyTheme(); go("home"); if(S.cfg.pin&&awayTooLong())showLock("unlock"); else markSeen(); fetchRate(); fetchCapture();
+setInterval(()=>{if(document.visibilityState==="visible")markSeen()},15e3);
+window.addEventListener("pagehide",markSeen);
 document.addEventListener("visibilitychange",()=>{
-  if(document.visibilityState==="hidden"){LK.hiddenAt=Date.now();return}
-  // Away for longer than your chosen time (5 minutes unless changed): ask for the PIN again.
-  if(S.cfg.pin&&LK.hiddenAt&&Date.now()-LK.hiddenAt>lockAfter()*60e3&&(!$("lock")||$("lock").hidden))showLock("unlock");
+  if(document.visibilityState==="hidden"){markSeen();return}
+  if(S.cfg.pin&&unlocked()&&awayTooLong())showLock("unlock"); else markSeen();
+  // A new month can bring a new palette.
+  if(S.cfg.palMonthly)applyTheme();
   fetchRate();fetchCapture()});
 // The nightly reminder opens Sente on the Add screen (?add=1).
 if(new URLSearchParams(location.search).get("add")){history.replaceState(null,"",location.pathname);openSheet(null)}
