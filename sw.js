@@ -1,9 +1,9 @@
 // Sente offline support: keep the app files on the phone so it opens without data.
-const CACHE = "sente-v21";
+const CACHE = "sente-v22";
 const APP = ["./", "index.html", "manifest.webmanifest", "dollars-192.png", "dollars-512.png", "dollars-maskable.png", "avatar.js"];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(APP)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(APP.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", e => {
@@ -17,7 +17,10 @@ self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   // App files: use the network when online so updates arrive, fall back to the saved copy offline.
   if (url.origin === location.origin) {
-    e.respondWith(fetch(e.request).then(res => {
+    // cache:"no-cache" asks GitHub every time (a tiny check when nothing changed), so a new version shows on the next open.
+    // (A page load can't take extra options, so it is rebuilt as a plain request for the same address.)
+    const fresh = e.request.mode === "navigate" ? new Request(e.request.url, { cache: "no-cache", credentials: "same-origin" }) : new Request(e.request, { cache: "no-cache" });
+    e.respondWith(fetch(fresh).then(res => {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy));
       return res;

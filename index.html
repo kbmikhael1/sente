@@ -691,6 +691,7 @@ const RATE_SRC=[
   {name:"Currency API",url:"https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json",pick:j=>j.usd&&{rate:j.usd.ugx,date:j.date}}];
 const BOU_URL="https://www.bou.or.ug/bouwebsite/FinancialMarkets/";
 const KEY="sente.v1";
+const APP_VERSION="22 (15 Dec 2026)";
 const S = { tx:new Map(), cfg:clone(DEFAULT_CFG), storageOk:true,
   tab:"home", month:monthKey(new Date()), filter:"all", q:"", editing:null, ftype:"expense", fcat:"food", fmood:null, fworth:null,
   delArmed:false, smsBal:null, smsHash:null, fromInbox:null, inboxOpen:false, capBusy:false, cut:0, extra:0, proj:null,
@@ -2159,7 +2160,7 @@ function renderDrawer(){
       it("PIN lock",'data-dv="security"',S.cfg.pin?"On":"Off"),
       it("Backup & export",'data-dv="backup"'),
       it("Preferences",'data-dv="prefs"')])+
-    '<p class="note dfoot">Works offline · <a href="setup.html" target="_blank" rel="noopener">Setup guide</a><br>Avatars: <a href="https://avataaars.com" target="_blank" rel="noopener">Avataaars</a> by Pablo Stanley</p>';
+    '<p class="note dfoot">Version '+APP_VERSION+' · Works offline · <a href="setup.html" target="_blank" rel="noopener">Setup guide</a><br>Avatars: <a href="https://avataaars.com" target="_blank" rel="noopener">Avataaars</a> by Pablo Stanley</p>';
 }
 // Small settings that are rarely changed, together on one page.
 function prefsView(){
@@ -3371,7 +3372,20 @@ if(new URLSearchParams(location.search).get("add")){history.replaceState(null,""
   if(!shared)return; history.replaceState(null,"",location.pathname);
   openSheet(null); $("sms-box").hidden=false;$("more-box").open=true; $("sms-text").value=shared; applySms(parseSms(shared))})();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+// Updates: check for a new version on start and whenever Sente comes back to the screen. When one is ready it takes over,
+// and the page reloads once so you see it straight away (only if you're not in the middle of typing an entry).
+if("serviceWorker" in navigator){
+  const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)reg.update().catch(()=>{})});
+  }).catch(()=>{});
+  let reloaded=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{
+    if(!had||reloaded)return; const busy=!$("sheet-root").hidden;
+    if(busy){toast("Sente updated. It will show next time you open it.");return}
+    reloaded=true; location.reload();
+  });
+}
 })();
 </script>
 </body>
