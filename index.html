@@ -488,7 +488,30 @@ nav.tabs button{font-weight:800}
 .dmood .dime{width:100%;max-width:64px}
 .dmood.locked .dime{filter:brightness(0);opacity:.15}.dmood.locked span{color:var(--muted)}
 .profpic{display:flex;align-items:center;gap:16px}
-.avasvg{overflow:hidden;background:none}.avasvg svg{display:block}
+.avasvg{overflow:hidden;background:none}.avasvg svg{display:block;width:100%;height:100%}
+.menubtn.haspic{padding:0;position:relative;border-radius:50%;width:44px;height:44px;overflow:visible}
+.menubtn.haspic .ava{width:44px!important;height:44px!important;box-shadow:0 0 0 2px var(--line);border-width:2px}
+.menubtn .mbadge{position:absolute;right:-4px;bottom:-4px;width:20px;height:20px;border-radius:50%;background:var(--surface);border:2px solid var(--line);display:grid;place-items:center;color:var(--fg)}
+.menubtn .mbadge svg{width:12px;height:12px}
+.avbuild{display:grid;gap:14px}
+.avprev{width:170px;height:170px;margin:4px auto 0;border-radius:50%;box-shadow:0 0 0 4px var(--surface),0 0 0 6px var(--accent)}
+.avprev svg{width:100%;height:100%;display:block}
+.avtabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none;position:sticky;top:0;background:var(--bg);z-index:2}
+.avtabs .chip{flex:none}
+.avgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.avgrid.sw{grid-template-columns:repeat(5,minmax(0,1fr))}
+.avopt{position:relative;border:2px solid var(--line);background:var(--surface);border-radius:16px;padding:6px;aspect-ratio:1;display:grid;place-items:center}
+.avopt svg{width:100%;height:100%;display:block}
+.avopt[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 3px 0 var(--accent);background:var(--accent-soft)}
+.avopt .sw{width:76%;aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(0,0,0,.08)}
+.avopt.locked svg,.avopt.locked .sw{filter:grayscale(1);opacity:.35}
+.avopt .lk{position:absolute;right:4px;bottom:2px;font-style:normal;font-size:14px}
+.avsave{position:sticky;bottom:0;padding:10px 0 4px;background:linear-gradient(transparent,var(--bg) 30%)}
+.avsave .btn{width:100%}
+.earnrow{cursor:default}
+.popduo{display:flex;align-items:flex-end;gap:6px}.popduo .dime{width:150px}
+.popav{width:120px;height:120px;border-radius:50%;box-shadow:0 0 0 5px #fff,0 10px 30px rgba(0,0,0,.18);animation:dimein .5s .15s both}
+.popav svg{width:100%;height:100%;display:block}
 .avagrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .avat{border:2px solid var(--line);background:var(--surface);border-radius:14px;padding:8px 6px 6px;display:grid;justify-items:center;gap:4px;color:var(--fg);font-size:11.5px;font-weight:700;line-height:1.15;text-align:center}
 .avat svg,.avat .ava{width:100%!important;height:auto!important;aspect-ratio:1;max-width:60px;box-shadow:none;border:0}
@@ -515,8 +538,8 @@ nav.tabs button{font-weight:800}
   .dime-sleepy .zz{animation:dimezz 3s ease-in-out infinite}
   .dime-party .dbody{animation:dimejump .9s ease-in-out infinite}
   .dime .spark{animation:dimetwinkle 1.1s ease-in-out infinite alternate}
-  .dime-crying .tear{opacity:0;animation:dimetear 5s ease-in infinite}
-  .dime-crying .t2{animation-delay:2.5s}
+  .dime-crying .pool{animation:dimepool 3s ease-in-out infinite}
+  .pose-jump .dbody{animation:dimejump 1.1s ease-in-out infinite}
   .dime-crying .dbody{animation:dimesob 1.6s ease-in-out infinite}
   .dime-angry .dbody{animation:dimeshake .35s linear infinite}
   .dime-angry .steam{animation:dimesteam 1.1s ease-out infinite}
@@ -530,6 +553,7 @@ nav.tabs button{font-weight:800}
 @keyframes dimebreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
 @keyframes dimezz{0%{transform:translate(0,4px);opacity:0}40%{opacity:1}100%{transform:translate(6px,-8px);opacity:0}}
 @keyframes dimejump{0%,100%{transform:translateY(0) rotate(0)}40%{transform:translateY(-9px) rotate(-5deg)}70%{transform:translateY(-2px) rotate(3deg)}}
+@keyframes dimepool{0%,100%{transform:translateY(0)}50%{transform:translateY(-.8px)}}
 @keyframes dimetear{0%{transform:translateY(0);opacity:0}6%{opacity:1}40%{transform:translateY(18px);opacity:0}100%{transform:translateY(18px);opacity:0}}
 @keyframes dimesob{0%,100%{transform:translateY(0)}50%{transform:translateY(1.5px) scaleY(.985)}}
 @keyframes dimeshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-1.5px)}75%{transform:translateX(1.5px)}}
@@ -638,6 +662,7 @@ nav.tabs button{font-weight:800}
 <input type="file" id="restore-file" accept=".json,application/json" hidden>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
+<script src="avatar.js"></script>
 <script>
 (function(){
 "use strict";
@@ -1784,7 +1809,7 @@ function rereadCard(){
 // ---------- rendering ----------
 function render(){
   document.getElementById("m-label").innerHTML=esc(pLabel())+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
-  renderStatus(); renderStreak();
+  renderStatus(); renderStreak(); paintMenuBtn();
   ({home:renderHome,activity:renderActivity,insights:renderInsights,plan:renderPlan})[S.tab]();
   if(!$("drawer-root").hidden)renderDrawer();
 }
@@ -1818,7 +1843,7 @@ function coinShower(){
 // when he's crying, red-hot when he's cross, pale when he's shocked. Built Duolingo-style from a few round shapes:
 // round geometric eyes, a mouth that leans to one side, a flat pill-shaped shadow. The theme tints his normal copper.
 const DIME_COL={happy:["#F29A5C","#FFC294","#CC7438","#9C5226"],party:["#FFC63F","#FFE291","#E39C22","#B37213"],
-  worried:["#CD9868","#E6B78E","#A06D44","#7A4E2F"],crying:["#6DBBF6","#A9D9FC","#4A9BE0","#2F79BF"],
+  worried:["#CD9868","#E6B78E","#A06D44","#7A4E2F"],crying:["#7FD13B","#A8E86C","#5AAE1F","#3E8A12"],
   angry:["#F45A36","#FF8A66","#C23F22","#8E2C16"],shocked:["#FFD2AE","#FFE6D1","#E0A57A","#B47A50"],
   sleepy:["#C88E66","#E2B18E","#A06A45","#764C31"]};
 const DIME_SAY={happy:"Dime is happy",party:"Dime is celebrating",worried:"Dime is worried",crying:"Dime is crying",angry:"Dime is cross",shocked:"Dime is shocked",sleepy:"Dime is asleep"};
@@ -1829,42 +1854,49 @@ function dimeSvg(mood,cls){
   const tint=c=>mood==="happy"||mood==="sleepy"?"color-mix(in srgb,"+c+" 88%,var(--accent,"+c+"))":c;
   const open=(x,dy,r,pr)=>'<g class="eye"><circle cx="'+x+'" cy="58" r="'+r+'" fill="#fff"/><circle cx="'+x+'" cy="'+(58+dy)+'" r="'+pr+'" fill="'+ink+'"/>'+
     (pr>5?'<circle cx="'+(x+pr*.38).toFixed(1)+'" cy="'+(58+dy-pr*.42).toFixed(1)+'" r="'+(pr*.36).toFixed(1)+'" fill="#fff"/><circle cx="'+(x-pr*.34).toFixed(1)+'" cy="'+(58+dy+pr*.38).toFixed(1)+'" r="'+(pr*.17).toFixed(1)+'" fill="#fff"/>':'')+'</g>';
+  const uid="dw"+(dimeSvg.n=(dimeSvg.n||0)+1);
+  const wet=x=>'<clipPath id="'+uid+x+'"><circle cx="'+x+'" cy="57" r="16"/></clipPath><circle cx="'+x+'" cy="57" r="16" fill="#fff"/>'+
+    '<circle cx="'+(x+1)+'" cy="55" r="12.6" fill="#3B3340"/><circle cx="'+(x+5.5)+'" cy="49" r="5.2" fill="#fff"/><circle cx="'+(x-5)+'" cy="60" r="2.2" fill="#fff"/>'+
+    '<g clip-path="url(#'+uid+x+')"><g class="pool"><path d="M'+(x-18)+' 60.5 q9 -2.8 18 0 t18 0 V76 H'+(x-18)+'z" fill="#3D9BEA"/><path d="M'+(x-18)+' 60.5 q9 -2.8 18 0 t18 0" stroke="#8FD6FF" stroke-width="2.8" fill="none"/>'+
+    '<ellipse cx="'+(x+6)+'" cy="66.5" rx="3.6" ry="1.5" fill="#fff" opacity=".7"/></g></g>';
   const shut=(x,up)=>'<path d="M'+(x-9)+' '+(up?62:57)+' q9 '+(up?-10:9)+' 18 0" stroke="'+ink+'" stroke-width="4" fill="none" stroke-linecap="round"/>';
   const squeeze=(x,l)=>'<path d="M'+(x+(l?-8:8))+' 51 l'+(l?13:-13)+' 7 l'+(l?-13:13)+' 7" stroke="'+ink+'" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
   const E={happy:open(46,1,12,8.6)+open(74,1,12,8.6),party:shut(46,1)+shut(74,1),worried:open(46,-3,12,8.4)+open(74,-3,12,8.4),
-    crying:open(46,-2,13,10.4)+open(74,-2,13,10.4),angry:open(46,3,11,7)+open(74,3,11,7),shocked:open(46,0,14,3.6)+open(74,0,14,3.6),sleepy:shut(46,0)+shut(74,0)}[mood];
+    crying:wet(43.5)+wet(76.5),angry:open(46,3,11,7)+open(74,3,11,7),shocked:open(46,0,14,3.6)+open(74,0,14,3.6),sleepy:shut(46,0)+shut(74,0)}[mood];
   // Mouths sit a little off-centre, which reads as more expressive.
   const M={happy:'<path d="M51 75 q11 12 22 -1 z" fill="#6E2A17"/><path d="M57 80 q5 3 10 -1" fill="#E86F5C"/>',
     party:'<path d="M45 72 q16 22 32 0 z" fill="#6E2A17"/><path d="M53 81 q8 6 16 0" fill="#E86F5C"/>',
     worried:'<path d="M52 82 q5 -5 9 -1 q5 4 9 -2" stroke="'+ink+'" stroke-width="3.4" fill="none" stroke-linecap="round"/>',
-    crying:'<path d="M51 86 q4 -7 10 -6 q6 -1 10 6 q-10 -3 -20 0z" fill="#6E2A17"/>',
+    crying:'<path d="M53 85 q7 -6 14 0" stroke="'+ink+'" stroke-width="3.4" fill="none" stroke-linecap="round"/>',
     angry:'<rect x="49" y="76" width="24" height="9" rx="3" fill="#fff" stroke="'+ink+'" stroke-width="2.6"/><path d="M57 76 v9 M65 76 v9" stroke="'+ink+'" stroke-width="2"/>',
     shocked:'<rect x="54" y="72" width="13" height="17" rx="6.5" fill="#6E2A17"/>',sleepy:'<rect x="56" y="76" width="9" height="6" rx="3" fill="#6E2A17"/>'}[mood];
   const A={happy:'<path d="M17 74 q-9 10 -3 20"/><path d="M103 74 q9 -6 8 -20"/>',party:'<path d="M18 62 q-14 -8 -12 -26"/><path d="M102 62 q14 -8 12 -26"/>',
-    worried:'<path d="M17 76 q-8 10 -2 19"/><path d="M103 76 q8 10 2 19"/>',crying:'<path d="M19 70 q-12 -2 -8 -18"/><path d="M101 70 q12 -2 8 -18"/>',
+    worried:'<path d="M17 76 q-8 10 -2 19"/><path d="M103 76 q8 10 2 19"/>',crying:'<path d="M17 72 q-8 10 -3 20"/><path d="M103 72 q8 10 3 20"/>',
     angry:'<path d="M17 66 q-12 6 -4 18 l8 0"/><path d="M103 66 q12 6 4 18 l-8 0"/>',shocked:'<path d="M18 68 q-8 -8 4 -18"/><path d="M102 68 q8 -8 -4 -18"/>',sleepy:''}[mood];
   const X={worried:'<path class="sweat" d="M95 34 q7 10 0 15 q-7 -5 0 -15z" fill="#8FD3F5"/><path d="M35 40 l13 -6 M85 40 l-13 -6" stroke="'+ink+'" stroke-width="3.4" stroke-linecap="round"/>',
-    crying:'<path d="M37 41 l12 -5 M83 41 l-12 -5" stroke="'+ink+'" stroke-width="3.4" stroke-linecap="round"/>'+[["#2F7FC8",5],["#DDF3FF",2.6]].map(([c,w])=>'<path d="M34 69.5 q3 -3 6 0 t6 0 t6 0 t6 0 M62 69.5 q3 -3 6 0 t6 0 t6 0 t6 0" stroke="'+c+'" stroke-width="'+w+'" fill="none" stroke-linecap="round" stroke-linejoin="round"/>').join("")+
-      '<g class="tear"><path d="M35 71 q-5 8 0 11 q5 -3 0 -11z" fill="#DDF3FF" stroke="#2F7FC8" stroke-width="1.2"/></g><g class="tear t2"><path d="M85 71 q-5 8 0 11 q5 -3 0 -11z" fill="#DDF3FF" stroke="#2F7FC8" stroke-width="1.2"/></g>',
+    crying:'<path d="M35 39 l13 -6 M85 39 l-13 -6" stroke="'+ink+'" stroke-width="3.6" stroke-linecap="round"/>',
     angry:'<path d="M33 40 l18 9 M87 40 l-18 9" stroke="'+ink+'" stroke-width="4.4" stroke-linecap="round"/><g class="steam" fill="#fff" opacity=".85"><circle cx="22" cy="20" r="6"/><circle cx="14" cy="12" r="4"/><circle cx="98" cy="20" r="6"/><circle cx="106" cy="12" r="4"/></g>',
     shocked:'<path d="M36 36 l12 -3 M84 36 l-12 -3" stroke="'+ink+'" stroke-width="3" stroke-linecap="round"/><g fill="#FFD66B"><rect x="57" y="0" width="6" height="12" rx="3"/><rect x="40" y="4" width="6" height="10" rx="3" transform="rotate(-25 43 9)"/><rect x="74" y="4" width="6" height="10" rx="3" transform="rotate(25 77 9)"/></g>',
     sleepy:'<g class="zz" fill="var(--muted,#888)" font-family="system-ui,sans-serif" font-weight="800"><text x="94" y="30" font-size="13">z</text><text x="103" y="18" font-size="9">z</text></g>',
     party:'<g class="spark" fill="#FFD66B"><path d="M12 22 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/><path d="M106 96 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/><path d="M104 6 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2z"/></g>',happy:''}[mood];
-  return '<svg class="dime dime-'+mood+(cls?" "+cls:"")+'" viewBox="0 0 120 136" role="img" aria-label="'+DIME_SAY[mood]+'">'+
-    '<rect class="dshadow" x="30" y="124" width="60" height="8" rx="4" fill="#000" opacity=".14"/>'+
-    '<g class="dbody"><g stroke="'+edge+'" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round">'+A+'<path d="M47 106 v14 h-8 M73 106 v14 h8"/></g>'+
+  const pose=mood==="crying"||mood==="sleepy"?"sit":mood==="party"?"jump":"stand", dy=pose==="sit"?12:pose==="jump"?-8:0;
+  const legs=pose==="stand"?'<path d="M47 106 v14 h-8 M73 106 v14 h8"/>':pose==="jump"?'<path d="M47 104 q-3 9 -11 11 M73 104 q3 9 11 11"/>':'';
+  const feet=pose==="sit"?'<rect x="27" y="111" width="24" height="13" rx="6.5" fill="'+edge+'" transform="rotate(-30 39 117.5)"/><rect x="69" y="111" width="24" height="13" rx="6.5" fill="'+edge+'" transform="rotate(30 81 117.5)"/>':'';
+  return '<svg class="dime dime-'+mood+' pose-'+pose+(cls?" "+cls:"")+'" viewBox="0 0 120 136" role="img" aria-label="'+DIME_SAY[mood]+'">'+
+    (pose==="jump"?'<rect class="dshadow" x="40" y="126" width="40" height="6" rx="3" fill="#000" opacity=".1"/>':'<rect class="dshadow" x="'+(pose==="sit"?22:30)+'" y="124" width="'+(pose==="sit"?76:60)+'" height="8" rx="4" fill="#000" opacity=".14"/>')+
+    '<g class="dbody"><g transform="translate(0 '+dy+')"><g stroke="'+edge+'" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round">'+A+legs+'</g>'+
     '<circle cx="60" cy="66" r="46" fill="'+edge+'"/><circle cx="60" cy="62" r="46" fill="'+tint(rim)+'"/><circle cx="60" cy="62" r="40" fill="'+tint(face)+'"/>'+
     '<circle cx="60" cy="62" r="31.5" fill="none" stroke="'+ring+'" stroke-width="2.4" opacity=".6"/>'+
     '<path d="M26 46 a38 38 0 0 1 22 -22" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".5"/>'+
-    (mood==="angry"?'':'<rect x="31" y="70" width="13" height="7" rx="3.5" fill="var(--accent,#E2572B)" opacity=".35"/><rect x="76" y="70" width="13" height="7" rx="3.5" fill="var(--accent,#E2572B)" opacity=".35"/>')+
-    E+M+X+'</g></svg>';
+    (mood==="angry"||mood==="crying"?'':'<rect x="31" y="70" width="13" height="7" rx="3.5" fill="var(--accent,#E2572B)" opacity=".35"/><rect x="76" y="70" width="13" height="7" rx="3.5" fill="var(--accent,#E2572B)" opacity=".35"/>')+
+    E+M+X+'</g>'+feet+'</g></svg>';
 }
 // What Dime feels on Home. Strongest feeling wins: a reached goal or a no-spend day, then being ignored, then bedtime, then the day's spending.
-// Dime is honest about money, but not gloomy all day. When things are tight he takes turns: every 3 hours he
+// Dime is honest about money, but not gloomy all day. When things are tight he takes turns: every hour he
 // either shows how today is going, or cheers one real bright spot (a streak, money that came in, a goal growing).
 function dimeMood(){
   const real=dimeMoodReal(); dimeMood.say="";
-  if(real==="worried"||real==="crying"){const b=brightSpots(), slot=Math.floor(Date.now()/108e5);
+  if(real==="worried"||real==="crying"){const b=brightSpots(), slot=Math.floor(Date.now()/36e5);
     if(b.length&&slot%2){const p=b[Math.floor(slot/2)%b.length]; dimeMood.say=p[1]; return p[0]}}
   return real;
 }
@@ -1878,8 +1910,6 @@ function brightSpots(){
   return out;
 }
 function firstName(){const n=((S.cfg.me||{}).name||"").trim();return n?n.split(/\s+/)[0]:""}
-// Moods Dime has shown you, for the collection on your profile.
-function seeMood(m){const s=S.cfg.moodsSeen||(S.cfg.moodsSeen={});if(!s[m]){s[m]=Date.now();persist()}}
 function dimeMoodReal(){
   const now=new Date(), t0=isoDate(now), h=now.getHours(), list=allTx(), today=list.filter(t=>t.date===t0);
   if(S.cfg.goalHitAt&&Date.now()-S.cfg.goalHitAt<864e5)return "party";
@@ -1903,12 +1933,13 @@ function dimeTalk(mood){
     angry:"You haven't logged anything in "+dimeMood.idle+" days. I'm not mad… okay, I'm a little mad.",
     shocked:"Whoa!",sleepy:"Zzz… log anything you spent today before bed?"}[mood];
 }
-function dimeSpot(mood,svg){if(svg)seeMood(mood);return svg?'<span class="herodime" data-dime="'+mood+'" role="button" tabindex="0" aria-label="'+DIME_SAY[mood]+'. Tap to hear what he says">'+svg+'</span>':""}
+function dimeSpot(mood,svg){return svg?'<span class="herodime" data-dime="'+mood+'" role="button" tabindex="0" aria-label="'+DIME_SAY[mood]+'. Tap to hear what he says">'+svg+'</span>':""}
 // Dime fills the screen for a moment: a reached goal, a growing streak, a big spend. Tap anywhere to skip.
 function dimePop(mood,text,noRain){
   if(mood==="party"&&!noRain)coinShower(); if(S.cfg.dime===false){if(text)toast(text);return}
-  seeMood(mood); document.querySelectorAll(".dimepop").forEach(x=>x.remove());
-  const d=document.createElement("div"); d.className="dimepop pop-"+mood; d.innerHTML=dimeSvg(mood)+(text?'<b>'+esc(text)+'</b>':'');
+  document.querySelectorAll(".dimepop").forEach(x=>x.remove());
+  const d=document.createElement("div"); d.className="dimepop pop-"+mood; const av=mood==="party"&&myAv()?avSvg(myAv(),"party"):"";
+  d.innerHTML=(av?'<div class="popduo">'+dimeSvg(mood)+'<span class="popav">'+av+'</span></div>':dimeSvg(mood))+(text?'<b>'+esc(text)+'</b>':'');
   d.addEventListener("click",()=>d.remove()); document.body.appendChild(d);
   setTimeout(()=>d.classList.add("out"),mood==="party"?2200:1700); setTimeout(()=>d.remove(),mood==="party"?2700:2200);
 }
@@ -1952,78 +1983,117 @@ function fontsView(){
     '<span class="t"><div style="font-weight:700;font-size:16.5px">'+esc(F[1])+'</div><small>'+esc(F[3])+' · UGX 25,000 lunch</small></span>'+(F[0]===cur?'<b style="color:var(--accent)">✓</b>':'')+'</button>').join("")+'</div></div>';
   return h+'<p class="note">Fonts download once with internet. Offline, Sente uses your phone\'s own font until then.</p>';
 }// ---------- avatars ----------
-// Dime dressed up for milestones. Earn one and you can wear it as your profile picture.
+// A human avatar you build yourself, like Duolingo, WhatsApp or Instagram: skin, hair, face, glasses, outfit, background.
+// Drawing: Avataaars by Pablo Stanley (free for personal and commercial use), rendered by DiceBear (avatar.js).
+// Most pieces are free. A few are earned with milestones, so streaks and no-spend days have something to show for them.
 function milestoneStats(){
   const st=streaks()||{logBest:0,noSpendBest:0}, {out}=dailyMaps(), f=firstDate(), t0=today0(), bd=badges(streaks());
   let ns=0; if(f)for(let d=parseIso(f);d<t0;d=addDays(d,1))if(!out[isoDate(d)])ns++;
   return {log:st.logBest, nsRun:st.noSpendBest, ns, entries:allTx().length, under:bd[3][3], fees:bd[4][3], goal:bd[5][3]};
 }
-const AVAS=[
-  ["classic","Classic","Everyone starts here",()=>1,"#FFE3CC"],
-  ["sprout","Sprout","Have your first no-spend day",m=>m.ns/1,"#DDF5D0"],
-  ["shades","Cool Dime","Log 3 days in a row",m=>m.log/3,"#FFE89A"],
-  ["flame","On fire","Log 7 days in a row",m=>m.log/7,"#FFD6BD"],
-  ["zen","Zen","Go 3 days in a row without spending",m=>m.nsRun/3,"#E4E0FF"],
-  ["scholar","Scholar","Log 50 entries",m=>m.entries/50,"#D4EBFF"],
-  ["monk","Monk","Go 7 days in a row without spending",m=>m.nsRun/7,"#FFEBC7"],
-  ["ninja","Fee ninja","A month where charges were under 1% of spending",m=>m.fees?1:0,"#FFDCD5"],
-  ["party","Budget boss","Finish a month within your budget",m=>m.under?1:0,"#D9F5EE"],
-  ["champ","Champion","Reach a savings goal",m=>m.goal?1:0,"#FFE0EA"],
-  ["royal","Royal","Log 30 days in a row",m=>m.log/30,"#FFF1B8"],
-  ["platinum","Platinum","Log 100 days in a row",m=>m.log/100,"#E6ECF4"]];
-function avaUnlocked(m){m=m||milestoneStats();return AVAS.filter(a=>a[3](m)>=1).map(a=>a[0])}
-function avatarSvg(k){
-  const ink="#2A1410", gold=k==="royal"||k==="champ", plat=k==="platinum";
-  const [face,rim,ring,edge]=plat?["#D5DEE9","#EEF3F9","#A9B5C4","#7D8999"]:gold?["#FFC63F","#FFE291","#E39C22","#B37213"]:["#F29A5C","#FFC294","#CC7438","#9C5226"];
-  const A=AVAS.find(a=>a[0]===k)||AVAS[0];
-  const eye=x=>'<circle cx="'+x+'" cy="60" r="7.6" fill="#fff"/><circle cx="'+x+'" cy="61" r="5.4" fill="'+ink+'"/><circle cx="'+(x+2)+'" cy="58.8" r="1.9" fill="#fff"/>';
-  const closed=x=>'<path d="M'+(x-6)+' 60 q6 5 12 0" stroke="'+ink+'" stroke-width="2.8" fill="none" stroke-linecap="round"/>';
-  let eyes=eye(41)+eye(59), mouth='<path d="M44 70 q6 7 12 0 z" fill="#6E2A17"/>', top="", over="";
-  switch(k){
-    case "sprout":top='<path d="M50 31 V19" stroke="#3E9B3A" stroke-width="3" stroke-linecap="round"/><path d="M50 22 q-11 -1 -13 -9 q10 -1 13 9z M50 20 q9 -5 13 1 q-8 5 -13 -1z" fill="#5CC34F"/>';break;
-    case "shades":eyes='<g fill="#1E1A24"><rect x="31" y="54" width="17" height="11" rx="4"/><rect x="52" y="54" width="17" height="11" rx="4"/></g><path d="M48 58 h4" stroke="#1E1A24" stroke-width="2.4"/><path d="M34 56 l5 0" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/>';mouth='<path d="M43 70 q8 6 15 -2" stroke="#6E2A17" stroke-width="3" fill="none" stroke-linecap="round"/>';break;
-    case "flame":top='<path d="M50 6 c4 8 13 11 13 22 a13 11 0 0 1 -26 0 c0 -5 2 -8 5 -10 c0 4 2 6 4 6 c0 -7 -1 -11 4 -18z" fill="#FF9600"/><path d="M50 18 c3 4 6 6 6 10 a6 5 0 0 1 -12 0 c0 -4 3 -6 6 -10z" fill="#FFC800"/>';break;
-    case "zen":top='<ellipse cx="50" cy="20" rx="17" ry="5" fill="none" stroke="#FFC63F" stroke-width="3.4"/>';eyes=closed(41)+closed(59);mouth='<path d="M45 70 q5 4 10 0" stroke="#6E2A17" stroke-width="2.8" fill="none" stroke-linecap="round"/>';break;
-    case "scholar":top='<path d="M50 14 L76 24 L50 34 L24 24z" fill="#2C2F45"/><path d="M36 29 v7 q14 6 28 0 v-7" fill="#2C2F45"/><path d="M50 24 L70 27 v12" stroke="#FFC63F" stroke-width="2" fill="none"/><circle cx="70" cy="40" r="2.6" fill="#FFC63F"/>';break;
-    case "monk":top='<circle cx="50" cy="20" r="9" fill="none" stroke="#FFC63F" stroke-width="2.4" opacity=".6"/><circle cx="50" cy="20" r="14" fill="none" stroke="#FFC63F" stroke-width="2" opacity=".35"/>';eyes=closed(41)+closed(59);mouth='<path d="M45 70 q5 4 10 0" stroke="#6E2A17" stroke-width="2.8" fill="none" stroke-linecap="round"/>';over='<path d="M24 84 q26 -14 52 0 v10 h-52z" fill="#F08A24"/><path d="M38 78 l10 16" stroke="#C96A10" stroke-width="3"/>';break;
-    case "ninja":top='<path d="M24 45 q26 -8 52 0 v8 q-26 -7 -52 0z" fill="#E0392B"/><path d="M76 47 q10 -4 16 -12 M76 51 q12 0 18 -6" stroke="#E0392B" stroke-width="4" fill="none" stroke-linecap="round"/>';eyes='<path d="M34 57 l11 3 M66 57 l-11 3" stroke="'+ink+'" stroke-width="2.8" stroke-linecap="round"/>'+eye(41)+eye(59);break;
-    case "party":top='<path d="M38 32 L52 4 L64 30z" fill="#7C5CFF"/><path d="M43 22 l14 3 M46 15 l9 2" stroke="#FFD34D" stroke-width="3"/><circle cx="52" cy="5" r="4.5" fill="#FF6B9A"/>';over='<g><rect x="14" y="20" width="5" height="5" rx="1" fill="#FFC800" transform="rotate(20 16 22)"/><rect x="80" y="16" width="5" height="5" rx="1" fill="#2EC4B6" transform="rotate(-15 82 18)"/><circle cx="84" cy="34" r="2.6" fill="#FF6B9A"/><circle cx="18" cy="38" r="2.6" fill="#7C5CFF"/></g>';mouth='<path d="M42 68 q8 11 16 0 z" fill="#6E2A17"/>';break;
-    case "champ":over='<path d="M41 88 l-5 -9 h7 l7 6 l7 -6 h7 l-5 9" fill="#E0392B"/><circle cx="50" cy="90" r="8" fill="#FFC63F" stroke="#E39C22" stroke-width="2.2"/><path d="M50 85.5 l1.4 3 3.2.4 -2.4 2.2 .7 3.2 -2.9-1.7 -2.9 1.7 .7-3.2 -2.4-2.2 3.2-.4z" fill="#fff"/>';mouth='<path d="M43 68 q7 9 14 0 z" fill="#6E2A17"/>';break;
-    case "royal":top='<path d="M31 32 L28 12 L40 22 L50 8 L60 22 L72 12 L69 32z" fill="#FFC63F" stroke="#D9901A" stroke-width="2" stroke-linejoin="round"/><circle cx="50" cy="25" r="3" fill="#E0392B"/><circle cx="38" cy="27" r="2.2" fill="#2EC4B6"/><circle cx="62" cy="27" r="2.2" fill="#2EC4B6"/>';break;
-    case "platinum":over='<g fill="#fff"><path d="M18 22 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/><path d="M82 70 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6z"/></g><g fill="#9FD8FF"><path d="M80 14 l1.5 3.5 3.5 1.5 -3.5 1.5 -1.5 3.5 -1.5 -3.5 -3.5 -1.5 3.5 -1.5z"/></g>';break;
-  }
-  return '<svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="'+A[4]+'"/>'+
-    '<circle cx="50" cy="65" r="29" fill="'+edge+'"/><circle cx="50" cy="62" r="29" fill="'+rim+'"/><circle cx="50" cy="62" r="24.5" fill="'+face+'"/>'+
-    '<circle cx="50" cy="62" r="19.5" fill="none" stroke="'+ring+'" stroke-width="1.6" opacity=".55"/><path d="M28 52 a24 24 0 0 1 13 -14" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" opacity=".5"/>'+
-    (k==="ninja"?'':'<rect x="29" y="66" width="8" height="4.5" rx="2.2" fill="#FF7B6B" opacity=".4"/><rect x="63" y="66" width="8" height="4.5" rx="2.2" fill="#FF7B6B" opacity=".4"/>')+
-    eyes+mouth+over+top+'</svg>';
+const AV_DEFAULT={skin:"ae5d29",top:"shortFlat",hair:"2c1b18",beard:"none",glasses:"none",clothes:"shirtCrewNeck",clothesColor:"5199e4",graphic:"bear",bg:"b6e3f4",eyes:"default",brows:"defaultNatural",mouth:"smile"};
+// [value, which part, name, how to earn it, progress 0..1]
+const AV_EARN=[
+  ["sunglasses","glasses","Sunglasses","Log 3 days in a row",m=>m.log/3],
+  ["winterHat02","top","Bobble hat","Have your first no-spend day",m=>m.ns],
+  ["hoodie","clothes","Hoodie","Log 7 days in a row",m=>m.log/7],
+  ["overall","clothes","Overalls","Go 3 days in a row without spending",m=>m.nsRun/3],
+  ["kurt","glasses","Round shades","Log 50 entries",m=>m.entries/50],
+  ["wayfarers","glasses","Wayfarers","Go 7 days in a row without spending",m=>m.nsRun/7],
+  ["winterHat1","top","Beanie","A month where charges were under 1% of spending",m=>m.fees?1:0],
+  ["blazerAndShirt","clothes","Blazer","Finish a month within your budget",m=>m.under?1:0],
+  ["blazerAndSweater","clothes","Blazer & sweater","Reach a savings goal",m=>m.goal?1:0],
+  ["hat","top","Fedora","Log 30 days in a row",m=>m.log/30],
+  ["diamond","graphic","Diamond tee","Log 100 days in a row",m=>m.log/100]];
+const AV_PARTS=[
+  ["skin","Skin",["614335","ae5d29","d08b5b","edb98a","ffdbb4","fd9841","f8d25c"],"thumb"],
+  ["top","Hair",["none","shortFlat","shortRound","shortWaved","shortCurly","theCaesar","theCaesarAndSidePart","sides","fro","froBand","dreads01","dreads02","dreads","frizzle","shavedSides","curly","curvy","bob","bun","bigHair","longButNotTooLong","straight01","straight02","straightAndStrand","miaWallace","frida","shaggy","shaggyMullet","hijab","turban","winterHat03","winterHat04","winterHat02","winterHat1","hat"],"thumb"],
+  ["hair","Hair colour",["2c1b18","4a312c","724133","a55728","b58143","d6b370","c93305","f59797","ecdcbf","e8e1e1"],"swatch"],
+  ["beard","Beard",["none","beardLight","beardMedium","beardMajestic","moustacheFancy","moustacheMagnum"],"thumb"],
+  ["face","Face",["smile","grin","twinkle","calm","wink","serious"],"thumb"],
+  ["glasses","Glasses",["none","prescription01","prescription02","round","sunglasses","kurt","wayfarers"],"thumb"],
+  ["clothes","Outfit",["shirtCrewNeck","shirtVNeck","shirtScoopNeck","collarAndSweater","graphicShirt","hoodie","overall","blazerAndShirt","blazerAndSweater"],"thumb"],
+  ["clothesColor","Outfit colour",["262e33","3c4f5c","25557c","5199e4","65c9ff","b1e2ff","a7ffc4","ffffb1","ffafb9","ff488e","ff5c5c","e6e6e6","929598","ffffff"],"swatch"],
+  ["graphic","T-shirt print",["bear","deer","bat","cumbia","hola","pizza","resist","diamond"],"thumb"],
+  ["bg","Background",["b6e3f4","c0aede","d1d4f9","ffd5dc","ffdfbf","c1f0c1","fff1a8","e8e8e8"],"swatch"]];
+const AV_FACES={smile:["default","defaultNatural","smile"],grin:["happy","defaultNatural","smile"],twinkle:["default","defaultNatural","twinkle"],calm:["default","defaultNatural","default"],wink:["wink","defaultNatural","smile"],serious:["default","flatNatural","serious"]};
+function avEarned(m){m=m||milestoneStats();return AV_EARN.filter(e=>e[4](m)>=1).map(e=>e[0])}
+function avLock(v,m){const e=AV_EARN.find(x=>x[0]===v);return e&&e[4](m)<1?e:null}
+function avFace(o){const k=Object.keys(AV_FACES).find(k=>AV_FACES[k].join()===[o.eyes,o.brows,o.mouth].join());return k||"smile"}
+const AV_CACHE=new Map();
+function avSvg(o,mood){
+  if(!window.SenteAvatar||!o)return "";
+  // Keep the hat colour in step with the outfit, so hijabs, turbans and hats match what you're wearing.
+  const opt=Object.assign({},AV_DEFAULT,o,{hat:o.clothesColor}), key=JSON.stringify(opt)+(mood||"");
+  if(!AV_CACHE.has(key)){if(AV_CACHE.size>400)AV_CACHE.clear();try{AV_CACHE.set(key,window.SenteAvatar(opt,mood))}catch(_){return ""}}
+  return AV_CACHE.get(key);
 }
-// A newly earned avatar gets its own moment. The first check only remembers what you already have.
-function checkAvatars(){
-  const un=avaUnlocked(), known=S.cfg.avaKnown;
-  if(!known){S.cfg.avaKnown=un;persist();return}
-  const nw=un.filter(k=>!known.includes(k)); if(!nw.length)return;
-  S.cfg.avaKnown=un; persist(); const A=AVAS.find(a=>a[0]===nw[0]);
-  setTimeout(()=>{document.querySelectorAll(".dimepop").forEach(x=>x.remove()); coinShower();
-    const d=document.createElement("div"); d.className="dimepop pop-party"; d.innerHTML='<span class="avapop">'+avatarSvg(A[0])+'</span><b>New avatar: '+esc(A[1])+'!<small>'+esc(A[2])+'. Wear it from your profile.</small></b>';
-    d.addEventListener("click",()=>d.remove()); document.body.appendChild(d); setTimeout(()=>d.classList.add("out"),3200); setTimeout(()=>d.remove(),3700)},document.querySelector(".dimepop")?2600:500);
-}// ---------- profile ----------
-// Like most apps: who you are at the top, your numbers, what you've earned. Kept on this phone only.
-const DIME_MOODS=[["happy","Happy","Stay within today's amount"],["party","Ecstatic","Reach a goal, or spend nothing until evening"],["worried","Worried","Go a little past today's amount"],
-  ["crying","Sad","Go far past today's amount"],["angry","Cross","Forget to log for 3 days"],["shocked","Shocked","Log one really big spend"],["sleepy","Sleepy","Open Sente late at night with nothing logged"]];
-function avatar(px,own){
+function myAv(){const me=S.cfg.me||{};return me.pic==="avatar"&&me.av?me.av:null}
+// Your picture: the avatar or the photo, whichever you chose; otherwise your initials.
+function avatar(px){
   const me=S.cfg.me||{}, st='width:'+px+'px;height:'+px+'px';
-  if(!own&&me.avatar&&AVAS.some(a=>a[0]===me.avatar))return '<span class="ava avasvg" style="'+st+'" aria-hidden="true">'+avatarSvg(me.avatar)+'</span>';
-  if(me.photo)return '<img class="ava" src="'+esc(me.photo)+'" alt="" style="'+st+'">';
+  if(me.pic==="avatar"&&me.av)return '<span class="ava avasvg" style="'+st+'" aria-hidden="true">'+avSvg(me.av)+'</span>';
+  if(me.pic==="photo"&&me.photo)return '<img class="ava" src="'+esc(me.photo)+'" alt="" style="'+st+'">';
   const ini=(me.name||"").trim().split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join("");
   return '<span class="ava" style="'+st+';font-size:'+Math.round(px*.38)+'px" aria-hidden="true">'+(ini?esc(ini):'<svg viewBox="0 0 24 24" width="55%" height="55%"><circle cx="12" cy="8" r="4.2" fill="currentColor"/><path d="M3.5 21c.8-4.4 4.3-6.8 8.5-6.8s7.7 2.4 8.5 6.8" fill="currentColor"/></svg>')+'</span>';
 }
+// The menu button wears your avatar or photo, so you see yourself in the app, not only on the profile.
+const MENU_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>';
+function paintMenuBtn(){
+  const b=$("menu-btn"), me=S.cfg.me||{}; if(!b)return;
+  const pic=(me.pic==="avatar"&&me.av)||(me.pic==="photo"&&me.photo);
+  const html=pic?avatar(40)+'<i class="mbadge" aria-hidden="true">'+MENU_ICON+'</i>':MENU_ICON;
+  if(b.dataset.k!==html.length+(me.pic||"")+JSON.stringify(me.av||"")){b.innerHTML=html;b.dataset.k=html.length+(me.pic||"")+JSON.stringify(me.av||"");b.classList.toggle("haspic",!!pic)}
+}
+// ---- avatar builder: big preview on top, one part at a time underneath, like Duolingo's and WhatsApp's editors ----
+function avBuildView(){
+  if($("p-name"))S.profDraft={name:$("p-name").value,about:$("p-about").value,goal:$("p-goal").value};
+  if(!S.avDraft)S.avDraft=Object.assign({},AV_DEFAULT,(S.cfg.me||{}).av||{});
+  const tab=S.avTab||"skin";
+  return '<div class="avbuild"><div class="avprev" id="avprev">'+avSvg(S.avDraft)+'</div>'+
+    '<div class="avtabs" role="tablist">'+AV_PARTS.filter(p=>p[0]!=="graphic"||S.avDraft.clothes==="graphicShirt").map(p=>'<button role="tab" class="chip" data-avtab="'+p[0]+'" aria-pressed="'+(p[0]===tab)+'">'+p[1]+'</button>').join("")+'</div>'+
+    '<div id="avgrid">'+avGrid()+'</div>'+
+    '<div class="avsave"><button class="btn" id="av-save">Save avatar</button></div></div>';
+}
+function avGrid(){
+  const tab=S.avTab||"skin", P=AV_PARTS.find(p=>p[0]===tab)||AV_PARTS[0], d=S.avDraft, m=milestoneStats();
+  const cur=tab==="face"?avFace(d):d[tab];
+  const items=P[2].map(v=>{
+    const lock=avLock(v,m), on=v===cur;
+    let look;
+    if(P[3]==="swatch")look='<span class="sw" style="background:#'+v+'"></span>';
+    else{const o=Object.assign({},d); if(tab==="face"){const F=AV_FACES[v];o.eyes=F[0];o.brows=F[1];o.mouth=F[2]}else o[tab]=v; if(tab==="graphic")o.clothes="graphicShirt"; look=avSvg(o)}
+    const tip=lock?esc(lock[2]+": "+lock[3]+(lock[4](m)>0?" ("+Math.round(Math.min(1,lock[4](m))*100)+"% there)":"")):"";
+    return lock?'<button class="avopt locked" data-badge="'+tip+'">'+look+'<i class="lk">🔒</i></button>':
+      '<button class="avopt'+(P[3]==="swatch"?" swopt":"")+'" data-avopt="'+tab+":"+v+'" aria-pressed="'+on+'" aria-label="'+esc(P[1]+" "+v)+'">'+look+'</button>';
+  }).join("");
+  const earn=AV_EARN.filter(e=>e[1]===tab);
+  return '<div class="avgrid'+(P[3]==="swatch"?" sw":"")+'">'+items+'</div>'+(earn.length?'<p class="note" style="margin-top:10px">🔒 pieces are earned with milestones. Tap one to see how.</p>':'');
+}
+function avPick(tab,v){
+  const d=S.avDraft; if(tab==="face"){const F=AV_FACES[v];d.eyes=F[0];d.brows=F[1];d.mouth=F[2]}else d[tab]=v;
+  $("avprev").innerHTML=avSvg(d); $("avgrid").innerHTML=avGrid();
+  if(tab==="clothes")$("v-body").querySelector(".avtabs").outerHTML=avBuildView().match(/<div class="avtabs"[\s\S]*?<\/div>/)[0];
+}
+// A milestone piece you just earned gets a moment: your avatar wearing it.
+function checkAvatars(){
+  const un=avEarned(), known=S.cfg.avKnown;
+  if(!known){S.cfg.avKnown=un;persist();return}
+  const nw=un.filter(k=>!known.includes(k)); if(!nw.length)return;
+  S.cfg.avKnown=un; persist(); const E=AV_EARN.find(e=>e[0]===nw[0]);
+  const o=Object.assign({},AV_DEFAULT,(S.cfg.me||{}).av||{}); o[E[1]]=E[0]; if(E[1]==="graphic")o.clothes="graphicShirt";
+  setTimeout(()=>{document.querySelectorAll(".dimepop").forEach(x=>x.remove()); coinShower();
+    const d=document.createElement("div"); d.className="dimepop pop-party"; d.innerHTML='<span class="avapop">'+avSvg(o,"party")+'</span><b>You earned: '+esc(E[2])+'!<small>'+esc(E[3])+'. Put it on in Profile → Edit avatar.</small></b>';
+    d.addEventListener("click",()=>d.remove()); document.body.appendChild(d); setTimeout(()=>d.classList.add("out"),3600); setTimeout(()=>d.remove(),4100)},document.querySelector(".dimepop")?2600:500);
+}
+// ---------- profile ----------
+// Like most apps: who you are at the top, your numbers, what you've earned. Kept on this phone only.
 function profileView(){
-  const me=S.cfg.me||{}, st=streaks()||{logCur:0,logBest:0}, tx=allTx(), f=firstDate(), t0=today0();
+  S.profDraft=null; const me=S.cfg.me||{}, st=streaks()||{logCur:0,logBest:0}, tx=allTx(), f=firstDate(), t0=today0();
   const days=f?Math.round((t0-parseIso(f))/864e5)+1:0, {out}=dailyMaps(), first=new Date(t0.getFullYear(),t0.getMonth(),1);
   let ns=0; if(f)for(let d=first;d<=t0;d=addDays(d,1)){const iso=isoDate(d);if(iso>=f&&!out[iso])ns++}
   const goals=(S.cfg.goals||[]).filter(g=>g.target&&g.saved>=g.target).length;
-  let h='<div class="card profhead">'+avatar(92)+'<h2>'+(me.name?esc(me.name):"Your profile")+'</h2>'+
+  let h='<div class="card profhead">'+avatar(104)+'<h2>'+(me.name?esc(me.name):"Your profile")+'</h2>'+
     (me.about?'<p class="muted">'+esc(me.about)+'</p>':'')+(me.goal?'<p class="pgoal">🎯 '+esc(me.goal)+'</p>':'')+
     '<p class="small muted">'+(f?"Tracking since "+parseIso(f).toLocaleDateString("en-GB",{month:"long",year:"numeric"}):"No entries yet")+'</p>'+
     '<button class="btn ghost" data-view="profedit">'+(me.name?"Edit profile":"Set up your profile")+'</button></div>';
@@ -2031,34 +2101,36 @@ function profileView(){
   h+='<div class="group"><div class="label">Statistics</div><div class="pstats">'+
     tile(FLAME,st.logCur,"day streak")+tile("🏅",st.logBest,"best streak")+tile("🧾",tx.length.toLocaleString("en-GB"),"entries logged")+
     tile("📅",days,"days tracking")+tile("🌿",ns,"no-spend days this month")+tile("🏆",goals,"goals reached")+'</div></div>';
-  const ms=milestoneStats(), un=avaUnlocked(ms), wear=me.avatar||"";
-  h+='<div class="group"><div class="label">Avatars · '+un.length+' of '+AVAS.length+' earned</div><div class="avagrid">'+
-    '<button class="avat" data-ava="" aria-pressed="'+(!wear)+'">'+avatar(56,true)+'<span>'+(me.photo?"My photo":"Initials")+'</span></button>'+
-    AVAS.map(a=>{const ok=un.includes(a[0]), p=Math.min(1,a[3](ms));
-      return ok?'<button class="avat" data-ava="'+a[0]+'" aria-pressed="'+(wear===a[0])+'">'+avatarSvg(a[0])+'<span>'+esc(a[1])+'</span></button>':
-        '<button class="avat locked" data-badge="'+esc(a[1]+": "+a[2]+(p>0&&p<1?" ("+Math.round(p*100)+"% there)":""))+'">'+avatarSvg(a[0])+'<span>'+(p>0&&p<1?Math.round(p*100)+"%":"🔒")+'</span></button>'}).join("")+
-    '</div><p class="note" style="margin-top:8px">Tap one you\'ve earned to wear it. Tap a locked one to see how to earn it.</p></div>';
   const bd=badges(streaks());
   h+='<div class="group"><div class="label">Badges · '+bd.filter(b=>b[3]).length+' of '+bd.length+'</div><div class="badges">'+bd.map(b=>'<button class="badge'+(b[3]?'':' locked')+'" data-badge="'+esc(b[1]+": "+b[2]+(b[3]?" ✓ earned":""))+'"><span class="e">'+b[0]+'</span>'+esc(b[1])+'</button>').join("")+'</div></div>';
-  if(S.cfg.dime!==false){const seen=S.cfg.moodsSeen||{};
-    h+='<div class="group"><div class="label">Dime\'s moods · '+DIME_MOODS.filter(m=>seen[m[0]]).length+' of '+DIME_MOODS.length+' met</div><div class="moodgrid">'+
-      DIME_MOODS.map(([k,nm,hint])=>seen[k]?'<button class="dmood" data-moodplay="'+k+'">'+dimeSvg(k)+'<span>'+nm+'</span></button>':
-        '<button class="dmood locked" data-badge="'+esc("Not met yet. "+hint+" to meet this Dime.")+'">'+dimeSvg(k)+'<span>???</span></button>').join("")+
-      '</div><p class="note" style="margin-top:8px">Tap a mood you\'ve met to see it again.</p></div>';}
+  const m=milestoneStats(), got=avEarned(m).length;
+  h+='<div class="group"><div class="label">Avatar pieces earned · '+got+' of '+AV_EARN.length+'</div><div class="list">'+
+    AV_EARN.map(e=>{const p=Math.min(1,e[4](m));return '<div class="li earnrow"><span class="t"><div>'+(p>=1?'✓ ':'🔒 ')+esc(e[2])+'</div><small>'+esc(e[3])+'</small></span>'+(p>=1?'<b style="color:var(--good)">Earned</b>':'<span class="meter" style="width:64px"><i style="width:'+Math.round(p*100)+'%"></i></span>')+'</div>'}).join("")+'</div></div>';
   return h;
 }
 function profileEdit(){
-  const me=S.cfg.me||{};
+  const me=S.cfg.me||{}, pic=me.pic||"", dv=S.profDraft||me;
+  const seg=(k,l)=>'<button type="button" class="chip" data-pic="'+k+'" aria-pressed="'+(pic===k)+'">'+l+'</button>';
   return '<form id="prof-form" class="card" style="display:grid;gap:14px">'+
-    '<div class="profpic"><span id="p-ava">'+avatar(84)+'</span><div style="display:grid;gap:8px;justify-items:start"><label class="btn ghost" for="p-photo" style="margin:0">'+(me.photo?"Change photo":"Add a photo")+'</label>'+
-    '<input type="file" id="p-photo" accept="image/*" hidden>'+(me.photo?'<button type="button" class="linkbtn" id="p-nophoto">Remove photo</button>':'')+'</div></div>'+
-    '<div class="field"><label for="p-name">Name</label><input type="text" id="p-name" maxlength="40" autocomplete="name" value="'+esc(me.name||"")+'" placeholder="What should Dime call you?"></div>'+
-    '<div class="field"><label for="p-about">About you <small class="muted">optional</small></label><input type="text" id="p-about" maxlength="60" value="'+esc(me.about||"")+'" placeholder="e.g. Student, Makerere"></div>'+
-    '<div class="field"><label for="p-goal">What you\'re working towards <small class="muted">optional</small></label><input type="text" id="p-goal" maxlength="60" value="'+esc(me.goal||"")+'" placeholder="e.g. A laptop by June"></div>'+
+    '<div class="profpic"><span id="p-ava">'+avatar(88)+'</span><div style="display:grid;gap:8px;min-width:0"><b>Profile picture</b><div class="chips" style="flex-wrap:wrap">'+seg("avatar","Avatar")+seg("photo","Photo")+seg("","Initials")+'</div></div></div>'+
+    '<div id="p-avopts"'+(pic==="avatar"?'':' hidden')+'><button type="button" class="btn ghost" data-view="avbuild" style="width:100%">'+(me.av?"Edit avatar":"Create your avatar")+'</button></div>'+
+    '<div id="p-photoopts"'+(pic==="photo"?'':' hidden')+' style="display:grid;gap:8px"><label class="btn ghost" for="p-photo" style="margin:0;text-align:center">'+(me.photo?"Change photo":"Choose a photo")+'</label><input type="file" id="p-photo" accept="image/*" hidden>'+
+      (me.photo?'<button type="button" class="linkbtn" id="p-nophoto">Remove photo</button>':'')+'</div>'+
+    '<div class="field"><label for="p-name">Name</label><input type="text" id="p-name" maxlength="40" autocomplete="name" value="'+esc(dv.name||"")+'" placeholder="What should Dime call you?"></div>'+
+    '<div class="field"><label for="p-about">About you <small class="muted">optional</small></label><input type="text" id="p-about" maxlength="60" value="'+esc(dv.about||"")+'" placeholder="e.g. Student, Makerere"></div>'+
+    '<div class="field"><label for="p-goal">What you\'re working towards <small class="muted">optional</small></label><input type="text" id="p-goal" maxlength="60" value="'+esc(dv.goal||"")+'" placeholder="e.g. A laptop by June"></div>'+
     '<button class="btn" type="submit">Save</button></form><p class="note">Your profile stays on this phone. It only leaves it inside backups you make.</p>';
 }
+// Switching between avatar, photo and initials happens in place, so anything typed in the form stays.
+function setPic(k){
+  const me=S.cfg.me||(S.cfg.me={}); me.pic=k; persist(); paintMenuBtn();
+  document.querySelectorAll("[data-pic]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.pic===k)));
+  $("p-avopts").hidden=k!=="avatar"; $("p-photoopts").hidden=k!=="photo"; $("p-ava").innerHTML=avatar(88);
+  if(k==="avatar"&&!me.av){S.avDraft=null;openView("avbuild")}
+  else if(k==="photo"&&!me.photo)$("p-photo").click();
+}
 function saveProfile(){
-  const me=S.cfg.me||(S.cfg.me={}); me.name=$("p-name").value.trim().slice(0,40); me.about=$("p-about").value.trim().slice(0,60); me.goal=$("p-goal").value.trim().slice(0,60);
+  S.profDraft=null; const me=S.cfg.me||(S.cfg.me={}); me.name=$("p-name").value.trim().slice(0,40); me.about=$("p-about").value.trim().slice(0,60); me.goal=$("p-goal").value.trim().slice(0,60);
   closeView(); saveCfg(me.name?"Saved. Nice to meet you, "+firstName()+"!":"Profile saved");
 }
 // Photos are cropped to a square and shrunk to 160px, so they stay small enough for backups.
@@ -2067,10 +2139,12 @@ function setPhoto(file){
   const img=new Image(), url=URL.createObjectURL(file);
   img.onload=()=>{const n=160,c=document.createElement("canvas"),sz=Math.min(img.width,img.height);c.width=c.height=n;
     c.getContext("2d").drawImage(img,(img.width-sz)/2,(img.height-sz)/2,sz,sz,0,0,n,n);URL.revokeObjectURL(url);
-    const me=S.cfg.me||(S.cfg.me={});me.photo=c.toDataURL("image/jpeg",.82);me.avatar="";persist();if($("p-ava"))$("p-ava").innerHTML=avatar(84);toast("Photo updated")};
+    const me=S.cfg.me||(S.cfg.me={});me.photo=c.toDataURL("image/jpeg",.82);me.pic="photo";persist();paintMenuBtn();
+    if($("p-ava"))$("p-ava").innerHTML=avatar(88);toast("Photo updated")};
   img.onerror=()=>{URL.revokeObjectURL(url);toast("That photo couldn't be opened")};
   img.src=url;
-}// ---------- side panel ----------
+}
+// ---------- side panel ----------
 // The menu holds only what isn't one of the four tabs: your wallets, side income, and the app's settings.
 // Plain text rows, no icons, so it reads like a list rather than a toolbox.
 function renderDrawer(){
@@ -2085,7 +2159,7 @@ function renderDrawer(){
       it("PIN lock",'data-dv="security"',S.cfg.pin?"On":"Off"),
       it("Backup & export",'data-dv="backup"'),
       it("Preferences",'data-dv="prefs"')])+
-    '<p class="note dfoot">Works offline · <a href="setup.html" target="_blank" rel="noopener">Setup guide</a></p>';
+    '<p class="note dfoot">Works offline · <a href="setup.html" target="_blank" rel="noopener">Setup guide</a><br>Avatars: <a href="https://avataaars.com" target="_blank" rel="noopener">Avataaars</a> by Pablo Stanley</p>';
 }
 // Small settings that are rarely changed, together on one page.
 function prefsView(){
@@ -2862,7 +2936,7 @@ const VIEWS={
   wallets:[()=>"Wallets",walletsView], wallet:[a=>a==="new"?"Add a wallet":acctName(a),walletView], rate:[()=>"Dollar rate",rateView], time:[()=>"Your time",timeView], capture:[()=>"Auto-capture",captureView], backup:[()=>"Backup & export",backupView],
   budgets:[()=>"Budget limits",budgetsView], "debt-new":[()=>"Add a debt",debtNewView], debt:[a=>acctName(a),debtView], "goal-new":[()=>"New goal",goalNewView],
   goal:[a=>((S.cfg.goals||[]).find(g=>g.id===a)||{}).name||"Goal",goalView], "sub-new":[()=>"Add a bill",subNewView], plan:[()=>"Make money last",planView], "job-new":[()=>"Add a job",()=>jobForm()],
-  job:[a=>((S.cfg.jobs||[]).find(j=>j.id===a)||{}).client||"Job",jobView], security:[()=>"PIN lock",securityView], theme:[()=>"Appearance",themeView], fonts:[()=>"Font & text size",fontsView], profile:[()=>"Profile",profileView], profedit:[()=>"Edit profile",profileEdit],
+  job:[a=>((S.cfg.jobs||[]).find(j=>j.id===a)||{}).client||"Job",jobView], security:[()=>"PIN lock",securityView], theme:[()=>"Appearance",themeView], fonts:[()=>"Font & text size",fontsView], profile:[()=>"Profile",profileView], profedit:[()=>"Edit profile",profileEdit], avbuild:[()=>"Your avatar",avBuildView],
   check:[()=>"To check",checkView], bills:[()=>"Bills",planBills], prefs:[()=>"Preferences",prefsView], hustle:[()=>"Hustle & jobs",planHustle],
   future:[()=>"Future you",()=>{const f=futureCard(),r=runwayCard();return f+r}], habits:[()=>"Habits & feelings",()=>(moodCard()+weekdayCard()+timeCard())||'<div class="card empty"><b>Keep logging</b>Your habits show up after a couple of weeks of entries.</div>'], remind:[()=>"Nightly reminder",remindView], cat:[a=>catLabel(a),catView], safe:[()=>"Safe to spend today",safeView], sub:[a=>((S.cfg.subs||[]).find(s=>s.id===a)||{}).name||"Bill",subView]};
 // Every full-screen layer (a page, the add sheet, the story) gets its own step in the phone's history,
@@ -2895,7 +2969,7 @@ function paintView(top){
   $("viewer").hidden=false; document.body.style.overflow="hidden"; if(top)$("viewer").scrollTop=0;
 }
 function closeView(fromPop){
-  if(!S.view)return; dropLayer("view",fromPop);
+  if(!S.view)return; if(S.view.kind==="avbuild")S.avDraft=null; dropLayer("view",fromPop);
   const prev=S.viewStack.pop();
   if(prev){S.view=prev;paintView(true);render();return}
   S.view=null; $("viewer").hidden=true; document.body.style.overflow="";
@@ -3131,9 +3205,11 @@ document.addEventListener("click",e=>{
     openSheet(null);$("sms-box").hidden=false;$("more-box").open=true;$("sms-text").value=u.text;applySms(parseSms(u.text));if(u.at){const w=Date.parse(u.at)||Date.now();$("f-date").value=isoDate(new Date(w));$("f-time").value=hm(w)}paintView();return}
   if((x=T("[data-undis]"))){S.cfg.capUnread=(S.cfg.capUnread||[]).filter(q=>q.hash!==x.dataset.undis);S.cfg.capSeen=[...(S.cfg.capSeen||[]),x.dataset.undis].slice(-500);saveCfg("Ignored");return}
   if((x=T("[data-badge]"))){toast(x.dataset.badge);return}
-  if((x=T("[data-ava]"))){const me=S.cfg.me||(S.cfg.me={});me.avatar=x.dataset.ava||"";persist();paintView();renderDrawer();const A=AVAS.find(a=>a[0]===me.avatar);toast(A?"Wearing "+A[1]:"Back to "+(me.photo?"your photo":"your initials"));return}
-  if((x=T("[data-moodplay]"))){const m=x.dataset.moodplay;dimePop(m,(DIME_MOODS.find(z=>z[0]===m)||[])[1],true);return}
-  if((x=T("#p-nophoto"))){if(S.cfg.me)delete S.cfg.me.photo;persist();paintView();toast("Photo removed");return}
+  if((x=T("[data-pic]"))){setPic(x.dataset.pic);return}
+  if((x=T("[data-avtab]"))){S.avTab=x.dataset.avtab;document.querySelectorAll("[data-avtab]").forEach(b=>b.setAttribute("aria-pressed",String(b===x)));$("avgrid").innerHTML=avGrid();return}
+  if((x=T("[data-avopt]"))){const i=x.dataset.avopt.indexOf(":");avPick(x.dataset.avopt.slice(0,i),x.dataset.avopt.slice(i+1));return}
+  if((x=T("#av-save"))){const me=S.cfg.me||(S.cfg.me={});me.av=Object.assign({},S.avDraft);me.pic="avatar";closeView();paintMenuBtn();saveCfg("Avatar saved");return}
+  if((x=T("#p-nophoto"))){if(S.cfg.me){delete S.cfg.me.photo;if(S.cfg.me.pic==="photo")S.cfg.me.pic=""}persist();paintMenuBtn();paintView();toast("Photo removed");return}
   if((x=T("[data-filter]"))){S.filter=x.dataset.filter;renderActivity();return}
   if((x=T("[data-donut]"))){S.donut=x.dataset.donut;render();return}
   if((x=T("[data-lockmin]"))){S.cfg.lockMin=Number(x.dataset.lockmin);saveCfg("Saved");if(S.view)paintView();return}
@@ -3279,7 +3355,7 @@ const SEEN="sente.seen";
 function unlocked(){return !$("lock")||$("lock").hidden}
 function markSeen(){if(!unlocked())return;try{localStorage.setItem(SEEN,String(Date.now()))}catch(_){}}
 function awayTooLong(){let s=0;try{s=Number(localStorage.getItem(SEEN))||0}catch(_){}return !s||Date.now()-s>lockAfter()*60e3}
-load(); applyTheme(); applyFont(); go("home"); setTimeout(checkAvatars,1200); if(S.cfg.pin&&awayTooLong())showLock("unlock"); else markSeen(); fetchRate(); fetchCapture();
+load(); if(S.cfg.me&&S.cfg.me.pic===undefined)S.cfg.me.pic=S.cfg.me.photo?"photo":""; applyTheme(); applyFont(); go("home"); setTimeout(checkAvatars,1200); if(S.cfg.pin&&awayTooLong())showLock("unlock"); else markSeen(); fetchRate(); fetchCapture();
 setInterval(()=>{if(document.visibilityState==="visible")markSeen()},15e3);
 window.addEventListener("pagehide",markSeen);
 document.addEventListener("visibilitychange",()=>{
