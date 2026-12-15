@@ -698,7 +698,7 @@ const RATE_SRC=[
   {name:"Currency API",url:"https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json",pick:j=>j.usd&&{rate:j.usd.ugx,date:j.date}}];
 const BOU_URL="https://www.bou.or.ug/bouwebsite/FinancialMarkets/";
 const KEY="sente.v1";
-const APP_VERSION="24 (15 Dec 2026)";
+const APP_VERSION="25 (15 Dec 2026)";
 const S = { tx:new Map(), cfg:clone(DEFAULT_CFG), storageOk:true,
   tab:"home", month:monthKey(new Date()), filter:"all", q:"", editing:null, ftype:"expense", fcat:"food", fmood:null, fworth:null,
   delArmed:false, smsBal:null, smsHash:null, fromInbox:null, inboxOpen:false, capBusy:false, cut:0, extra:0, proj:null,
@@ -921,7 +921,7 @@ function netOf(id){const a=S.cfg.accounts.find(x=>x.id===id);if(!a||isDebt(a)||a
 function walletFor(net){const a=net&&wallets().find(x=>netOf(x.id)===net);return a?a.id:null}
 // Ugandan numbers: 076-079 are MTN, 070/074/075 are Airtel.
 function numNet(n){const p=n&&n.slice(3,5);return /^(76|77|78|79)$/.test(p)?"momo":/^(70|74|75)$/.test(p)?"airtel":null}
-const LENDERS=[[/kwasa/,"Kwasa Kwasa"],[/quick ?loan/,"Quick Loan"],[/wewole/,"Wewole"],[/mokash/,"MoKash"],[/momo ?advance/,"MoMo Advance"],[/xtra ?time/,"XtraTime"],
+const LENDERS=[[/kwasa/,"Kwasa Kwasa"],[/quick ?loan/,"Quick Loan"],[/wewole/,"Wewole"],[/mokash/,"MoKash"],[/momo ?advance|\boverdraft\b/,"MoMo Advance"],[/xtra ?time/,"XtraTime"],[/xtra ?cash/,"XtraCash"],
   [/airtime advance|\bkopa\b/,"Airtime advance"],[/timiza/,"Timiza"],[/numida/,"Numida"],[/\bfido\b/,"Fido"]];
 // Debts you added yourself are recognised by name too, so their messages land on the right debt.
 function userLender(lo){const a=debts().find(d=>d.kind==="loan"&&!d.auto&&(d.lender||d.name).length>=4&&lo.includes((d.lender||d.name).toLowerCase()));return a?(a.lender||a.name):null}
@@ -949,26 +949,40 @@ function msgTime(s){
   return null;
 }
 function parseSms(txt){
-  const s=String(txt||"").replace(/\s+/g," ").trim(), lo=s.toLowerCase(); if(!s)return null;
+  // MTN often prints the fee and balance as bare numbers ("fee: 100", "New balance: 42430"): mark them as shillings so they're read.
+  const s=String(txt||"").replace(/\s+/g," ").trim().replace(/\b(fee|balance(?: is)?(?: now)?)(\s*:\s*)(?=\d)/gi,"$1$2UGX "), lo=s.toLowerCase(); if(!s)return null;
+  // Codes, sign-ins and NSSF statements aren't wallet money.
+  // So are a Yaka token (its payment message carries the money), mini-statements and NSSF notices.
+  if(/never share|one[- ]time (pass|code)|verification code|use code \d|\bsmartlife\b|\bnssf\b|last \d+ txn|receiver: .{0,40}sender:/.test(lo)||/token: ?\d/.test(lo)&&!/\bbal/.test(lo))return {type:"ignore",amount:0,fee:0,bal:null};
   const num=v=>Math.round(parseFloat(v.replace(/,/g,"")));
-  const re=/(?:\b(?:ugx|ush|shs|ugshs?)\.?\s?(\d[\d,]*(?:\.\d+)?))|(?:(\d[\d,]*(?:\.\d+)?)\s?(?:ugx|ush|shs)\b)/gi;
+  // "1,000 UGX" counts, but not "702516 UGX 3,000": there the number before is a merchant code and the UGX belongs to 3,000.
+  const re=/(?:\b(?:ugx|ush|shs|ugshs?)\.?\s?(\d[\d,]*(?:\.\d+)?))|(?:(\d[\d,]*(?:\.\d+)?)\s?(?:ugx|ush|shs)\b(?!\.?\s?\d))/gi;
   let m, amount=0, fee=0, bal=null, outst=null;
   // Each figure belongs to the nearest word before it (fee, balance, outstanding), unless a sentence ends in between.
   while((m=re.exec(s))){const v=num(m[1]||m[2]), ctx=lo.slice(Math.max(0,m.index-30),m.index);
     const last=ks=>Math.max(...ks.map(k=>ctx.lastIndexOf(k))), live=k=>k>=0&&!/\.(\s|[a-z])/.test(ctx.slice(k));
-    const kf=last(["fee","charge","tax","levy","duty","commission","cost"]), kb=last(["bal"]), ko=last(["outstanding"]);
+    // "bal" only at the start of a word: "Bal UGX", "balance", never "POWERBALL".
+    let kb=-1; for(const x of ctx.matchAll(/\bbal/g))kb=x.index;
+    const kf=last(["fee","charge","tax","levy","duty","commission","cost"]), ko=last(["outstanding"]);
     if(live(ko)&&ko>=kb-20&&ko>kf){outst=v;continue}
+    // A balance that isn't the wallet's: a loan, MoMo Advance, MoKash savings or airtime. A loan balance is what's still owed.
+    const kx=last(["loan bal","advance bal","mokash bal","mokash account bal","savings bal","airtime bal"]);
+    if(live(kb)&&live(kx)&&kx>=kb-14&&kx>kf){if(/^loan/.test(ctx.slice(kx)))outst=v;continue}
     if(live(kf)&&(kf>kb||!live(kb)))fee+=v; else if(live(kb))bal=v; else if(!amount)amount=v}
   if(!amount&&outst)amount=outst;
   if(!amount)return null;
   // Which wallet the message is about. Mentions of the other network as sender or receiver don't count.
   const lo2=lo.replace(/\b(from|to|via|using) (airtel money|airtel|mtn mobile money|mtn momo|mtn|momo)\b/g," ");
-  const ms=(lo2.match(/y'?ello|mobile money|\bmomo\b|\*165|\bmtn\b|mokash|xtratime|transaction id/g)||[]).length;
-  const as=(lo2.match(/airtel|\btid\b|\*185|kwasa|wewole|myairtel|quick ?loan|bal ugx/g)||[]).length;
+  // MTN says "New balance"; Airtel says "Bal" or "Balance".
+  const ms=(lo2.match(/y'?ello|mobile money|\bmomo\b|\*165|\bmtn\b|mokash|xtratime|transaction id|new balance/g)||[]).length;
+  const as=(lo2.match(/airtel|\btid\b|\*185|kwasa|wewole|myairtel|quick ?loan|\bbal:? ugx|\btrans id:|^topup successful/g)||[]).length;
   const net=ms>as?"momo":as>ms?"airtel":null;
-  let acct=net?walletFor(net):null;
-  if(!net&&BANKS.test(lo))acct=bankWallet()||acct;
-  const tid=(s.match(/\b(?:tid|trans(?:action)? ?id|txn ?id|id)[:.\s]*([A-Z0-9]{6,})/i)||[])[1]||null;
+  // The bank's own messages ("Thank you for banking with us", "... was successfully sent to 2567...") are about the bank account,
+  // even when they name MTN as the receiver.
+  const bankMsg=/banking with us|^[\d,.]+ ugx was successfully sent to|\beat\. charges\b/.test(lo);
+  let acct=net&&!bankMsg?walletFor(net):null;
+  if((!net||bankMsg)&&(bankMsg||BANKS.test(lo)))acct=bankWallet()||(bankMsg?null:acct);
+  const tid=(s.match(/\b(?:tid|trans(?:action)? ?id|txn ?id|id|ref)[:.\s]*([A-Z0-9]{6,})/i)||[])[1]||null;
   const pm=s.match(/(?:^|[^\d])(?:\+?256|0)(7\d{8})(?!\d)/), pnum=pm?"256"+pm[1]:null;
   const via=(lo.match(/\bfrom (airtel|mtn)/)||[])[1], viaNet=via==="airtel"?"airtel":via==="mtn"?"momo":null;
   const reason=((s.match(/reason:?\s*([^.]{1,60})/i)||[])[1]||"").trim(), rs=reason.toLowerCase();
@@ -993,10 +1007,11 @@ function parseSms(txt){
     return Object.assign(base,{type:out?"expense":"income",cat:out?"other":"refund",reversal:true,weak:!proof,note:out?"Reversal: money taken back":"Reversal: money returned"+(whoTo?" ("+whoTo+")":"")});
   }
   // MoKash also holds savings: money into or out of it is a move to your savings, not a loan.
-  if(/mokash|savings/.test(lo)&&/saving/.test(lo)&&!/loan/.test(lo)){
+  if((/mokash|savings/.test(lo)&&/saving/.test(lo)||/(from|to) your mokash account/.test(lo))&&!/loan/.test(lo)){
     if(!proof)return ign();
     if(/interest/.test(lo)&&/earn|credited|paid|received/.test(lo))return Object.assign(base,{type:"savint",note:"Interest on MoKash savings"});
-    const out=/from (your )?(mokash )?saving|withdr/.test(lo);
+    // "from your MoKash account", or MTN's "from your mobile money account ... CBA-SAVINGS": money leaving savings.
+    const out=/from (your )?(mokash )?saving|withdr|from your mokash account|cba-savings/.test(lo);
     return Object.assign(base,{type:out?"unsave":"save",note:out?"From MoKash savings":"To MoKash savings"})}
   // Money lent between people ("Reason: loan"): sending it is lending, receiving it is borrowing, unless it's paying a loan back.
   const L=LENDERS.find(x=>x[0].test(lo)), ul=L?null:userLender(lo);
@@ -1006,15 +1021,21 @@ function parseSms(txt){
       return Object.assign(base,{type:"borrow",lender:whoFrom,note:"Borrowed from "+whoFrom})}
   }
   const named=!L&&!ul&&/\bloan\b/.test(lo)&&whoFrom&&/disburs|reason/.test(lo)&&!BANKS.test(whoFrom.toLowerCase())?whoFrom:null;
-  const lender=L?L[1]:ul||named||(/\bloan\b/.test(lo)?(net==="airtel"?"Airtel":net==="momo"?"MTN":"Mobile")+" loan":null);
+  // MoKash's own wording, which never says "MoKash": "You have repaid loan UGX 43600 from your Mobile Money account",
+  // "Your Loan is fully settled. The excess amount has been credited to your Savings Account".
+  const mokash=!L&&!ul&&/you have repaid (loan )?ugx .{0,60}(from your mobile money account|loan is fully settled|overpayment)|your loan has been successfully processed\. a fee of/.test(lo)?"MoKash":null;
+  const lender=L?L[1]:ul||named||mokash||(/\bloan\b/.test(lo)?(net==="airtel"?"Airtel":net==="momo"?"MTN":"Mobile")+" loan":null);
   if(lender){
-    base.anyLender=!L&&!ul&&!named;
+    base.anyLender=!L&&!ul&&!named&&!mokash;
     const mo=r=>{const x=s.match(r);return x?num(x[1]):0};
-    const isRepay=/\bpaid\b|repayment|repaid|debited|(?<!will be )(recovered|deducted)|you have sent|sent to/.test(lo), isIn=!isRepay&&/deposit|received|credited|disburs|has been sent to your|given/.test(lo);
+    // MoMo Advance tops up a payment you're short for ("You have used UGX 538 ... from MOMOADVANCE"): that's borrowing.
+    const isRepay=/\bpaid\b|repayment|repaid|used to repay|collected|debited|(?<!will be )(recovered|deducted)|you have sent|sent to/.test(lo), isIn=!isRepay&&/deposit|received|credited|disburs|has been sent to your|given|you have used .{0,60}from momo ?advance/.test(lo);
     // XtraTime / airtime advance: you get airtime on credit, not money.
     if(!isRepay&&/airtime|bundle/.test(lo)&&/xtra ?time|airtime advance|\bkopa\b/.test(lo)&&/received|given|credited|advance/.test(lo))return Object.assign(base,{type:"airtimeloan",lender,note:"Airtime on credit ("+lender+")"});
-    if(!isRepay&&!isIn&&/up to|eligible|qualif|you can (now )?borrow|get (a )?loan|cleared|clearing|limit/.test(lo))return ign({lender});
-    if(!isRepay&&!isIn&&/overdue|is due|due (on|by|date)|reminder|outstanding|penalty/.test(lo)){
+    // "Loan request has been approved ... Your Loan of UGX 56680" states the total due, not the money received: the wallet's
+    // own "You have received UGX 52000 from MoKash" is the borrowing.
+    if(!isRepay&&/up to|eligible|qualif|you can (now )?borrow|get (a )?loan|cleared|clearing|limit|your loan of .{0,30} is processed|request has been approved/.test(lo)&&(!isIn||/request has been approved/.test(lo)))return ign({lender});
+    if(!isRepay&&!isIn&&(/overdue|is due|due (on|by|date)|reminder|outstanding|penalty/.test(lo)||L&&/pay your loan of .{0,30} before/.test(lo))){
       const od=lo.match(/overdue by (\d+)\s*day/), dd=s.match(/(?:due|by|before|on)\s+(?:on\s+)?(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/i);
       return Object.assign(base,{type:"loandue",lender,overdueDays:od?Number(od[1]):null,due:dd?dd[3]+"-"+pad(+dd[2])+"-"+pad(+dd[1]):null})}
     if(/interest/.test(lo)&&/loan request|has been sent to your|disburs/.test(lo)&&!/facilitation/.test(lo)&&bal==null){
@@ -1028,12 +1049,15 @@ function parseSms(txt){
   // A finished payment prints the new balance or a transaction ID. A request still waiting for your approval isn't money moved yet,
   // and an advert that mentions an amount ("keep above UGX 50,000 to win") has neither.
   // MTN sends the fee only in the request ("requested a withdrawal ... total fee UGX 980"), so it's remembered for the completion message.
-  if(bal==null&&/\brequest(ed)?\b|authori[sz]e|approv|confirm|pending|enter (your )?pin|will be (debited|deducted|charged)|being processed/.test(lo)){
+  if(bal==null&&/\brequest(ed)?\b|authori[sz]e|approv|confirm|pending|enter (your )?pin|will be (debited|deducted|charged)|being processed|withdrawal of .{0,20} initiated|secret code/.test(lo)){
     const ag=s.match(/\bfrom\s+([A-Za-z][A-Za-z .'&-]{1,40}?)\s*(?:\.|,|$)/i);
     return Object.assign(base,{type:/withdraw/.test(lo)?"pending":"ignore",who:ag?titleCase(ag[1]):""})}
-  if(!proof&&/dial|\*\d+[*#]|offer|\bwin\b|\bwon\b|winner|prize|chance|t ?& ?cs?\b|terms|\bdnd\b|promo|buy now|get \d|subscribe|bonus|reward|cashback|\bdraw\b|keep (a balance )?above/.test(lo))return ign();
+  if(!proof&&/dial|\*\d+[*#]|offer|\bwin\b|\bwon\b|winner|prize|chance|t ?& ?cs?\b|terms|\bdnd\b|promo|buy now|get \d|subscribe|bonus|reward|cashback|\bdraw\b|keep (a balance )?above|\bearn \d|% off|for (only|just) (ugx ?)?[\d,]|\bglovo\b|free bet|loans? up to/.test(lo))return ign();
   // Without a balance or ID Sente can't be sure, so the message waits for you instead of going in.
-  base.weak=!proof;
+  // A bank's notice can repeat a move the wallet's own message already logged (bank to MoMo), so it waits for you to check.
+  // So can a school's or shop's own receipt ("KIDDAWALIME PREPARATORY has received UGX 500000 for ..."): that's you paying, not income.
+  // And a message Sente can't tie to one of your wallets waits too, rather than landing on the first wallet.
+  base.weak=!proof||bankMsg||!acct||/\bhas received (ugx|\d)/.test(lo)&&!/you have received/.test(lo);
   // Paying someone you owe is a repayment. Money from someone who owes you is only "paid back" when it clears exactly what
   // they owe or says so; otherwise it's a normal payment (they may also be a customer).
   if(sentByYou&&whoTo){const d=debtByName(whoTo,"loan");if(d&&-(balances()[d.id]||0)>=1)return Object.assign(base,{type:"repay",lender:d.lender||d.name,note:"Repaid "+d.name})}
@@ -1119,6 +1143,9 @@ function txFromSms(p,text,at,seq){
   // The time printed in the message wins over the time it reached the Sheet, if they're close.
   const arrived=Date.parse(at)||Date.now(), w=p.acct||(wallets()[0]||{}).id;
   let ts=p.time&&Math.abs(p.time-arrived)<3*864e5?p.time:arrived;
+  // Airtel prints the minute only ("15:03"): when the message arrived within two minutes of it, the arrival keeps the seconds,
+  // so two moves in the same minute stay in the order they happened.
+  if(p.time&&p.time%60e3===0&&arrived>=p.time&&arrived-p.time<120e3)ts=arrived;
   // A message that prints only a date, read on another day (a late delivery or a re-read): place it on its own date,
   // keeping the order the messages arrived in, so two such messages never swap places.
   const guess=!p.time&&p.date&&p.date!==isoDate(new Date(arrived)); if(guess)ts=tsOf(p.date,"12:00")+(seq||0)*1000;
@@ -1267,10 +1294,25 @@ function ingest(rows){
     // "Your loan request was successful" often doesn't name the lender: use the loan that just landed.
     if(p.anyLender&&(p.type==="loaninfo"||p.type==="repay")){const ts=Date.parse(r.at)||Date.now();
       const nx=[...allTx(),...pendingTx()].filter(x=>x.type==="transfer"&&Math.min(Math.abs((x.ts||0)-ts),Math.abs((x.arr||x.ts||0)-ts))<=30*60e3&&(p.type==="loaninfo"?x.toAcct&&isDebt(S.cfg.accounts.find(a=>a.id===x.acct))&&Number(x.amount)===Number(p.amount):false))[0];
-      if(nx){const a=S.cfg.accounts.find(x=>x.id===nx.acct);p.lender=a.lender||a.name}}
+      if(nx){const a=S.cfg.accounts.find(x=>x.id===nx.acct);p.lender=a.lender||a.name}
+      // MoKash's "You have repaid loan UGX 43600 from your Mobile Money account" doesn't say whose loan: the open loan on
+      // that wallet closest to the amount paid.
+      if(p.type==="repay"){const b=balances(pendingTx());
+        const open=debts().filter(d=>d.kind==="loan"&&(b[d.id]||0)<0&&(!d.wallet||d.wallet===p.acct)).sort((x,y)=>Math.abs(-b[x.id]-p.amount)-Math.abs(-b[y.id]-p.amount));
+        if(open.length)p.lender=open[0].lender||open[0].name}}
     // Airtel often sends two messages for one payment, with the same transaction ID. A reversal quotes the ID of the payment it undoes, so it's never a repeat.
-    if(p.tid&&!p.reversal){const d=[...allTx(),...pendingTx()].find(x=>x.tid===p.tid&&!x.reversal&&(x.acct===p.acct||x.toAcct===p.acct));
-      if(d){if(!d.num&&p.num)d.num=p.num;if(!d.note&&p.note)d.note=p.note;skip(h);continue}}
+    // MoMo Advance's top-up ("You have used UGX 538 ...") and its overdraft recovery carry the ID of the payment or deposit
+    // they go with: a loan move and a payment are never repeats of each other.
+    const loanMove=x=>x.type==="transfer"&&[x.acct,x.toAcct].some(id=>isDebt(S.cfg.accounts.find(a=>a.id===id)));
+    if(p.tid&&!p.reversal){const pl=p.type==="borrow"||p.type==="repay";
+      const d=[...allTx(),...pendingTx()].find(x=>x.tid===p.tid&&!x.reversal&&(x.acct===p.acct||x.toAcct===p.acct)&&loanMove(x)===pl);
+      // MTN's second receipt for a payment can be the one that prints the fee.
+      if(d){if(!d.num&&p.num)d.num=p.num;if(!d.note&&p.note)d.note=p.note;if(!Number(d.fee)&&p.fee&&d.type!=="income")d.fee=p.fee;skip(h);continue}}
+    // A MoKash repayment arrives twice with different IDs: MoKash's "You have repaid loan UGX 56680" and the wallet's
+    // "MoKash has deducted UGX 56680". Same wallet, amount and minutes apart: one repayment.
+    if(p.type==="repay"){const t0=p.time||Date.parse(r.at)||Date.now();
+      const dup=[...allTx(),...pendingTx()].find(x=>x.src==="sms"&&x.type==="transfer"&&x.acct===p.acct&&Number(x.amount)===Number(p.amount)&&Math.abs((x.ts||0)-t0)<=5*60e3&&isDebt(S.cfg.accounts.find(a=>a.id===x.toAcct)));
+      if(dup){if(p.bal!=null&&dup.smsBal==null)dup.smsBal=p.bal;if(!dup.tid&&p.tid)dup.tid=p.tid;skip(h);continue}}
     const t=txFromSms(p,text,r.at,seq);
     // The same message delivered twice, once cut short: same wallet, amount and printed balance, close together.
     const all=[...allTx(),...pendingTx()];
@@ -1807,7 +1849,7 @@ function debtCard(manage){
   return h+'</div>';
 }
 // Bumped whenever the message reader changes enough that old entries should be re-read.
-const READER_V=3;
+const READER_V=4;
 function rereadCard(){
   if((S.cfg.reread&&(S.cfg.readerV||1)>=READER_V)||!S.cfg.capUrl||!allTx().some(t=>t.src==="sms"))return "";
   return '<div class="card gap"><div class="label">✨ Smarter message reading</div><p style="margin:6px 0 10px;font-size:14px">Sente now skips <b>promotions</b> and <b>requests waiting for your approval</b>: only messages with a new balance or transaction ID count as payments. MTN withdrawal <b>charges</b> are now picked up from the approval request, and each entry keeps its original message. Re-read your captured messages to remove wrong entries and match your balances to your latest SMS.</p>'+
