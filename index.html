@@ -536,7 +536,7 @@ nav.tabs button{font-weight:800}
 .dime{display:block;width:100%;height:auto;overflow:visible}
 .hero.hasdime>.label,.hero.hasdime>.big,.hero.hasdime>.why{padding-right:78px}
 .hero .big{font-size:clamp(28px,9vw,38px)}
-.herodime{position:absolute;top:10px;right:10px;width:80px;cursor:pointer;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
+.herodime{position:absolute;top:10px;right:10px;width:80px;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
 .dime-empty{width:84px;margin:0 auto 8px}
 .stdime{width:130px;margin:18px auto 0}
 .dimepop{position:fixed;inset:0;z-index:95;display:grid;place-content:center;justify-items:center;gap:10px;cursor:pointer;background:color-mix(in srgb,var(--bg) 55%,transparent)}
@@ -724,7 +724,7 @@ const RATE_SRC=[
   {name:"Currency API",url:"https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json",pick:j=>j.usd&&{rate:j.usd.ugx,date:j.date}}];
 const BOU_URL="https://www.bou.or.ug/bouwebsite/FinancialMarkets/";
 const KEY="sente.v1";
-const APP_VERSION="26 (15 Dec 2026)";
+const APP_VERSION="27 (15 Dec 2026)";
 const S = { tx:new Map(), cfg:clone(DEFAULT_CFG), storageOk:true,
   tab:"home", month:monthKey(new Date()), filter:"all", q:"", editing:null, ftype:"expense", fcat:"food", fmood:null, fworth:null,
   delArmed:false, smsBal:null, smsHash:null, fromInbox:null, inboxOpen:false, capBusy:false, cut:0, extra:0, proj:null,
@@ -1975,7 +1975,9 @@ function dimeSvg(mood,cls){
 // Dime is honest about money, but not gloomy all day. When things are tight he takes turns: every hour he
 // either shows how today is going, or cheers one real bright spot (a streak, money that came in, a goal growing).
 function dimeMood(){
-  const real=dimeMoodReal(); dimeMood.say="";
+  const real=dimeMoodReal(); dimeMood.say=""; dimeMood.real=real;
+  // Double-tapped into another mood: it holds for an hour (or until Sente is closed), then he goes back to telling it straight.
+  const pk=S.dimePick; if(pk&&Date.now()<pk.until){dimeMood.say=DIME_PICK[pk.mood];return pk.mood}
   if(real==="worried"||real==="crying"){const b=brightSpots(), slot=Math.floor(Date.now()/36e5);
     if(b.length&&slot%2){const p=b[Math.floor(slot/2)%b.length]; dimeMood.say=p[1]; return p[0]}}
   return real;
@@ -2013,7 +2015,17 @@ function dimeTalk(mood){
     angry:"You haven't logged anything in "+dimeMood.idle+" days. I'm not mad… okay, I'm a little mad.",
     shocked:"Whoa!",sleepy:"Zzz… log anything you spent today before bed?"}[mood];
 }
-function dimeSpot(mood,svg){return svg?'<span class="herodime" data-dime="'+mood+'" role="button" tabindex="0" aria-label="'+DIME_SAY[mood]+'. Tap to hear what he says">'+svg+'</span>':""}
+function dimeSpot(mood,svg){return svg?'<span class="herodime" data-dime="'+mood+'" role="button" tabindex="0" aria-label="'+DIME_SAY[mood]+'. Tap to hear what he says, double-tap to change his mood">'+svg+'</span>':""}
+// Double-tap Dime: he tries on the next mood. Going all the way round brings back his real one.
+const DIME_ORDER=["happy","party","sleepy","worried","crying","angry","shocked"];
+const DIME_PICK={happy:"Okay, okay, I'm smiling!",party:"Party time! Woo!",sleepy:"Five more minutes… zzz",
+  worried:"Hmm… now you've got me worrying.",crying:"Why would you make me cry?",angry:"Hey! Stop poking me!",shocked:"Whoa! Where did that come from?"};
+function dimeNext(){
+  const now=S.dimePick&&Date.now()<S.dimePick.until?S.dimePick.mood:(dimeMood(),dimeMood.real||"happy");
+  const real=(dimeMood(),dimeMood.real), next=DIME_ORDER[(DIME_ORDER.indexOf(now)+1)%DIME_ORDER.length];
+  if(next===real){S.dimePick=null;render();return "Back to how things really are."}
+  S.dimePick={mood:next,until:Date.now()+3600e3}; render(); return DIME_PICK[next];
+}
 // Dime fills the screen for a moment: a reached goal, a growing streak, a big spend. Tap anywhere to skip.
 function dimePop(mood,text,noRain){
   if(mood==="party"&&!noRain)coinShower(); if(S.cfg.dime===false){if(text)toast(text);return}
@@ -3521,7 +3533,11 @@ function pickPeriod(kind,iso){setPeriod(kind,iso);closeAllViews();if(S.tab==="pl
 document.addEventListener("click",e=>{
   const T=s=>e.target.closest(s);
   let x;
-  if((x=T("[data-dime]"))){e.preventDefault();const d=x.querySelector(".dime");if(d&&!calm()){d.classList.remove("hop");void d.offsetWidth;d.classList.add("hop")}toast(dimeTalk(x.dataset.dime));return}
+  if((x=T("[data-dime]"))){e.preventDefault();
+    // Two taps within 350 ms: change his mood (the first tap has already made him talk).
+    const t=Date.now(), dbl=t-(S.dimeTap||0)<350; S.dimeTap=dbl?0:t;
+    if(dbl){toast(dimeNext());return}
+    const d=x.querySelector(".dime");if(d&&!calm()){d.classList.remove("hop");void d.offsetWidth;d.classList.add("hop")}toast(dimeTalk(x.dataset.dime));return}
   if((x=T("[data-dimeset]"))){S.cfg.dime=S.cfg.dime===false;saveCfg(S.cfg.dime?"Dime is back":"Dime is hidden");return}
   // Category switches only change the page until you tap Save.
   if((x=T("[data-catshow]"))){const on=x.getAttribute("aria-checked")!=="true";x.setAttribute("aria-checked",String(on));x.closest(".catrow").classList.toggle("off",!on);return}
