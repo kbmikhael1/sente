@@ -149,6 +149,11 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:6px 0 2px}
 .editrow{display:grid;grid-template-columns:1fr 130px auto;gap:8px;align-items:center}
 .editrow .x{border:0;background:var(--sunk);width:38px;height:42px;border-radius:10px;color:var(--muted)}
 .editrow .x:disabled{opacity:.35}
+.debtpick{margin-top:8px}
+.catrow{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.catrow:last-child{border-bottom:0}
+.catrow.off input{opacity:.55}
+.addcat{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px}
 .budrow{display:grid;grid-template-columns:1fr 130px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .budrow:last-child{border-bottom:0}
 .budrow .meter{margin-top:6px;height:6px}
@@ -626,10 +631,11 @@ nav.tabs button{font-weight:800}
       <div class="hint" id="f-amount-hint">Type 15k for 15,000 or 1.2m for 1,200,000</div>
     </div>
     <details class="orig" id="orig-box" hidden><summary>From this message</summary><p id="orig-text"></p></details>
-    <div class="field" id="cat-field"><label>Category</label><div class="chips" id="f-cats"></div></div>
+    <div class="field" id="cat-field"><label>Category</label><div class="chips" id="f-cats"></div>
+      <div class="addcat" id="newcat-box" hidden><input id="f-newcat" type="text" maxlength="40" placeholder="Name the new category" aria-label="New category name"><button type="button" class="btn ghost" id="f-addcat">Add</button></div></div>
     <div class="grid2">
-      <div class="field"><label for="f-acct" id="f-acct-label">Paid from</label><select id="f-acct"></select></div>
-      <div class="field" id="to-field" hidden><label for="f-to">Moved to</label><select id="f-to"></select></div>
+      <div class="field"><label for="f-acct-pick" id="f-acct-label">Paid from</label><select id="f-acct" hidden tabindex="-1" aria-hidden="true"></select><select id="f-acct-pick"></select><select id="f-acct-debt" class="debtpick" hidden aria-label="Which loan or debt"></select></div>
+      <div class="field" id="to-field" hidden><label for="f-to-pick">Moved to</label><select id="f-to" hidden tabindex="-1" aria-hidden="true"></select><select id="f-to-pick"></select><select id="f-to-debt" class="debtpick" hidden aria-label="Which loan or debt"></select></div>
       <div class="field" id="note-quick"><label for="f-note">Note</label><input id="f-note" type="text" placeholder="e.g. boda to campus"></div>
     </div>
     <div class="field" id="newloan-field" hidden><label for="f-newloan">Who lent it?</label><input id="f-newloan" type="text" maxlength="40" placeholder="e.g. a friend, a SACCO, a loan app"></div>
@@ -685,11 +691,31 @@ const CATCOL = {food:"#E2572B",transport:"#F5A524",data:"#3C8DBC",rent:"#7B3F7A"
   upkeep:"#2FA37A",salary:"#1A7A57",freelance:"#3FB58A",gift:"#F5A524",refund:"#3C8DBC",other_in:"#7FB89A",transfer:"#7D6272",
   _fees:"#6B5B73",_kept:"#1E8A63",_draw:"#9A8C98",_rest:"#B9A7B3"};
 const ACCTCOL = ["#7B3F7A","#3C8DBC","#A0703B","#1F8A70","#D9467A","#5B6CC4"];
+// Spending categories are yours to shape: add your own, rename any, hide the ones you don't use. A hidden category keeps
+// its past entries (they still show and count); it just isn't offered for new ones. "Other" always stays: unsorted spending lands there.
+const BASE_EXP = EXP.map(x=>x.slice());
+const CUSTOM_COL = ["#2F7F6F","#C4572E","#6C5BA8","#B8860B","#2E6FA0","#A8456B","#4E8B3A","#8A5A44","#3E6E8E","#9C6B2F"];
+function applyCats(cfg){
+  const c=cfg&&cfg.cats||{}, names=c.names||{}, hidden=new Set(c.hidden||[]), custom=c.custom||[];
+  for(const [id,n] of BASE_EXP)CATNAME[id]=String(names[id]||n).slice(0,40);
+  custom.forEach((x,i)=>{CATNAME[x.id]=String(x.name).slice(0,40);CATCOL[x.id]=CUSTOM_COL[i%CUSTOM_COL.length]});
+  const ids=[...BASE_EXP.map(x=>x[0]).filter(id=>id!=="other"),...custom.map(x=>x.id)].filter(id=>!hidden.has(id)).concat("other");
+  EXP.length=0; ids.forEach(id=>EXP.push([id,CATNAME[id]]));
+}
+// Every spending category, hidden ones too (for reports and filters over past entries).
+function allExp(){const c=S.cfg.cats||{};return [...BASE_EXP.map(x=>x[0]),...(c.custom||[]).map(x=>x.id)].map(id=>[id,CATNAME[id]])}
+function addCat(name){
+  name=String(name||"").replace(/\s+/g," ").trim().slice(0,40); if(!name)return null;
+  const c=S.cfg.cats, same=allExp().find(([,n])=>n.toLowerCase()===name.toLowerCase());
+  // Typing a name you already have brings that one back instead of making a twin.
+  if(same){c.hidden=c.hidden.filter(h=>h!==same[0]);applyCats(S.cfg);return same[0]}
+  const id="c_"+uid().slice(-7); c.custom.push({id,name}); applyCats(S.cfg); return id;
+}
 const MOODS = [["happy","😊","Happy"],["stressed","😤","Stressed"],["bored","😴","Bored"],["social","🎉","With people"],["needed","✅","Needed it"]];
 const MOOD = Object.fromEntries(MOODS.map(m=>[m[0],m]));
 const DEFAULT_CFG = {
   accounts:[{id:"momo",name:"MTN MoMo",opening:0},{id:"airtel",name:"Airtel Money",opening:0},{id:"cash",name:"Cash",opening:0},{id:"bank",name:"Bank",opening:0}],
-  budgets:{}, goals:[], subs:[], usdRate:3700, lastBackup:null, incomeMonthly:null, hoursWeek:45, rateAuto:true, rateInfo:null,
+  budgets:{}, cats:{custom:[],hidden:[],names:{}}, goals:[], subs:[], usdRate:3700, lastBackup:null, incomeMonthly:null, hoursWeek:45, rateAuto:true, rateInfo:null,
   capUrl:"", capKey:null, capSince:0, capChecked:null, capError:null, capSeen:[], capUnread:[], capV:2, autoAdd:false, inbox:[], gapSeen:{}, ownNums:[], reread:false
 };
 // Live dollar rate. BoU's site can't be read by apps, so two independent public feeds are used; the second is a cross-check.
@@ -698,7 +724,7 @@ const RATE_SRC=[
   {name:"Currency API",url:"https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json",pick:j=>j.usd&&{rate:j.usd.ugx,date:j.date}}];
 const BOU_URL="https://www.bou.or.ug/bouwebsite/FinancialMarkets/";
 const KEY="sente.v1";
-const APP_VERSION="25 (15 Dec 2026)";
+const APP_VERSION="26 (15 Dec 2026)";
 const S = { tx:new Map(), cfg:clone(DEFAULT_CFG), storageOk:true,
   tab:"home", month:monthKey(new Date()), filter:"all", q:"", editing:null, ftype:"expense", fcat:"food", fmood:null, fworth:null,
   delArmed:false, smsBal:null, smsHash:null, fromInbox:null, inboxOpen:false, capBusy:false, cut:0, extra:0, proj:null,
@@ -808,6 +834,10 @@ function cleanData(r){
   if(!cfg.accounts.some(a=>!isDebt(a)))cfg.accounts.unshift(...clone(DEFAULT_CFG.accounts));
   for(const k of ["goals","subs","jobs"])cfg[k]=(Array.isArray(cfg[k])?cfg[k]:[]).filter(x=>x&&typeof x==="object");
   if(cfg.plan&&(typeof cfg.plan!=="object"||!cfg.plan.start||!cfg.plan.end||!(Number(cfg.plan.amount)>0)))cfg.plan=null;
+  // Your own categories must be known before entries are checked, or their entries would fall back to "Other".
+  const ct=cfg.cats; ct.custom=(Array.isArray(ct.custom)?ct.custom:[]).filter(x=>x&&typeof x.id==="string"&&/^c_/.test(x.id)&&typeof x.name==="string"&&x.name.trim());
+  ct.hidden=(Array.isArray(ct.hidden)?ct.hidden:[]).filter(h=>typeof h==="string"&&h!=="other"); if(!ct.names||typeof ct.names!=="object"||Array.isArray(ct.names))ct.names={};
+  applyCats(cfg);
   const tx=[], ids=new Set(), num=v=>typeof v==="string"?parseAmt(v):Number(v);
   for(const t0 of r.tx){if(!t0||typeof t0!=="object")continue; const t=Object.assign({},t0);
     if(!["expense","income","transfer"].includes(t.type))continue;
@@ -840,8 +870,8 @@ function persist(){
 function applyRestore(r,keep){
   const c=cleanData(r), before={tx:S.tx,cfg:S.cfg};
   S.tx=new Map(c.tx.map(t=>[t.id,t])); S.cfg=Object.assign(c.cfg,keep||{});
-  try{render()}catch(err){S.tx=before.tx;S.cfg=before.cfg;render();throw err}
-  if(!persist()){S.tx=before.tx;S.cfg=before.cfg;render();toast("That backup is too big to save on this phone. Nothing was changed.",null,true);return null}
+  try{render()}catch(err){S.tx=before.tx;S.cfg=before.cfg;applyCats(S.cfg);render();throw err}
+  if(!persist()){S.tx=before.tx;S.cfg=before.cfg;applyCats(S.cfg);render();toast("That backup is too big to save on this phone. Nothing was changed.",null,true);return null}
   return {n:c.tx.length,dropped:r.tx.length-c.tx.length};
 }
 function saveTx(t){S.tx.set(t.id,t);persist();render()}
@@ -1091,7 +1121,7 @@ function applySms(p){
     hint.className="hint";hint.textContent=p.type==="pending"?"That's a request waiting for your approval, so no money has moved yet. Paste the \"You have withdrawn\" message instead"+(p.fee?" (the "+ugx(p.fee)+" charge goes with it)":"")+".":p.type==="loandue"?"That's a loan reminder, not a payment. Sente noted you owe "+ugx(p.amount)+" to "+p.lender+" (see Plan → Debts).":p.failed?"That transaction failed, so no money moved and there's nothing to log.":"That's a notice or offer, not a payment, so there's nothing to log.";return}
   if(!["expense","income","withdraw"].includes(p.type)){
     const t=txFromSms(p,"",null); setType(t.type); fillSelect($("f-acct"),t.acct); fillSelect($("f-to"),t.toAcct||$("f-to").value);
-    if(t.type==="transfer"){$("f-acct").value=t.acct;$("f-to").value=t.toAcct}else{S.fcat=t.cat;setType(t.type);$("f-acct").value=t.acct}
+    if(t.type==="transfer"){setAcct("f-acct",t.acct);setAcct("f-to",t.toAcct)}else{S.fcat=t.cat;setType(t.type);setAcct("f-acct",t.acct)}
     $("f-amount").value=plain(t.amount); $("f-amount").dispatchEvent(new Event("input")); $("f-fee").value=t.fee?plain(t.fee):""; $("f-note").value=t.note; if(t.date)$("f-date").value=t.date; if(p.time)$("f-time").value=hm(p.time);
     S.smsBal=p.bal!=null&&t.acct===p.acct?{acct:t.acct,bal:p.bal}:null; S.smsHash=smsHash($("sms-text").value); S.smsText=$("sms-text").value;
     const say={save:"Savings move: not spending or income.",unsave:"Savings move: not spending or income.",repay:"Loan repayment: moves money from your wallet to the debt.",
@@ -1099,8 +1129,8 @@ function applySms(p){
       lentback:"Paid back to you: it clears what they owe, so it isn't income.",airtimeloan:"Airtime on credit: spending, paid for by the loan.",cashin:t.type==="transfer"?"Cash deposit: moves money from Cash to your wallet.":"Deposit: counted as money received.",
       frombank:"From your bank: a move, not income.",tobank:"To your bank: a move, not spending."}[p.type]||(p.reversal?"Reversal: money back.":"");
     hint.className="hint ok";hint.textContent="✓ "+say+" Check, then Save.";return}
-  if(p.type==="withdraw"){setType("transfer");if(p.acct)$("f-acct").value=p.acct;$("f-to").value=findAcct(/cash/,$("f-to").value)}
-  else{S.fcat=p.cat;setType(p.type);if(p.acct)$("f-acct").value=p.acct}
+  if(p.type==="withdraw"){setType("transfer");if(p.acct)setAcct("f-acct",p.acct);setAcct("f-to",findAcct(/cash/,$("f-to").value))}
+  else{S.fcat=p.cat;setType(p.type);if(p.acct)setAcct("f-acct",p.acct)}
   $("f-amount").value=plain(p.amount); $("f-amount").dispatchEvent(new Event("input"));
   $("f-fee").value=p.fee?plain(p.fee):""; if(p.note)$("f-note").value=p.note; if(p.date)$("f-date").value=p.date; if(p.time)$("f-time").value=hm(p.time);
   S.smsBal=p.bal!=null?{acct:p.acct||$("f-acct").value,bal:p.bal}:null; S.smsHash=smsHash($("sms-text").value); S.smsText=$("sms-text").value;
@@ -2585,7 +2615,7 @@ function renderActivity(){
   v.innerHTML='<h1 class="ptitle">'+esc(pLabel(true))+'</h1>'+
     '<input type="search" id="a-q" placeholder="Search notes, categories, accounts" value="'+esc(S.q)+'" aria-label="Search">'+
     '<div class="chips">'+f.map(([k,l])=>'<button class="chip" data-filter="'+k+'" aria-pressed="'+(S.filter===k)+'">'+l+'</button>').join("")+'</div>'+
-    '<select id="a-cat" aria-label="Category"><option value="">All categories</option>'+[...EXP,...INC].filter(([c])=>pTx().some(t=>t.cat===c)||S.catf===c).map(([c,n])=>'<option value="'+c+'"'+(S.catf===c?' selected':'')+'>'+esc(n)+'</option>').join("")+'</select>'+
+    '<select id="a-cat" aria-label="Category"><option value="">All categories</option>'+[...allExp(),...INC].filter(([c])=>pTx().some(t=>t.cat===c)||S.catf===c).map(([c,n])=>'<option value="'+c+'"'+(S.catf===c?' selected':'')+'>'+esc(n)+'</option>').join("")+'</select>'+
     '<div id="a-list">'+activityList(filteredActivity())+'</div>';
 }
 function filteredActivity(){
@@ -2992,15 +3022,18 @@ function budgetMonth(){if(S.pk!=="year")return S.month;const y=S.pd.slice(0,4),n
 function budgetUse(k){const b=S.cfg.budgets, sm=summary(k); let tot=0,used=0;for(const [c,v] of Object.entries(b)){const n=Number(v)||0;if(n>0){tot+=n;used+=sm.byCat[c]||0}}return {tot,used,sm}}
 function planBudgets(){
   const k=budgetMonth(), b=S.cfg.budgets, {tot,used,sm}=budgetUse(k);
-  const cats=EXP.filter(([c])=>Number(b[c])||sm.byCat[c]).sort((x,y)=>(Number(b[y[0]])?1:0)-(Number(b[x[0]])?1:0)||(sm.byCat[y[0]]||0)-(sm.byCat[x[0]]||0));
+  // Only categories you gave a limit: spending figures listed alone looked like budgets you'd set.
+  const cats=allExp().filter(([c])=>Number(b[c])>0).sort((x,y)=>(sm.byCat[y[0]]||0)/b[y[0]]-(sm.byCat[x[0]]||0)/b[x[0]]);
+  const free=allExp().filter(([c])=>!(Number(b[c])>0)).reduce((a,[c])=>a+(sm.byCat[c]||0),0);
   let h='<div class="card"><div class="label">Budgets for '+esc(parseIso(k+"-01").toLocaleDateString("en-GB",{month:"long",year:"numeric"}))+'</div>';
   if(tot){const left=tot-used,p=Math.min(100,used/tot*100);
     h+='<div class="big2" style="margin-top:4px">'+ugx(Math.abs(left))+'</div><div class="small muted">'+(left>=0?"left of "+ugx(tot):"over your "+ugx(tot)+" budget")+'</div><div class="meter" style="margin-top:10px"><i class="'+(left<0?"over":p>85?"near":"")+'" style="width:'+p.toFixed(1)+'%"></i></div>';
   }else h+='<p class="small muted" style="margin:6px 0 0">No limits yet. Set a monthly limit for the categories you want to keep an eye on.</p>';
   h+='</div>';
   if(cats.length)h+='<div class="list">'+cats.map(([c,n])=>{const lim=Number(b[c])||0,s=sm.byCat[c]||0,p=lim?Math.min(100,s/lim*100):0,cls=lim?(s>lim?"over":s>lim*.85?"near":""):"";
-    return li({title:esc(n),val:'<span class="num">'+plain(s)+'</span>'+(lim?'<small class="muted" style="display:block;font-size:12px">of '+compact(lim)+'</small>':''),meter:lim?'<div class="meter"><i class="'+cls+'" style="width:'+p.toFixed(1)+'%"></i></div>':'',view:"budgets"})}).join("")+'</div>';
-  h+='<button class="btn ghost" data-view="budgets" style="width:100%">'+(tot?"Change limits":"Set limits")+'</button>';
+    return li({title:esc(n),sub:(s>lim?ugx(s-lim)+" over":ugx(lim-s)+" left"),val:'<span class="num">'+plain(s)+'</span><small class="muted" style="display:block;font-size:12px">of '+compact(lim)+'</small>',meter:'<div class="meter"><i class="'+cls+'" style="width:'+p.toFixed(1)+'%"></i></div>',view:"budgets"})}).join("")+'</div>';
+  if(tot&&free>0)h+='<p class="small muted" style="margin:-4px 4px 12px">Plus '+ugx(free)+' spent in categories with no limit.</p>';
+  h+='<button class="btn ghost" data-view="budgets" style="width:100%">'+(tot?"Change limits or categories":"Set limits")+'</button>';
   return h+(activePlan()?planCard():'<div class="list">'+li({title:"Make money last",sub:"Spread your upkeep or any sum over the weeks it must cover",view:"plan"})+'</div>');
 }
 // How much is outstanding on a debt, from the right side: positive means still owed. Below zero means it was overpaid.
@@ -3133,10 +3166,23 @@ function backupView(){
 }
 function budgetsView(){
   const sm=summary(S.month);
-  return '<p class="note">Monthly limit per category. Leave blank for no limit.</p><div class="card">'+EXP.map(([c,n])=>{const b=Number(S.cfg.budgets[c])||0,s=sm.byCat[c]||0;
-    return '<div class="budrow"><div><div>'+esc(n)+'</div><div class="small muted num">'+plain(s)+' spent this month</div></div>'+
-      '<input type="text" inputmode="decimal" data-bud="'+c+'" value="'+(b?plain(b):"")+'" placeholder="No limit" aria-label="Budget for '+esc(n)+'"></div>'}).join("")+
-    '</div><button class="btn" id="save-budgets" style="width:100%">Save limits</button>';
+  // A hidden category that still has a limit stays listed, so a limit is never kept out of sight.
+  const rows=allExp().filter(([c])=>EXP.some(x=>x[0]===c)||Number(S.cfg.budgets[c])>0);
+  return '<p class="note">Set a monthly limit for the categories you want to watch. Leave the rest blank.</p><div class="card">'+rows.map(([c,n])=>{const b=Number(S.cfg.budgets[c])||0,s=sm.byCat[c]||0;
+    return '<div class="budrow"><div><div>'+esc(n)+'</div>'+(s?'<div class="small muted num">'+plain(s)+' spent this month</div>':'')+'</div>'+
+      '<input type="text" inputmode="decimal" data-bud="'+c+'" value="'+esc(S.budDraft&&c in S.budDraft?S.budDraft[c]:b?plain(b):"")+'" placeholder="No limit" aria-label="Monthly limit for '+esc(n)+'"></div>'}).join("")+
+    '</div><div class="card"><label class="label" for="bud-newcat">Add a category</label><div class="addcat"><input id="bud-newcat" type="text" maxlength="40" placeholder="e.g. Gym, Printing, Gifts"><button class="btn ghost" id="bud-addcat" type="button">Add</button></div></div>'+
+    '<button class="btn" id="save-budgets" style="width:100%">Save limits</button>'+
+    '<div class="list" style="margin-top:12px">'+li({title:"Rename or hide categories",sub:"Change the names, hide the ones you never use",view:"cats"})+'</div>';
+}
+function catsView(){
+  const c=S.cfg.cats, hid=new Set(c.hidden), used=new Set(allTx().map(t=>t.cat));
+  return '<p class="note">Rename any category, or switch off the ones you don\'t use. A switched-off category keeps its past entries; it just isn\'t offered for new ones.</p><div class="card">'+
+    allExp().map(([id,n])=>{const on=!hid.has(id), base=BASE_EXP.find(x=>x[0]===id);
+      return '<div class="catrow'+(on?'':' off')+'"><input type="text" maxlength="40" data-catname="'+id+'" value="'+esc(n)+'" aria-label="Name for '+esc(n)+'"'+(base?' placeholder="'+esc(base[1])+'"':'')+'>'+
+        (id==="other"?'<span class="small muted">Always on</span>':'<button type="button" class="switch" role="switch" aria-checked="'+on+'" aria-label="Show '+esc(n)+'" data-catshow="'+id+'"><i></i></button>')+
+        (!base&&!used.has(id)?'<button type="button" class="linkbtn" data-catdel="'+id+'" style="grid-column:1/-1;justify-self:start">Remove '+esc(n)+'</button>':'')+'</div>'}).join("")+
+    '</div><button class="btn" id="save-cats" style="width:100%">Save</button>';
 }
 const LENDER_PRESETS=[["MoKash","momo"],["MoMo Advance","momo"],["XtraTime","momo"],["Kwasa Kwasa","airtel"],["Quick Loan","airtel"],["Wewole","airtel"],["Bank loan",""],["SACCO",""],["Friend or family",""]];
 function debtNewView(){
@@ -3215,7 +3261,7 @@ function pickerView(){
 const VIEWS={
   period:[()=>"Choose a period",pickerView], river:[()=>"Money river",riverFull], cal:[()=>"Spending calendar",calFull], bars:[()=>S.pk==="year"?"Month by month":"Day by day",barsFull],
   wallets:[()=>"Wallets",walletsView], wallet:[a=>a==="new"?"Add a wallet":acctName(a),walletView], rate:[()=>"Dollar rate",rateView], time:[()=>"Your time",timeView], capture:[()=>"Auto-capture",captureView], backup:[()=>"Backup & export",backupView],
-  budgets:[()=>"Budget limits",budgetsView], "debt-new":[()=>"Add a debt",debtNewView], debt:[a=>acctName(a),debtView], "goal-new":[()=>"New goal",goalNewView],
+  budgets:[()=>"Budget limits",budgetsView], cats:[()=>"Your categories",catsView], "debt-new":[()=>"Add a debt",debtNewView], debt:[a=>acctName(a),debtView], "goal-new":[()=>"New goal",goalNewView],
   goal:[a=>((S.cfg.goals||[]).find(g=>g.id===a)||{}).name||"Goal",goalView], "sub-new":[()=>"Add a bill",subNewView], plan:[()=>"Make money last",planView], "job-new":[()=>"Add a job",()=>jobForm()],
   job:[a=>((S.cfg.jobs||[]).find(j=>j.id===a)||{}).client||"Job",jobView], security:[()=>"PIN lock",securityView], theme:[()=>"Appearance",themeView], fonts:[()=>"Font & text size",fontsView], profile:[()=>"Profile",profileView], profedit:[()=>"Edit profile",profileEdit], avbuild:[()=>"Your avatar",avBuildView],
   check:[()=>"To check",checkView], bills:[()=>"Bills",planBills], prefs:[()=>"Preferences",prefsView], hustle:[()=>"Hustle & jobs",planHustle],
@@ -3239,7 +3285,7 @@ function openView(kind,arg){
   if(S.view)S.viewStack.push(S.view); S.view={kind,arg};
   if(kind==="period")S.pick={tab:S.pk,y:Number(S.pd.slice(0,4)),m:Number(S.pd.slice(5,7))};
   if(kind==="cal")S.sel=arg||(S.pk==="day"?S.pd:isoDate(new Date()));
-  if(kind==="bars")S.sel=null; if(kind==="river")S.riverSel=null;
+  if(kind==="bars")S.sel=null; if(kind==="river")S.riverSel=null; if(kind==="budgets")S.budDraft=null;
   pushLayer("view");
   paintView(true);
   setTimeout(()=>{const t=$("v-title");if(t){t.setAttribute("tabindex","-1");try{t.focus({preventScroll:true})}catch(_){}}},30);
@@ -3313,7 +3359,25 @@ function fillSelect(sel,val,noDebts){
   const opt=a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>', bal=balances(), d=debts().filter(a=>Math.abs(bal[a.id]||0)>=1||a.id===val);
   const isTo=sel.id==="f-to";
   sel.innerHTML=wallets().map(opt).join("")+(noDebts?"":'<optgroup label="Loans and debts">'+d.map(opt).join("")+'<option value="__newloan">'+(isTo?"＋ Lend to someone new…":"＋ A new lender…")+'</option></optgroup>');
-  if(val)sel.value=val; if(!sel.value&&sel.options&&sel.options.length)sel.selectedIndex=0; newLoanField()}
+  if(val)sel.value=val; if(!sel.value&&sel.options&&sel.options.length)sel.selectedIndex=0; paintPick(sel.id); newLoanField()}
+// What you see: your wallets and one "A loan or debt" row. Choosing it opens a second list with the loans and debts still open
+// (a cleared one drops out) and a way to name a new one. The hidden select underneath keeps the actual account.
+function paintPick(id){
+  const hid=$(id), pick=$(id+"-pick"), dsel=$(id+"-debt"); if(!pick)return;
+  const all=[...hid.options], debt=all.filter(o=>o.parentElement&&o.parentElement.tagName==="OPTGROUP"), wal=all.filter(o=>!debt.includes(o));
+  const o=x=>'<option value="'+esc(x.value)+'">'+esc(x.textContent)+'</option>';
+  pick.innerHTML=wal.map(o).join("")+(debt.length?'<option value="__debt">A loan or debt…</option>':'');
+  dsel.innerHTML=debt.map(o).join("");
+  const inDebt=debt.some(x=>x.value===hid.value);
+  pick.value=inDebt?"__debt":hid.value; dsel.hidden=!inDebt; if(inDebt)dsel.value=hid.value;
+}
+function setAcct(id,val){$(id).value=val;paintPick(id);newLoanField()}
+for(const id of ["f-acct","f-to"]){
+  $(id+"-pick").addEventListener("change",e=>{const v=e.target.value,d=$(id+"-debt");
+    if(v==="__debt"){d.hidden=false;$(id).value=d.value||(d.options[0]||{}).value||"";}else{d.hidden=true;$(id).value=v}
+    $(id).dispatchEvent(new Event("change"));if(v==="__debt"&&$("newloan-field").hidden)d.focus()});
+  $(id+"-debt").addEventListener("change",e=>{$(id).value=e.target.value;$(id).dispatchEvent(new Event("change"))});
+}
 function newLoanField(){const acctNew=$("f-acct").value==="__newloan", toNew=S.ftype==="transfer"&&$("f-to").value==="__newloan", on=acctNew||toNew;
   $("newloan-field").hidden=!on; if(!on)$("f-newloan").value="";
   const lb=document.querySelector('label[for="f-newloan"]'); if(lb)lb.textContent=toNew&&!acctNew?"Who are you lending to?":"Who lent it?"}
@@ -3322,8 +3386,13 @@ function setType(t){
   fillSelect($("f-acct"),$("f-acct").value,t==="income");
   $("cat-field").hidden=t==="transfer"; $("to-field").hidden=t!=="transfer"; $("mood-field").hidden=t!=="expense";
   $("f-acct-label").textContent=t==="income"?"Received into":t==="transfer"?"Moved from":"Paid from";
-  const list=t==="income"?INC:EXP; if(!list.some(c=>c[0]===S.fcat))S.fcat=list[0][0];
-  $("f-cats").innerHTML=list.map(([c,n])=>'<button type="button" class="chip" data-cat="'+c+'" aria-pressed="'+(S.fcat===c)+'">'+esc(n)+'</button>').join("");
+  const list=t==="income"?INC:EXP;
+  // An entry being edited keeps its category even if that category has since been switched off.
+  const shown=t!=="income"&&S.editing&&S.fcat&&!list.some(c=>c[0]===S.fcat)&&CATNAME[S.fcat]?[...list,[S.fcat,CATNAME[S.fcat]]]:list;
+  if(!shown.some(c=>c[0]===S.fcat))S.fcat=list[0][0];
+  $("f-cats").innerHTML=shown.map(([c,n])=>'<button type="button" class="chip" data-cat="'+c+'" aria-pressed="'+(S.fcat===c)+'">'+esc(n)+'</button>').join("")+
+    (t==="expense"?'<button type="button" class="chip" data-newcat aria-expanded="'+!$("newcat-box").hidden+'">＋ New</button>':'');
+  if(t!=="expense")$("newcat-box").hidden=true;
   amountHint(); newLoanField(); paintQuick();
 }
 // Your most repeated cash spends, one tap each, at the top of a new Spent entry.
@@ -3366,7 +3435,14 @@ $("f-amount").addEventListener("input",amountHint);
 $("f-acct").addEventListener("change",()=>{newLoanField();if(!$("newloan-field").hidden)$("f-newloan").focus()});
 $("f-to").addEventListener("change",()=>{newLoanField();if(!$("newloan-field").hidden)$("f-newloan").focus()});
 document.querySelector(".seg").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setType(b.dataset.type)});
-$("f-cats").addEventListener("click",e=>{const b=e.target.closest("[data-cat]");if(!b)return;S.fcat=b.dataset.cat;$("f-cats").querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",String(c===b)))});
+function sheetAddCat(){const nm=$("f-newcat").value;if(!nm.trim()){$("f-newcat").focus();return}
+  const c=addCat(nm); persist(); S.fcat=c; $("f-newcat").value=""; $("newcat-box").hidden=true; setType(S.ftype); toast(CATNAME[c]+" added")}
+$("f-addcat").addEventListener("click",sheetAddCat);
+// Enter in the name box adds the category; it must not save the whole entry.
+$("f-newcat").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sheetAddCat()}});
+$("f-cats").addEventListener("click",e=>{
+  if(e.target.closest("[data-newcat]")){const box=$("newcat-box");box.hidden=!box.hidden;e.target.closest("[data-newcat]").setAttribute("aria-expanded",String(!box.hidden));if(!box.hidden)$("f-newcat").focus();return}
+  const b=e.target.closest("[data-cat]");if(!b)return;S.fcat=b.dataset.cat;$("f-cats").querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",String(c===b)))});
 $("f-moods").addEventListener("click",e=>{const b=e.target.closest("[data-mood]");if(!b)return;S.fmood=S.fmood===b.dataset.mood?null:b.dataset.mood;paintMood()});
 $("f-worth").addEventListener("click",e=>{const b=e.target.closest("[data-worth]");if(!b)return;S.fworth=S.fworth===b.dataset.worth?null:b.dataset.worth;paintMood()});
 $("sms-btn").addEventListener("click",async()=>{
@@ -3447,6 +3523,12 @@ document.addEventListener("click",e=>{
   let x;
   if((x=T("[data-dime]"))){e.preventDefault();const d=x.querySelector(".dime");if(d&&!calm()){d.classList.remove("hop");void d.offsetWidth;d.classList.add("hop")}toast(dimeTalk(x.dataset.dime));return}
   if((x=T("[data-dimeset]"))){S.cfg.dime=S.cfg.dime===false;saveCfg(S.cfg.dime?"Dime is back":"Dime is hidden");return}
+  // Category switches only change the page until you tap Save.
+  if((x=T("[data-catshow]"))){const on=x.getAttribute("aria-checked")!=="true";x.setAttribute("aria-checked",String(on));x.closest(".catrow").classList.toggle("off",!on);return}
+  if((x=T("[data-catdel]"))){const k=x.dataset.catdel,c=S.cfg.cats,i=c.custom.findIndex(q=>q.id===k);if(i<0||allTx().some(t=>t.cat===k))return;
+    if(x.dataset.armed!=="1"){x.dataset.armed="1";x.textContent="Tap again to remove it";return}
+    const gone=c.custom.splice(i,1)[0],lim=S.cfg.budgets[k];delete S.cfg.budgets[k];applyCats(S.cfg);saveCfg();paintView();
+    toast(gone.name+" removed · tap to undo",()=>{c.custom.splice(i,0,gone);if(lim)S.cfg.budgets[k]=lim;applyCats(S.cfg);saveCfg("Undone");if(S.view)paintView()});return}
   if((x=T("[data-edit]"))){openSheet(x.dataset.edit);return}
   // Inside the full-screen river, taps select a stream; on the card they open the full view.
   if(S.view&&S.view.kind==="river"&&(x=T("[data-node]"))){S.riverSel=S.riverSel===x.dataset.node?null:x.dataset.node;paintView();return}
@@ -3572,7 +3654,22 @@ document.addEventListener("click",e=>{
     S.cfg.incomeMonthly=inc||null;S.cfg.hoursWeek=hrs;saveCfg("Saved. Your hour is worth "+ugx(hourly()));return}
   if(id==="save-budgets"){
     const b={}; for(const inp of document.querySelectorAll("[data-bud]")){const n=parseAmt(inp.value||"0");if(isNaN(n)){toast("Check the limit for "+CATNAME[inp.dataset.bud]);inp.focus();return}if(n>0)b[inp.dataset.bud]=n}
-    S.cfg.budgets=b; closeView(); saveCfg("Limits saved"); return}
+    // Limits on categories not shown here (none today) are kept rather than wiped.
+    for(const [c,v] of Object.entries(S.cfg.budgets))if(!document.querySelector('[data-bud="'+c+'"]')&&CATNAME[c])b[c]=v;
+    S.cfg.budgets=b; S.budDraft=null; closeView(); saveCfg("Limits saved"); return}
+  if(id==="bud-addcat"){const nm=$("bud-newcat").value;
+    if(!nm.trim()){toast("Type a name for the category");$("bud-newcat").focus();return}
+    // Limits typed so far stay in their boxes while the list redraws.
+    S.budDraft={}; for(const inp of document.querySelectorAll("[data-bud]"))S.budDraft[inp.dataset.bud]=inp.value;
+    const c=addCat(nm); saveCfg(); paintView(); toast(CATNAME[c]+" added. Give it a limit, then Save");
+    const inp=document.querySelector('[data-bud="'+c+'"]'); if(inp)inp.focus(); return}
+  if(id==="save-cats"){const c=S.cfg.cats, names={}, hidden=[];
+    for(const inp of document.querySelectorAll("[data-catname]")){const k=inp.dataset.catname, v=inp.value.replace(/\s+/g," ").trim().slice(0,40), base=BASE_EXP.find(x=>x[0]===k);
+      if(!v){toast("A category needs a name");inp.focus();return}
+      if(base){if(v!==base[1])names[k]=v}else{const x=c.custom.find(q=>q.id===k);if(x)x.name=v}}
+    for(const sw of document.querySelectorAll("[data-catshow]"))if(sw.getAttribute("aria-checked")!=="true")hidden.push(sw.dataset.catshow);
+    const before=JSON.stringify(c); c.names=names; c.hidden=hidden; applyCats(S.cfg); closeView();
+    saveCfg(); toast("Categories saved · tap to undo",()=>{Object.assign(S.cfg.cats,JSON.parse(before));applyCats(S.cfg);saveCfg("Undone")}); return}
   if(id==="backup"){backup();return}
   if(id==="export"){exportCsv();return}
   if(id==="restore"){
