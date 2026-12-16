@@ -724,7 +724,7 @@ const RATE_SRC=[
   {name:"Currency API",url:"https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json",pick:j=>j.usd&&{rate:j.usd.ugx,date:j.date}}];
 const BOU_URL="https://www.bou.or.ug/bouwebsite/FinancialMarkets/";
 const KEY="sente.v1";
-const APP_VERSION="27 (15 Dec 2026)";
+const APP_VERSION="28 (16 Dec 2026)";
 const S = { tx:new Map(), cfg:clone(DEFAULT_CFG), storageOk:true,
   tab:"home", month:monthKey(new Date()), filter:"all", q:"", editing:null, ftype:"expense", fcat:"food", fmood:null, fworth:null,
   delArmed:false, smsBal:null, smsHash:null, fromInbox:null, inboxOpen:false, capBusy:false, cut:0, extra:0, proj:null,
@@ -1241,7 +1241,7 @@ function pairUp(t){
 // ---------- auto-capture: MacroDroid -> your Google Sheet -> Sente ----------
 function randomKey(){const a=new Uint8Array(12);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,"0")).join("")}
 function capScript(){return [
-'// Sente v2: MacroDroid posts each MoMo/Airtel SMS to the "inbox" tab; Sente collects them',
+'// Sente v2: MacroDroid or an SMS forwarder app posts each MoMo/Airtel SMS to the "inbox" tab; Sente collects them',
 '// and keeps a daily copy of all your Sente data in the "sente-backup" tab.',
 'var KEY = "'+S.cfg.capKey+'";',
 'function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }',
@@ -1265,6 +1265,8 @@ function capScript(){return [
 '      return out_({ok: true, saved: body.length});',
 '    }',
 '    var text = body.trim();',
+'    // SMS forwarder apps send JSON such as {"from":"...","text":"..."}: keep only the message.',
+'    if (text.charAt(0) === "{") { try { var j = JSON.parse(text); text = String(j.text || j.body || j.message || "").trim(); } catch (err) {} }',
 '    if (!text) return out_({ok: false, error: "empty"});',
 '    var ib = tab_("inbox"), last = ib.getLastRow();',
 '    if (last > 0) {',
