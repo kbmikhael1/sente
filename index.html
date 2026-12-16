@@ -724,7 +724,7 @@ const RATE_SRC=[
   {name:"Currency API",url:"https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json",pick:j=>j.usd&&{rate:j.usd.ugx,date:j.date}}];
 const BOU_URL="https://www.bou.or.ug/bouwebsite/FinancialMarkets/";
 const KEY="sente.v1";
-const APP_VERSION="28 (16 Dec 2026)";
+const APP_VERSION="29 (16 Dec 2026)";
 const S = { tx:new Map(), cfg:clone(DEFAULT_CFG), storageOk:true,
   tab:"home", month:monthKey(new Date()), filter:"all", q:"", editing:null, ftype:"expense", fcat:"food", fmood:null, fworth:null,
   delArmed:false, smsBal:null, smsHash:null, fromInbox:null, inboxOpen:false, capBusy:false, cut:0, extra:0, proj:null,
@@ -1307,10 +1307,11 @@ function ingest(rows){
   const near=(x,t,ms)=>Math.abs((x.ts||0)-(t.ts||0))<=ms;
   let n=0;
   // A notification can hold several messages at once (Google Messages groups them): split them apart first.
-  const parts=[]; for(const r of rows)for(const text of splitMsgs(r.text))parts.push({text,at:r.at});
+  // A row already logged under its old fingerprint (before JSON was unwrapped) is skipped, so it isn't logged twice.
+  const parts=[]; for(const r of rows)for(const text of splitMsgs(r.text))parts.push({text,at:r.at,rh:smsHash(String(r.text||""))});
   let seq=0;
   for(const r of parts.sort((a,b)=>(Date.parse(a.at)||0)-(Date.parse(b.at)||0))){seq++;
-    const text=String(r.text||""),h=smsHash(text); if(seen.has(h))continue; seen.add(h);
+    const text=String(r.text||""),h=smsHash(text); if(seen.has(h)||(r.rh!==h&&seen.has(r.rh)))continue; seen.add(h);
     const p=parseSms(text);
     // Keep messages Sente can't read or can't be sure about, so they can be checked and read again after a fix.
     if(!p||p.weak){S.cfg.capUnread=[...(S.cfg.capUnread||[]).filter(u=>u.hash!==h),{hash:h,text:text.slice(0,600),at:r.at}].slice(-100);continue}
@@ -1409,7 +1410,12 @@ function syncOpenings(){for(const a of wallets()){const m=marksOf(a.id)[0];if(m)
 // Two notifications can also arrive glued together with only spaces: a line is cut wherever a new message usually starts,
 // and the pieces go through the same rule, so a piece only stands alone when it's a complete payment itself.
 const MSG_START=/(?=\b(?:Y'?ello\b|You have (?:sent|received|paid|withdrawn|deposited|bought|transferred)\b|You(?:'ve| have) received\b|You sent\b|Dear (?:customer|valued)\b|Payment of UGX|Sent UGX|Received UGX|Withdrawn UGX|Cash (?:in|out) of UGX|Transaction (?:of|for) UGX))/i;
+// SMS forwarder apps wrap the message in JSON ({"from":..,"text":..,"receivedStamp":..}). An older Sheet script stores it as is,
+// so keep only the message: words in the other fields ("receivedStamp") must never be read as part of it.
+function unwrapMsg(raw){const s=String(raw||"").trim();if(s.charAt(0)!=="{")return String(raw||"");
+  try{const j=JSON.parse(s),m=j&&(j.text||j.body||j.message);return typeof m==="string"&&m.trim()?m:String(raw)}catch(_){return String(raw)}}
 function splitMsgs(raw){
+  raw=unwrapMsg(raw);
   const lines=String(raw||"").split(/\r?\n+/).map(s=>s.trim()).filter(Boolean).flatMap(l=>l.split(MSG_START).map(s=>s.trim()).filter(Boolean));
   if(lines.length<2)return [String(raw||"")];
   const segs=[]; let cur="", full=false;
