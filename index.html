@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -248,6 +248,22 @@ button.li:active{background:var(--sunk)}
 .navrow b{font-size:16px}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
 .kv:first-child{border-top:0}
+.dsum .dsbal{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:end}
+.dsum .dsbal>div:last-child{text-align:right}
+.dsum .dsbal b{display:block;font-family:var(--display);font-size:19px;line-height:1.2;margin-top:2px;overflow-wrap:anywhere}
+.dsum .arrow{color:var(--muted);padding-bottom:3px}
+.dsum .dschg{font-size:12.5px;color:var(--muted);margin-top:4px}
+.dsum .dschg.up{color:var(--good)}
+.dsum .dslines{margin-top:8px}
+.dsum .dsl{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.dsum .dsl small{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
+.dsum .dsl b{font-weight:600;white-space:nowrap}
+.dsum .dsl .inc{color:var(--good)}
+.dsum .dsw{margin-top:4px;border-top:1px solid var(--line)}
+.dsum .dsw summary{cursor:pointer;padding:9px 0;font-size:13px;font-weight:600;color:var(--muted)}
+.dsum .dsw .dsl{border-top:1px dashed var(--line)}
+.day.tap{width:100%;border:0;background:none;font:inherit;font-size:12.5px;font-weight:600;color:var(--muted);text-align:left;cursor:pointer}
+.day.tap .go{opacity:.6;margin-left:4px}
 .kv span:last-child{font-variant-numeric:tabular-nums;text-align:right}
 .swatch{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;vertical-align:0}
 .note{font-size:12.5px;color:var(--muted);margin:0}
@@ -724,7 +740,7 @@ const RATE_SRC=[
   {name:"Currency API",url:"https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json",pick:j=>j.usd&&{rate:j.usd.ugx,date:j.date}}];
 const BOU_URL="https://www.bou.or.ug/bouwebsite/FinancialMarkets/";
 const KEY="sente.v1";
-const APP_VERSION="29 (16 Dec 2026)";
+const APP_VERSION="30 (17 Dec 2026)";
 const S = { tx:new Map(), cfg:clone(DEFAULT_CFG), storageOk:true,
   tab:"home", month:monthKey(new Date()), filter:"all", q:"", editing:null, ftype:"expense", fcat:"food", fmood:null, fworth:null,
   delArmed:false, smsBal:null, smsHash:null, fromInbox:null, inboxOpen:false, capBusy:false, cut:0, extra:0, proj:null,
@@ -907,6 +923,78 @@ function dailyMaps(){
   for(const t of S.tx.values()){if(!t.date)continue;any.add(t.date);const o=outOf(t);if(o)out[t.date]=(out[t.date]||0)+o}
   return {out,any};
 }
+// ---------- day summary: a statement for one day (start balance, what moved, end balance, what stood out) ----------
+// Balances of every account from all entries dated before iso (inclusive=false) or up to and including it.
+function balancesAt(iso,inclusive){
+  const b={}; S.cfg.accounts.forEach(a=>b[a.id]=Number(a.opening)||0);
+  for(const t of S.tx.values()){if(!t.date||(inclusive?t.date>iso:t.date>=iso))continue;
+    const amt=Number(t.amount)||0, fee=Number(t.fee)||0; if(!(t.acct in b))b[t.acct]=0;
+    if(t.type==="income")b[t.acct]+=amt-fee;
+    else if(t.type==="expense")b[t.acct]-=amt+fee;
+    else if(t.type==="transfer"){b[t.acct]-=amt+fee;if(!(t.toAcct in b))b[t.toAcct]=0;b[t.toAcct]+=amt}}
+  return b;
+}
+// Every entry of the day sorted into what it did to your wallets, so start + each line = end, like a bank statement.
+function dayModel(iso){
+  const W=new Set(wallets().map(a=>a.id)), kindOf=id=>{const a=S.cfg.accounts.find(x=>x.id===id);return a?a.kind:null};
+  const list=allTx().filter(t=>t.date===iso).sort(byTime), b0=balancesAt(iso,false), b1=balancesAt(iso,true);
+  const m={iso,list,inc:0,incN:0,incCat:{},spent:0,spentN:0,spentCat:{},credit:0,fees:0,borrowed:0,repaid:0,lent:0,back:0,moved:0,moveN:0,toSave:0,fromSave:0,regret:0,big:null};
+  const sav=id=>{const a=S.cfg.accounts.find(x=>x.id===id);return !!a&&!spendable(a)};
+  for(const t of list){const a=Number(t.amount)||0,f=Number(t.fee)||0,inW=W.has(t.acct);
+    if(inW&&f)m.fees+=f;
+    if(t.type==="income"){if(inW){m.inc+=a;m.incN++;m.incCat[t.cat]=(m.incCat[t.cat]||0)+a}}
+    else if(t.type==="expense"){m.spentN++;m.spentCat[t.cat]=(m.spentCat[t.cat]||0)+a;if(inW)m.spent+=a;else m.credit+=a;
+      if(t.worth==="regret")m.regret++; if(!m.big||a>Number(m.big.amount))m.big=t}
+    else if(t.type==="transfer"){const toW=W.has(t.toAcct);
+      if(inW&&toW){m.moved+=a;m.moveN++;if(sav(t.toAcct)&&!sav(t.acct))m.toSave+=a;if(sav(t.acct)&&!sav(t.toAcct))m.fromSave+=a}
+      else if(inW){if(kindOf(t.toAcct)==="lent")m.lent+=a;else m.repaid+=a}
+      else if(toW){if(kindOf(t.acct)==="lent")m.back+=a;else m.borrowed+=a}}}
+  const ws=wallets().map(a=>({a,s:b0[a.id]||0,e:b1[a.id]||0})).filter(w=>Math.round(w.s)||Math.round(w.e)||list.some(t=>t.acct===w.a.id||t.toAcct===w.a.id));
+  m.ws=ws.sort((x,y)=>y.e-x.e); m.start=ws.reduce((s,w)=>s+w.s,0); m.end=ws.reduce((s,w)=>s+w.e,0);
+  m.out=m.spent+m.credit+m.fees; return m;
+}
+// Your usual spending day: the average over the 30 days before this one (only days since you started logging).
+function usualDay(iso){
+  const f=firstDate(); if(!f||f>=iso)return null; const {out}=dailyMaps(); let n=0,sum=0;
+  for(let i=1;i<=30;i++){const d=isoDate(addDays(parseIso(iso),-i));if(d<f)break;n++;sum+=out[d]||0}
+  return n>=7?sum/n:null;
+}
+function dayNotes(m){
+  const n=[], u=usualDay(m.iso), t0=isoDate(new Date());
+  if(m.big&&m.spentN>1)n.push("Biggest spend: <b>"+ugx(m.big.amount)+"</b> on "+esc(m.big.note||CATNAME[m.big.cat]||"an entry")+(knownTime(m.big)?" at "+hm(m.big.ts):""));
+  if(!m.out&&m.iso<t0)n.push("A no-spend day 🧘");
+  else if(u&&m.out){const r=m.out/u;if(r>=1.5)n.push("About <b>"+(r<10?r.toFixed(1).replace(/\.0$/,""):Math.round(r))+"×</b> your usual day ("+ugx(u)+")");else if(r<=.5)n.push("Lighter than your usual day ("+ugx(u)+")")}
+  if(m.credit)n.push("<b>"+ugx(m.credit)+"</b> was bought on credit, so it's added to what you owe instead of leaving a wallet");
+  if(m.toSave)n.push("You put <b>"+ugx(m.toSave)+"</b> into savings");
+  if(m.fees&&m.out&&m.fees>=m.out*.05)n.push("Charges took <b>"+ugx(m.fees)+"</b>, "+Math.round(m.fees/m.out*100)+"% of what left");
+  if(m.regret)n.push(m.regret+" spend"+(m.regret===1?"":"s")+" tagged as a regret 👎");
+  for(const a of debts())if(a.due===m.iso)n.push(esc(a.name)+" was due this day");
+  return n.slice(0,3);
+}
+function topCats(o,k){return Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,k).map(c=>esc(short(CATNAME[c[0]]||c[0])))}
+function daySummary(iso){
+  const t0=isoDate(new Date()), f=firstDate(); if(iso>t0||!f||iso<f)return "";
+  const m=dayModel(iso), isToday=iso===t0, ch=m.end-m.start;
+  const sgn=v=>(v>0?"+":v<0?"−":"")+plain(Math.abs(v));
+  const line=(label,sub,v)=>'<div class="dsl"><span>'+label+(sub?'<small>'+sub+'</small>':'')+'</span><b class="num'+(v>0?' inc':'')+'">'+sgn(v)+'</b></div>';
+  let h='<div class="card dsum"><div class="dsbal"><div><span class="label">Start of day</span><b class="num">'+ugx(m.start)+'</b></div><span class="arrow" aria-hidden="true">→</span><div><span class="label">'+(isToday?"Now":"End of day")+'</span><b class="num">'+ugx(m.end)+'</b></div></div>';
+  h+='<div class="dschg'+(ch>0?' up':ch<0?' down':'')+'">'+(Math.round(ch)?(ch>0?"Up ":"Down ")+ugx(Math.abs(ch))+" across your wallets":"No change across your wallets")+'</div>';
+  if(!m.list.length)return h+'<p class="note" style="margin:8px 0 0">Nothing was logged this day.</p></div>';
+  let r="";
+  if(m.inc)r+=line("Received",m.incN+" · "+topCats(m.incCat,2).join(", "),m.inc);
+  if(m.spent||m.credit)r+=line("Spent",m.spentN+" · "+topCats(m.spentCat,3).join(", ")+(m.credit?" · "+compact(m.credit)+" on credit":""),-m.spent);
+  if(m.fees)r+=line("Charges","",-m.fees);
+  if(m.borrowed)r+=line("Borrowed","",m.borrowed);
+  if(m.repaid)r+=line("Paid back on loans","",-m.repaid);
+  if(m.lent)r+=line("Lent out","",-m.lent);
+  if(m.back)r+=line("Paid back to you","",m.back);
+  if(m.moveN)r+='<div class="dsl"><span>Moved between wallets<small>'+m.moveN+' move'+(m.moveN===1?'':'s')+(m.fromSave?' · '+compact(m.fromSave)+' out of savings':'')+' · no change to the total</small></span><b class="num muted">'+plain(m.moved)+'</b></div>';
+  h+='<div class="dslines">'+r+'</div>';
+  if(m.ws.length>1)h+='<details class="dsw"><summary>Each wallet</summary>'+m.ws.map(w=>{const d=w.e-w.s;return '<div class="dsl"><span>'+esc(w.a.name)+'<small>'+plain(w.s)+' → '+plain(w.e)+'</small></span><b class="num'+(d>0?' inc':'')+'">'+(Math.round(d)?sgn(d):"–")+'</b></div>'}).join("")+'</details>';
+  const notes=dayNotes(m); if(notes.length)h+='<div class="say">'+notes.join("<br>")+'</div>';
+  return h+'</div>';
+}
+
 // Start of the analysis window: the last 90 days, or since the first entry if that is later.
 function windowStart(){const f=firstDate();if(!f)return null;const w=addDays(today0(),-89),s=parseIso(f);return s>w?s:w}
 
@@ -2545,10 +2633,12 @@ function txRow(t){
     '<span class="mid"><div>'+esc(title)+'</div><div class="sub">'+esc(sub)+'</div></span>'+
     '<span class="amt'+(isIn?" in":"")+'">'+amt+fee+'</span></button>';
 }
-function txGroups(list){
+// Each day's heading opens that day's summary in the calendar (plain text when the summary is already showing).
+function txGroups(list,noTap){
   if(!list.length)return "";
-  let html="",cur=null,buf=[],tot=0;
-  const flush=()=>{if(cur)html+='<div class="day"><span>'+esc(dayLabel(cur))+'</span><span class="num">'+(tot?"−"+plain(tot):"")+'</span></div><div class="txgroup">'+buf.join("")+'</div>'};
+  let html="",cur=null,buf=[],tot=0; const t0=isoDate(new Date()), f=firstDate();
+  const flush=()=>{if(!cur)return; const tap=!noTap&&cur<=t0&&f&&cur>=f, tag=tap?'button':'div';
+    html+='<'+tag+' class="day'+(tap?' tap" data-day="'+cur+'" aria-label="Summary of '+esc(dayLabel(cur))+'"':'"')+'><span>'+esc(dayLabel(cur))+(tap?'<span class="go">›</span>':'')+'</span><span class="num">'+(tot?"−"+plain(tot):"")+'</span></'+tag+'><div class="txgroup">'+buf.join("")+'</div>'};
   for(const t of list){
     if(t.date!==cur){flush();cur=t.date;buf=[];tot=0}
     buf.push(txRow(t)); tot+=outOf(t);
@@ -2632,7 +2722,7 @@ function renderHome(){
 function renderActivity(){
   const v=document.getElementById("v-activity");
   const f=[["all","All"],["expense","Spent"],["income","Received"],["transfer","Moves"]];
-  v.innerHTML='<h1 class="ptitle">'+esc(pLabel(true))+'</h1>'+
+  v.innerHTML='<h1 class="ptitle">'+esc(pLabel(true))+'</h1>'+(S.pk==="day"?daySummary(S.pd):'')+
     '<input type="search" id="a-q" placeholder="Search notes, categories, accounts" value="'+esc(S.q)+'" aria-label="Search">'+
     '<div class="chips">'+f.map(([k,l])=>'<button class="chip" data-filter="'+k+'" aria-pressed="'+(S.filter===k)+'">'+l+'</button>').join("")+'</div>'+
     '<select id="a-cat" aria-label="Category"><option value="">All categories</option>'+[...allExp(),...INC].filter(([c])=>pTx().some(t=>t.cat===c)||S.catf===c).map(([c,n])=>'<option value="'+c+'"'+(S.catf===c?' selected':'')+'>'+esc(n)+'</option>').join("")+'</select>'+
@@ -2913,7 +3003,7 @@ function calFull(){
   h+='<div class="card" style="padding:12px">'+g+'<div class="legend" style="margin-top:10px"><span><i style="background:var(--good);opacity:.4"></i>No spending</span><span><i style="background:var(--accent);opacity:.35"></i>Light</span><span><i style="background:var(--accent)"></i>Heavy</span></div></div>';
   h+='<div class="card"><div class="kv"><span>Spent this month</span><b>'+ugx(ms.out)+'</b></div><div class="kv"><span>No-spend days</span><b>'+ns+' of '+days+'</b></div>'+(days?'<div class="kv"><span>Daily average</span><b>'+ugx(ms.out/days)+'</b></div>':'')+'</div>';
   const dl=sortTx(allTx().filter(t=>t.date===sel)), dv=out[sel]||0;
-  h+='<div><div class="row"><h2>'+esc(dayLabel(sel))+'</h2><span class="num">'+(dv?"−"+plain(dv):"")+'</span></div>'+(dl.length?txGroups(dl):'<div class="card empty" style="padding:18px"><b>No entries</b>'+(sel>t0?"That's still ahead.":"Nothing logged that day.")+'</div>')+
+  h+='<div><div class="row"><h2>'+esc(dayLabel(sel))+'</h2><span class="num">'+(dv?"−"+plain(dv):"")+'</span></div>'+daySummary(sel)+(dl.length?txGroups(dl,true):'<div class="card empty" style="padding:18px"><b>No entries</b>'+(sel>t0?"That's still ahead.":"Nothing logged that day.")+'</div>')+
     '<button class="btn ghost" data-openday="'+sel+'" style="width:100%;margin-top:10px">Show this day across the app</button></div>';
   return h;
 }
@@ -3561,7 +3651,7 @@ document.addEventListener("click",e=>{
   if((x=T("[data-plantab]"))){S.planTab=x.dataset.plantab;if(S.view&&!x.closest("#v-plan"))closeAllViews();if(S.tab!=="plan")go("plan");else render();return}
   if((x=T("[data-instab]"))){S.insTab=x.dataset.instab;render();enterFx($("v-insights"));return}
   if((x=T("[data-story]"))){openStory(x.dataset.story);return}
-  if((x=T("[data-day]"))){openView("cal",x.dataset.day);return}
+  if((x=T("[data-day]"))){if(S.view&&S.view.kind==="cal"){S.sel=x.dataset.day;paintView();return}openView("cal",x.dataset.day);return}
   if((x=T("[data-calday]"))){S.sel=x.dataset.calday;paintView();return}
   if((x=T("[data-calnav]"))){const k=shiftMonth(S.sel.slice(0,7),Number(x.dataset.calnav)),d=Math.min(Number(S.sel.slice(8)),daysIn(k));S.sel=k+"-"+pad(d);paintView();return}
   if((x=T("[data-bucket]"))){S.sel=Number(x.dataset.bucket);paintView();return}
