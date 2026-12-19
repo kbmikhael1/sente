@@ -1,0 +1,35 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'ug.sente.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'ug.sente.app'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // Every build is signed with the same key (debug.keystore, in this folder), so a newer APK installs over the old one
+    // and keeps your data. Without it, each build gets a fresh key and Android refuses the update.
+    signingConfigs {
+        sente {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.sente }
+        release { signingConfig signingConfigs.sente; minifyEnabled false }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
