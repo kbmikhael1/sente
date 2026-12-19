@@ -156,6 +156,7 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:6px 0 2px}
 .addcat{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px}
 .budrow{display:grid;grid-template-columns:1fr 130px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .budrow:last-child{border-bottom:0}
+.budrow .carrysel{grid-column:1/-1;font-size:13px;padding:6px 8px;color:var(--muted)}
 .budrow .meter{margin-top:6px;height:6px}
 .goal{display:grid;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
 .goal:last-child{border-bottom:0}
@@ -300,6 +301,10 @@ details.card[open]>summary::after{transform:rotate(90deg)}
 #more-box>summary::-webkit-details-marker{display:none}
 #more-box[open]>summary{margin-bottom:12px}
 #more-box .in2{display:grid;gap:14px}
+.splitrows{display:grid;gap:8px}
+.splitrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:8px;align-items:center}
+.splitrow button{background:none;border:0;color:var(--muted);font-size:18px;padding:4px 6px}
+.morefonts>summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accent);padding:6px 2px;margin-bottom:12px}
 
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);
   padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -405,7 +410,9 @@ button.hero{display:block;width:100%;text-align:left;border:0;font:inherit;curso
 .hero .why{font-size:12.5px;opacity:.72}
 .hero .split{margin-top:18px;gap:0;border-top:1px solid rgba(255,255,255,.16);padding-top:14px}
 .hero .split div{background:none;border-radius:0;padding:0}
-.hero .split div+div{padding-left:16px;border-left:1px solid rgba(255,255,255,.16)}
+.hero .split div+div,.hero .split span+div{padding-left:16px;border-left:1px solid rgba(255,255,255,.16)}
+.hero .split .tapbal{display:block;min-width:0;overflow-wrap:anywhere;border-radius:10px;cursor:pointer}
+.hero .split .tapbal:active{background:rgba(255,255,255,.08)}
 .hero .split b{font-size:15.5px;margin-top:3px}
 .hero .split b.neg{color:#FFB4A8}
 .alertrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:13px 16px;color:var(--fg);margin-top:-8px}
@@ -648,7 +655,9 @@ nav.tabs button{font-weight:800}
     </div>
     <details class="orig" id="orig-box" hidden><summary>From this message</summary><p id="orig-text"></p></details>
     <div class="field" id="cat-field"><label>Category</label><div class="chips" id="f-cats"></div>
-      <div class="addcat" id="newcat-box" hidden><input id="f-newcat" type="text" maxlength="40" placeholder="Name the new category" aria-label="New category name"><button type="button" class="btn ghost" id="f-addcat">Add</button></div></div>
+      <div class="addcat" id="newcat-box" hidden><input id="f-newcat" type="text" maxlength="40" placeholder="Name the new category" aria-label="New category name"><button type="button" class="btn ghost" id="f-addcat">Add</button></div>
+      <div id="split-box" hidden><div id="split-rows" class="splitrows"></div><div class="row" style="margin-top:6px"><button type="button" class="linkbtn" id="split-add">＋ Another part</button><span class="small" id="split-left"></span></div></div>
+      <button type="button" class="linkbtn" id="split-btn" style="margin-top:6px">✂️ Split across categories</button></div>
     <div class="grid2">
       <div class="field"><label for="f-acct-pick" id="f-acct-label">Paid from</label><select id="f-acct" hidden tabindex="-1" aria-hidden="true"></select><select id="f-acct-pick"></select><select id="f-acct-debt" class="debtpick" hidden aria-label="Which loan or debt"></select></div>
       <div class="field" id="to-field" hidden><label for="f-to-pick">Moved to</label><select id="f-to" hidden tabindex="-1" aria-hidden="true"></select><select id="f-to-pick"></select><select id="f-to-debt" class="debtpick" hidden aria-label="Which loan or debt"></select></div>
@@ -740,7 +749,7 @@ const RATE_SRC=[
   {name:"Currency API",url:"https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json",pick:j=>j.usd&&{rate:j.usd.ugx,date:j.date}}];
 const BOU_URL="https://www.bou.or.ug/bouwebsite/FinancialMarkets/";
 const KEY="sente.v1";
-const APP_VERSION="30 (17 Dec 2026)";
+const APP_VERSION="31 (19 Dec 2026)";
 const S = { tx:new Map(), cfg:clone(DEFAULT_CFG), storageOk:true,
   tab:"home", month:monthKey(new Date()), filter:"all", q:"", editing:null, ftype:"expense", fcat:"food", fmood:null, fworth:null,
   delArmed:false, smsBal:null, smsHash:null, fromInbox:null, inboxOpen:false, capBusy:false, cut:0, extra:0, proj:null,
@@ -775,7 +784,8 @@ function parseAmt(s){
 }
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function dayLabel(iso){const t=isoDate(new Date()),y=isoDate(new Date(Date.now()-864e5));if(iso===t)return"Today";if(iso===y)return"Yesterday";
-  return parseIso(iso).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}
+  const d=parseIso(iso), o={weekday:"short",day:"numeric",month:"short"}; if(d.getFullYear()!==new Date().getFullYear())o.year="numeric";
+  return d.toLocaleDateString("en-GB",o)}
 function acctName(id){const a=S.cfg.accounts.find(x=>x.id===id);return a?a.name:"Removed account"}
 function short(name){return String(name).split(/ \(| &/)[0]}
 // Times: every entry carries ts (when it happened) and, from now on, at (when it was logged in Sente).
@@ -813,7 +823,7 @@ function shiftPeriod(n){
 function sumList(list){
   let spent=0,got=0,fees=0; const byCat={};
   for(const t of list){const amt=Number(t.amount)||0;fees+=Number(t.fee)||0;
-    if(t.type==="expense"){spent+=amt;byCat[t.cat]=(byCat[t.cat]||0)+amt}else if(t.type==="income")got+=amt}
+    if(t.type==="expense"){spent+=amt;for(const p of txParts(t))byCat[p.cat]=(byCat[p.cat]||0)+p.amount}else if(t.type==="income")got+=amt}
   return {spent,got,fees,out:spent+fees,byCat};
 }
 // Spending buckets for the period's bar chart: days of a month, or months of a year.
@@ -826,6 +836,9 @@ function buckets(){
 }
 function sortTx(a){return a.sort((x,y)=>x.date<y.date?1:x.date>y.date?-1:(y.ts||0)-(x.ts||0))}
 function subMonthly(s){return s.cur==="USD"?(Number(s.amount)||0)*(Number(S.cfg.usdRate)||0):(Number(s.amount)||0)}
+// The categories an entry counts toward. A split spend (one payment, several categories) counts each part in its own category.
+function txParts(t){return t.type==="expense"&&Array.isArray(t.split)&&t.split.length>1?t.split:[{cat:t.cat,amount:Number(t.amount)||0}]}
+function hasCat(t,c){return t.cat===c||(Array.isArray(t.split)&&t.split.some(p=>p.cat===c))}
 function outOf(t){return (t.type==="expense"?Number(t.amount)||0:0)+(Number(t.fee)||0)}
 function inOf(t){return t.type==="income"?Number(t.amount)||0:0}
 function firstDate(){let m=null;for(const t of S.tx.values())if(t.date&&(!m||t.date<m))m=t.date;return m}
@@ -852,6 +865,8 @@ function cleanData(r){
   if(cfg.plan&&(typeof cfg.plan!=="object"||!cfg.plan.start||!cfg.plan.end||!(Number(cfg.plan.amount)>0)))cfg.plan=null;
   // Your own categories must be known before entries are checked, or their entries would fall back to "Other".
   const ct=cfg.cats; ct.custom=(Array.isArray(ct.custom)?ct.custom:[]).filter(x=>x&&typeof x.id==="string"&&/^c_/.test(x.id)&&typeof x.name==="string"&&x.name.trim());
+  if(!cfg.carry||typeof cfg.carry!=="object"||Array.isArray(cfg.carry))cfg.carry={};
+  for(const [c,v] of Object.entries(cfg.carry))if(!v||!/^(under|both)$/.test(v.mode)||!/^\d{4}-\d{2}$/.test(v.from||""))delete cfg.carry[c];
   ct.hidden=(Array.isArray(ct.hidden)?ct.hidden:[]).filter(h=>typeof h==="string"&&h!=="other"); if(!ct.names||typeof ct.names!=="object"||Array.isArray(ct.names))ct.names={};
   applyCats(cfg);
   const tx=[], ids=new Set(), num=v=>typeof v==="string"?parseAmt(v):Number(v);
@@ -863,31 +878,132 @@ function cleanData(r){
     if(!t.id||ids.has(t.id))t.id=uid(); ids.add(t.id);
     if(!t.cat||!CATNAME[t.cat])t.cat=t.type==="transfer"?"transfer":t.type==="income"?"other_in":"other";
     if(t.mood&&!MOOD[t.mood])delete t.mood;
+    // A split must be two or more real parts that add up to the amount; anything else is dropped and the entry keeps its main category.
+    if(t.split!=null){const sp=Array.isArray(t.split)&&t.type==="expense"?t.split.filter(p=>p&&CATNAME[p.cat]&&Number(p.amount)>0).map(p=>({cat:p.cat,amount:Math.round(Number(p.amount))})):[];
+      if(sp.length>1&&Math.abs(sp.reduce((a,p)=>a+p.amount,0)-t.amount)<1)t.split=sp;else delete t.split}
     t.ts=Number(t.ts)||parseIso(t.date).getTime(); tx.push(t)}
   return {tx,cfg};
 }
-function load(){
-  let raw=null; try{raw=localStorage.getItem(KEY)}catch(e){S.storageOk=false;return}
-  if(!raw)return;
-  try{const r=JSON.parse(raw), c=cleanData(r); S.tx=new Map(c.tx.map(t=>[t.id,t])); S.cfg=c.cfg;
-    // Older versions threw away messages they couldn't read: fetch the whole Sheet once more. Fingerprints stop duplicates.
-    if(!r.cfg||r.cfg.capV!==2){S.cfg.capSince=0;S.cfg.capSeen=[];S.cfg.capV=2}
-    // Inbox items used to hold the raw reading; they now hold the entry ready to add.
-    S.cfg.inbox=(S.cfg.inbox||[]).map(i=>i&&i.t?i:(i&&i.p&&i.p.amount?{id:i.id,hash:i.hash,text:i.text,at:i.at,t:txFromSms(i.p,i.text,i.at)}:null)).filter(Boolean)}
-  // Unreadable: keep a copy so nothing is lost, start fresh, and say so.
-  catch(e){try{localStorage.setItem(KEY+".unreadable."+Date.now(),raw)}catch(_){} S.loadBroken=true}
+// Since version 31 everything lives in the phone browser's own database (IndexedDB). Each entry is its own record,
+// so a save writes only what changed, and there's no 5 MB ceiling. The first open of version 31 copies the old store
+// across, reads the copy back to check it, and only then switches over. The old store is kept 30 days as a fallback.
+const DB_NAME="sente", DB_V=1, MOVED="sente.movedToDb";
+// mode: "loading" until Sente has read your data (nothing is saved before that), "db" on the database,
+// "local" if the database can't be used on this phone (Sente then keeps using the old store, as before).
+const DB={db:null,mode:"loading",written:new Map(),cfgJson:null,chain:Promise.resolve(true),movedAt:null};
+function idbReq(r){return new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+function idbDone(tr){return new Promise((ok,no)=>{tr.oncomplete=()=>ok();tr.onerror=()=>no(tr.error||new Error("write failed"));tr.onabort=()=>no(tr.error||new Error("write stopped"))})}
+function openDb(){
+  return new Promise((ok,no)=>{let r;try{r=indexedDB.open(DB_NAME,DB_V)}catch(e){no(e);return}
+    r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains("tx"))db.createObjectStore("tx",{keyPath:"id"});if(!db.objectStoreNames.contains("kv"))db.createObjectStore("kv")};
+    r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error("blocked"))});
+}
+async function readDb(db){
+  const tr=db.transaction(["tx","kv"],"readonly"),kv=tr.objectStore("kv");
+  const [tx,cfg,meta]=await Promise.all([idbReq(tr.objectStore("tx").getAll()),idbReq(kv.get("cfg")),idbReq(kv.get("meta"))]);
+  return {tx:tx||[],cfg,meta};
+}
+// Puts the whole data set in one go: either all of it lands, or none of it does.
+async function writeAll(db,tx,cfg,meta){
+  const tr=db.transaction(["tx","kv"],"readwrite"),st=tr.objectStore("tx"),kv=tr.objectStore("kv");
+  st.clear(); for(const t of tx)st.put(t); kv.put(cfg,"cfg"); kv.put(meta,"meta");
+  await idbDone(tr);
+}
+// Checks and repairs saved data, then puts it in place (see cleanData).
+function useData(r){
+  const c=cleanData(r); S.tx=new Map(c.tx.map(t=>[t.id,t])); S.cfg=c.cfg;
+  // Older versions threw away messages they couldn't read: fetch the whole Sheet once more. Fingerprints stop duplicates.
+  if(!r.cfg||r.cfg.capV!==2){S.cfg.capSince=0;S.cfg.capSeen=[];S.cfg.capV=2}
+  // Inbox items used to hold the raw reading; they now hold the entry ready to add.
+  S.cfg.inbox=(S.cfg.inbox||[]).map(i=>i&&i.t?i:(i&&i.p&&i.p.amount?{id:i.id,hash:i.hash,text:i.text,at:i.at,t:txFromSms(i.p,i.text,i.at)}:null)).filter(Boolean);
+}
+// The old store (localStorage): read it, and if it can't be read, keep a copy so nothing is lost.
+function loadLocal(){
+  let raw=null; try{raw=localStorage.getItem(KEY)}catch(e){S.storageOk=false;return false}
+  if(!raw)return false;
+  try{useData(JSON.parse(raw));return true}
+  catch(e){try{localStorage.setItem(KEY+".unreadable."+Date.now(),raw)}catch(_){} S.loadBroken=true;return false}
+}
+const plainCopy=o=>JSON.parse(JSON.stringify(o));
+function markWritten(){DB.written=new Map(allTx().map(t=>[t.id,JSON.stringify(t)]));DB.cfgJson=JSON.stringify(S.cfg)}
+async function load(){
+  let db=null; try{db=await openDb()}catch(_){db=null}
+  if(db){
+    try{
+      const d=await readDb(db);
+      if(d.meta&&d.cfg){
+        // Already on the database.
+        try{useData({tx:d.tx,cfg:d.cfg})}catch(_){S.loadBroken=true}
+        DB.db=db;DB.mode="db";DB.movedAt=d.meta.movedAt||null;markWritten();retireOldStore();return;
+      }
+      // First open on the database: bring your records over from the old store.
+      let moved=null; try{moved=Number(localStorage.getItem(MOVED))||null}catch(_){}
+      const had=loadLocal();
+      // The database was emptied (by the phone or a cleared browser) after an earlier move: what loaded is the older copy.
+      if(moved&&had)S.dbReset=moved;
+      if(S.loadBroken){DB.mode="local";return}
+      const tx=allTx().map(plainCopy), cfg=plainCopy(S.cfg), meta={movedAt:Date.now(),from:had?"phone store":"new",n:tx.length,v:APP_VERSION};
+      await writeAll(db,tx,cfg,meta);
+      // Read the copy back and compare it entry by entry before switching over.
+      const back=await readDb(db), ids=new Set(back.tx.map(t=>t.id));
+      if(!back.meta||!back.cfg||back.tx.length!==tx.length||tx.some(t=>!ids.has(t.id)))throw new Error("copy didn't match");
+      DB.db=db;DB.mode="db";DB.movedAt=meta.movedAt;markWritten();
+      try{localStorage.setItem(MOVED,String(meta.movedAt))}catch(_){}
+      return;
+    }catch(_){ /* fall through to the old store */ }
+  }
+  // No database on this phone (or the copy failed): carry on with the old store exactly as before, and try again next time.
+  DB.mode="local"; if(!S.tx.size&&!S.loadBroken)loadLocal();
+}
+// The old store is removed 30 days after the move, once a backup has been made since (a file or the copy in your Sheet).
+function retireOldStore(){
+  try{if(!DB.movedAt||!localStorage.getItem(KEY))return;
+    const backed=Math.max(Number(S.cfg.lastBackup)||0,Number(S.cfg.cloudAt)||0);
+    if(Date.now()-DB.movedAt>30*864e5&&backed>DB.movedAt)localStorage.removeItem(KEY)}catch(_){}
 }
 const SAVE_FAIL="Sente couldn't save that: your phone may be full, or in private browsing. Free up some space and try again.";
+function saveFailed(){S.storageOk=false;S.saveFailAt=Date.now();toast(SAVE_FAIL,null,true);renderStatus()}
+// Saves your data. On the database, only entries that changed since the last save are written, in one go, in the background.
 function persist(){
-  try{localStorage.setItem(KEY,JSON.stringify({v:1,tx:allTx(),cfg:S.cfg}));S.storageOk=true;return true}
-  catch(e){S.storageOk=false;S.saveFailAt=Date.now();toast(SAVE_FAIL,null,true);return false}
+  if(DB.mode==="loading")return false;
+  if(DB.mode==="local"){
+    try{localStorage.setItem(KEY,JSON.stringify({v:1,tx:allTx(),cfg:S.cfg}));S.storageOk=true;return true}
+    catch(e){saveFailed();return false}
+  }
+  persistNow(); return true;
+}
+// The same, for when the caller must know it landed (a restore): resolves true once written, false if it failed.
+function persistNow(){
+  if(DB.mode!=="db")return Promise.resolve(persist());
+  const p=DB.chain.then(flush); DB.chain=p.catch(()=>false); return p;
+}
+async function flush(){
+  const put=[],seen=new Set();
+  for(const t of S.tx.values()){const j=JSON.stringify(t);seen.add(t.id);if(DB.written.get(t.id)!==j)put.push([t.id,j])}
+  const gone=[...DB.written.keys()].filter(id=>!seen.has(id)), cj=JSON.stringify(S.cfg), cfgCh=cj!==DB.cfgJson;
+  if(!put.length&&!gone.length&&!cfgCh)return true;
+  try{
+    const tr=DB.db.transaction(["tx","kv"],"readwrite"),st=tr.objectStore("tx");
+    for(const [,j] of put)st.put(JSON.parse(j)); for(const id of gone)st.delete(id); if(cfgCh)tr.objectStore("kv").put(JSON.parse(cj),"cfg");
+    await idbDone(tr);
+    for(const [id,j] of put)DB.written.set(id,j); for(const id of gone)DB.written.delete(id); if(cfgCh)DB.cfgJson=cj;
+    if(!S.storageOk){S.storageOk=true;renderStatus()}
+    return true;
+  }catch(e){saveFailed();return false}
+}
+// "Forgot PIN": erases Sente on this phone, both stores.
+async function eraseAll(){
+  try{if(DB.db)DB.db.close()}catch(_){}
+  try{await new Promise(r=>{const q=indexedDB.deleteDatabase(DB_NAME);q.onsuccess=q.onerror=q.onblocked=()=>r()})}catch(_){}
+  try{localStorage.removeItem(KEY);localStorage.removeItem(MOVED)}catch(_){}
+  location.reload();
 }
 // Puts restored data in place only once it has been checked, shown and saved; otherwise everything stays as it was.
-function applyRestore(r,keep){
+async function applyRestore(r,keep){
   const c=cleanData(r), before={tx:S.tx,cfg:S.cfg};
   S.tx=new Map(c.tx.map(t=>[t.id,t])); S.cfg=Object.assign(c.cfg,keep||{});
   try{render()}catch(err){S.tx=before.tx;S.cfg=before.cfg;applyCats(S.cfg);render();throw err}
-  if(!persist()){S.tx=before.tx;S.cfg=before.cfg;applyCats(S.cfg);render();toast("That backup is too big to save on this phone. Nothing was changed.",null,true);return null}
+  if(!(await persistNow())){S.tx=before.tx;S.cfg=before.cfg;applyCats(S.cfg);render();toast("That backup couldn't be saved on this phone. Nothing was changed.",null,true);return null}
   return {n:c.tx.length,dropped:r.tx.length-c.tx.length};
 }
 function saveTx(t){S.tx.set(t.id,t);persist();render()}
@@ -913,7 +1029,7 @@ function summary(k){
   for(const t of monthTx(k)){
     const amt=Number(t.amount)||0, fee=Number(t.fee)||0, d=Number(t.date.slice(8,10))-1;
     fees+=fee; if(fee)byDay[d]+=fee;
-    if(t.type==="expense"){spent+=amt;byCat[t.cat]=(byCat[t.cat]||0)+amt;byDay[d]+=amt}
+    if(t.type==="expense"){spent+=amt;for(const p of txParts(t))byCat[p.cat]=(byCat[p.cat]||0)+p.amount;byDay[d]+=amt}
     else if(t.type==="income")got+=amt;
   }
   return {spent,got,fees,out:spent+fees,byCat,byDay};
@@ -943,7 +1059,7 @@ function dayModel(iso){
   for(const t of list){const a=Number(t.amount)||0,f=Number(t.fee)||0,inW=W.has(t.acct);
     if(inW&&f)m.fees+=f;
     if(t.type==="income"){if(inW){m.inc+=a;m.incN++;m.incCat[t.cat]=(m.incCat[t.cat]||0)+a}}
-    else if(t.type==="expense"){m.spentN++;m.spentCat[t.cat]=(m.spentCat[t.cat]||0)+a;if(inW)m.spent+=a;else m.credit+=a;
+    else if(t.type==="expense"){m.spentN++;for(const p of txParts(t))m.spentCat[p.cat]=(m.spentCat[p.cat]||0)+p.amount;if(inW)m.spent+=a;else m.credit+=a;
       if(t.worth==="regret")m.regret++; if(!m.big||a>Number(m.big.amount))m.big=t}
     else if(t.type==="transfer"){const toW=W.has(t.toAcct);
       if(inW&&toW){m.moved+=a;m.moveN++;if(sav(t.toAcct)&&!sav(t.acct))m.toSave+=a;if(sav(t.acct)&&!sav(t.toAcct))m.fromSave+=a}
@@ -1555,7 +1671,7 @@ async function cloudFetch(){const r=await fetch(capLink()+"&action=restore",{cac
 async function cloudPeek(){try{const d=await cloudFetch();if(d&&d.tx.length){S.restoreFound={n:d.tx.length,at:d.at};toast("Found a backup with "+d.tx.length+" entries in your Sheet");if(S.view)paintView();render()}}catch(_){}}
 async function cloudRestore(){
   try{const d=await cloudFetch(); if(!d){toast("No copy in your Sheet yet");return}
-    const res=applyRestore(d,{capUrl:S.cfg.capUrl,capKey:S.cfg.capKey}); if(!res)return;
+    const res=await applyRestore(d,{capUrl:S.cfg.capUrl,capKey:S.cfg.capKey}); if(!res)return;
     S.restoreFound=null; closeView(); render(); toast("Restored "+res.n+" entries from your Sheet"+(res.dropped?" ("+res.dropped+" damaged ones skipped)":""));
   }catch(_){toast("Couldn't read the copy in your Sheet. Nothing was changed.",null,true)}
 }
@@ -1639,7 +1755,7 @@ function gapAction(kind,acct){
 function favourites(){
   const since=isoDate(addDays(today0(),-90)), m={};
   const bills=new Set((S.cfg.subs||[]).map(s=>s.name.toLowerCase()));
-  for(const t of S.tx.values()){if(t.type!=="expense"||t.src==="sms"||t.src==="gap"||!t.date||t.date<since||["subs","rent","utilities","loans"].includes(t.cat)||bills.has((t.note||"").toLowerCase()))continue;
+  for(const t of S.tx.values()){if(t.type!=="expense"||t.split||t.src==="sms"||t.src==="gap"||!t.date||t.date<since||["subs","rent","utilities","loans"].includes(t.cat)||bills.has((t.note||"").toLowerCase()))continue;
     const k=t.cat+"|"+t.amount+"|"+t.acct+"|"+(t.note||"").toLowerCase().trim();
     const e=m[k]||(m[k]={cat:t.cat,amount:t.amount,acct:t.acct,note:t.note||"",n:0,last:0});e.n++;e.last=Math.max(e.last,t.ts||0)}
   return Object.values(m).filter(e=>e.n>=2).sort((a,b)=>b.n-a.n||b.last-a.last).slice(0,8);
@@ -1908,14 +2024,16 @@ function applyTheme(){
   try{document.querySelectorAll('meta[name="theme-color"]').forEach(m=>m.setAttribute("content",p[0]))}catch(_){}
 }
 try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if((S.cfg.theme||"auto")==="auto")applyTheme()})}catch(_){}
+// Personalise: everything about how Sente looks and feels, on one page. Light or dark first, since it's changed most.
 function themeView(){
-  const t=S.cfg.theme||"auto", cur=paletteNow(), dark=darkNow();
-  let h='<div class="group"><div class="label">Colours</div><div class="palgrid">'+PAL_KEYS.map(k=>{const P=PALETTES[k],c=P[dark?"dark":"light"];
+  const t=S.cfg.theme||"auto", cur=paletteNow(), dark=darkNow(), me=S.cfg.me||{};
+  let h='<div class="group"><div class="label">Light or dark</div><div class="list">'+[["auto","Follow my phone"],["light","Light"],["dark","Dark"]].map(([k,l])=>li({title:l,val:t===k?'<b style="color:var(--accent)">✓</b>':'',attr:' data-theme-set="'+k+'"'})).join("")+'</div></div>';
+  h+='<div class="group"><div class="label">Colours</div><div class="palgrid">'+PAL_KEYS.map(k=>{const P=PALETTES[k],c=P[dark?"dark":"light"];
     return '<button class="pal" data-palette="'+k+'" aria-pressed="'+(!S.cfg.palMonthly&&cur===k)+'"><span class="sw"><i style="background:'+c[10]+'"></i><i style="background:'+c[6]+'"></i><i style="background:'+c[9]+'"></i><i style="background:'+c[2]+'"></i></span><b>'+esc(P.name)+'</b><small>'+esc(P.note)+'</small></button>'}).join("")+'</div></div>';
   h+='<div class="list">'+li({title:"Change with the month",sub:S.cfg.palMonthly?"This month: "+esc(PALETTES[cur].name)+". A new palette each month.":"A fresh palette each month, in turn",val:'<span class="chip" style="padding:5px 10px" aria-pressed="'+!!S.cfg.palMonthly+'">'+(S.cfg.palMonthly?"On":"Off")+'</span>',attr:' data-palmonthly'})+'</div>';
-  h+='<div class="list">'+li({title:"Font & text size",sub:esc(fontNow()[1])+" · "+Math.round((Number(S.cfg.textScale)||1)*100)+"%",view:"fonts"})+'</div>';
+  h+='<div class="group"><div class="label">Text and you</div><div class="list">'+li({title:"Font & text size",sub:esc(fontNow()[1])+" · "+Math.round((Number(S.cfg.textScale)||1)*100)+"%",view:"fonts"})+
+    li({title:"Your avatar",sub:me.av?"Face, hair, clothes and the suits you've earned":"Build a look for your profile",view:"avbuild"})+'</div></div>';
   h+='<div class="card"><div class="switchrow"><span><b>Show Dime</b><small>Sente\'s coin buddy. He reacts to how your day is going.</small></span><button type="button" class="switch" role="switch" aria-checked="'+(S.cfg.dime!==false)+'" aria-label="Show Dime" data-dimeset><i></i></button></div></div>';
-  h+='<div class="group"><div class="label">Light or dark</div><div class="list">'+[["auto","Follow my phone"],["light","Light"],["dark","Dark"]].map(([k,l])=>li({title:l,val:t===k?'<b style="color:var(--accent)">✓</b>':'',attr:' data-theme-set="'+k+'"'})).join("")+'</div></div>';
   return h;
 }
 // Wherever this copy of Sente is hosted (yours, or someone else's copy of the template).
@@ -2082,7 +2200,7 @@ function brightSpots(){
   const t0=isoDate(new Date()), list=allTx(), today=list.filter(t=>t.date===t0), st=streaks()||{logCur:0}, nm=firstName(), out=[];
   if(today.some(t=>t.type==="income"))out.push(["party","Money came in today"+(nm?", "+nm:"")+"! Let's make it count."]);
   if(st.logCur>=3)out.push(["party",st.logCur+" days of logging in a row! Rough patch or not, you keep showing up."]);
-  const g=(S.cfg.goals||[]).find(g=>g.target&&g.saved>0&&g.saved<g.target); if(g)out.push(["happy","You've saved "+Math.round(g.saved/g.target*100)+"% of "+g.name+" already. Little by little!"]);
+  const g=(S.cfg.goals||[]).find(g=>g.target&&goalSaved(g)>0&&goalSaved(g)<g.target); if(g)out.push(["happy","You've saved "+Math.round(goalSaved(g)/g.target*100)+"% of "+g.name+" already. Little by little!"]);
   if(today.length)out.push(["happy","Thanks for logging today"+(nm?", "+nm:"")+". Knowing where it goes is how we turn this around."]);
   if(new Date().getHours()>=12&&!today.some(t=>t.type==="expense"))out.push(["happy","Nothing spent yet today. That helps a lot!"]);
   return out;
@@ -2152,6 +2270,7 @@ const FONTS=[["nunito","Nunito","wght@400..900","Round and friendly (default)"],
   ["lexend","Lexend","wght@400..800","Made for easy reading"],["sora","Sora","wght@400..800","Wide and techy"],["figtree","Figtree","wght@400..800","Friendly and clean"],
   ["urbanist","Urbanist","wght@400..800","Tall and elegant"],["comfortaa","Comfortaa","wght@400..700","Very round"],["atkinson","Atkinson Hyperlegible","wght@400;700","Easiest to tell letters apart"],
   ["space","Space Grotesk","wght@400..700","Quirky"],["lora","Lora","wght@400..700","Book-like serif"],["merriweather","Merriweather","wght@400;700;900","Classic serif"]];
+const FONT_PICKS=["nunito","jakarta","inter","lexend","atkinson","lora"];
 const fontUrl=list=>"https://fonts.googleapis.com/css2?"+list.map(F=>"family="+F[1].replace(/ /g,"+")+":"+F[2]).join("&")+"&display=swap";
 function fontNow(){return FONTS.find(F=>F[0]===S.cfg.font)||FONTS[0]}
 function applyFont(){
@@ -2167,8 +2286,12 @@ function fontsView(){
   let h='<div class="card"><div class="row"><b>Text size</b><b class="num" id="ts-l">'+z+'%</b></div>'+
     '<input type="range" id="ts" min="85" max="130" step="5" value="'+z+'" aria-label="Text size" style="width:100%;margin-top:10px">'+
     '<div class="row small muted"><span>Smaller</span><span>Bigger</span></div></div>';
-  h+='<div class="group"><div class="label">Font</div><div class="list">'+FONTS.map(F=>'<button class="li fontrow" data-font="'+F[0]+'" aria-pressed="'+(F[0]===cur)+'" style="font-family:\''+F[1]+'\',system-ui,sans-serif">'+
-    '<span class="t"><div style="font-weight:700;font-size:16.5px">'+esc(F[1])+'</div><small>'+esc(F[3])+' · UGX 25,000 lunch</small></span>'+(F[0]===cur?'<b style="color:var(--accent)">✓</b>':'')+'</button>').join("")+'</div></div>';
+  // Six easy-to-read picks up front (and yours, if it's another); the rest stay one tap away.
+  const row=F=>'<button class="li fontrow" data-font="'+F[0]+'" aria-pressed="'+(F[0]===cur)+'" style="font-family:\''+F[1]+'\',system-ui,sans-serif">'+
+    '<span class="t"><div style="font-weight:700;font-size:16.5px">'+esc(F[1])+'</div><small>'+esc(F[3])+' · UGX 25,000 lunch</small></span>'+(F[0]===cur?'<b style="color:var(--accent)">✓</b>':'')+'</button>';
+  const top=FONTS.filter(F=>FONT_PICKS.includes(F[0])||F[0]===cur), rest=FONTS.filter(F=>!top.includes(F));
+  h+='<div class="group"><div class="label">Font</div><div class="list">'+top.map(row).join("")+'</div></div>'+
+    '<details class="morefonts"><summary>More fonts ('+rest.length+')</summary><div class="list" style="margin-top:8px">'+rest.map(row).join("")+'</div></details>';
   return h+'<p class="note">Fonts download once with internet. Offline, Sente uses your phone\'s own font until then.</p>';
 }// ---------- avatars ----------
 // A human avatar you build yourself: skin, hair, face, extras, clothes. Suits (knight, king, astronaut...) are earned with milestones.
@@ -2511,7 +2634,7 @@ function profileView(){
   S.profDraft=null; const me=S.cfg.me||{}, st=streaks()||{logCur:0,logBest:0}, tx=allTx(), f=firstDate(), t0=today0();
   const days=f?Math.round((t0-parseIso(f))/864e5)+1:0, {out}=dailyMaps(), first=new Date(t0.getFullYear(),t0.getMonth(),1);
   let ns=0; if(f)for(let d=first;d<=t0;d=addDays(d,1)){const iso=isoDate(d);if(iso>=f&&!out[iso])ns++}
-  const goals=(S.cfg.goals||[]).filter(g=>g.target&&g.saved>=g.target).length;
+  const goals=(S.cfg.goals||[]).filter(g=>g.target&&goalSaved(g)>=g.target).length;
   let h='<div class="card profhead">'+avatar(104)+'<h2>'+(me.name?esc(me.name):"Your profile")+'</h2>'+
     (me.about?'<p class="muted">'+esc(me.about)+'</p>':'')+(me.goal?'<p class="pgoal">🎯 '+esc(me.goal)+'</p>':'')+
     '<p class="small muted">'+(f?"Tracking since "+parseIso(f).toLocaleDateString("en-GB",{month:"long",year:"numeric"}):"No entries yet")+'</p>'+
@@ -2574,7 +2697,7 @@ function renderDrawer(){
     '<button class="dprof" data-dv="profile">'+avatar(48)+'<span class="t"><b>'+(me.name?esc(me.name):"Set up your profile")+'</b><small>'+(me.name?"View profile":"Your name, photo and badges")+'</small></span><span class="chev" aria-hidden="true">›</span></button>'+
     grp("Your money",[it("Wallets",'data-dv="wallets"',esc(compact(totalBal()))),it("Hustle & jobs",'data-dv="hustle"')])+
     grp("Settings",[it("Auto-capture",'data-dv="capture"',S.cfg.capUrl?(S.cfg.capError?"Needs attention":"On"):"Off"),
-      it("Appearance",'data-dv="theme"',esc(S.cfg.palMonthly?"Monthly":PALETTES[paletteNow()].name)),
+      it("Personalise",'data-dv="theme"',esc(S.cfg.palMonthly?"Monthly":PALETTES[paletteNow()].name)),
       it("PIN lock",'data-dv="security"',S.cfg.pin?"On":"Off"),
       it("Backup & export",'data-dv="backup"'),
       it("Preferences",'data-dv="prefs"')])+
@@ -2612,6 +2735,7 @@ function drawerAct(x){
 function renderStatus(){
   const el=document.getElementById("status");
   if(S.loadBroken){el.hidden=false;el.textContent="Your saved records couldn't be read. A copy was kept on this phone; restore a backup file (Menu → Backup & export) or from your Sheet.";return}
+  if(S.dbReset){el.hidden=false;el.innerHTML='<span>Sente\'s storage on this phone was cleared, so it loaded your older copy from '+esc(new Date(S.dbReset).toLocaleDateString("en-GB",{day:"numeric",month:"short"}))+'. A newer copy may be in your Sheet or a backup file.</span><button class="linkbtn" data-view="backup">Restore</button>';return}
   if(!S.storageOk){el.hidden=false;el.textContent="Sente can't save on this phone right now: it may be full, or in private browsing. Free up some space.";return}
   const last=S.cfg.lastBackup?new Date(S.cfg.lastBackup):null, days=last?(Date.now()-last)/864e5:Infinity;
   if(S.tx.size>=10&&days>30){el.hidden=false;el.innerHTML='<span>'+(last?"Last backup was "+Math.floor(days)+" days ago.":"You haven't backed up yet.")+'</span><button class="linkbtn" data-view="backup">Back up</button>';return}
@@ -2625,7 +2749,8 @@ function txRow(t){
   const isIn=t.type==="income", isTr=t.type==="transfer";
   const title=t.note||CATNAME[t.cat]||"Transaction";
   const tags=(t.mood&&MOOD[t.mood]?MOOD[t.mood][1]+" ":"")+(t.worth==="regret"?"👎 ":t.worth==="worth"?"👍 ":"");
-  const kt=knownTime(t), sub=(kt?hm(kt)+" · ":"")+tags+(isTr?acctName(t.acct)+" → "+acctName(t.toAcct):(t.note?CATNAME[t.cat]+" · ":"")+acctName(t.acct));
+  const sp=t.type==="expense"&&t.split&&t.split.length>1?"Split: "+t.split.map(p=>short(CATNAME[p.cat]||p.cat)).join(", "):null;
+  const kt=knownTime(t), sub=(kt?hm(kt)+" · ":"")+tags+(isTr?acctName(t.acct)+" → "+acctName(t.toAcct):sp?sp+" · "+acctName(t.acct):(t.note?CATNAME[t.cat]+" · ":"")+acctName(t.acct));
   const ini=isTr?"⇄":(CATNAME[t.cat]||"?").charAt(0);
   const amt=(isIn?"+":isTr?"":"−")+plain(t.amount);
   const fee=Number(t.fee)?'<small>+'+plain(t.fee)+' charge</small>':"";
@@ -2694,7 +2819,7 @@ function renderHome(){
     const dm=dimeMood(), dz=dimeSvg(dm);
     h='<button class="hero'+(dz?' hasdime':'')+'" data-view="safe">'+dimeSpot(dm,dz)+'<div class="label">Safe to spend today</div><div class="big">'+ugx(Math.max(0,sf.v))+'</div>'+
       '<div class="why">'+esc(sf.sub)+' · How?</div>'+
-      '<div class="split"><div><span class="label">Balance</span><b'+(tb<0?' class="neg"':'')+'>'+ugx(tb)+'</b></div><div><span class="label">Spent '+esc(S.pk==="day"?"today":"this month")+'</span><b>'+ugx(sm.out)+'</b></div></div></button>';
+      '<div class="split"><span class="tapbal" role="button" tabindex="0" data-view="wallets" aria-label="Balance '+esc(ugx(tb))+'. Open wallets"><span class="label">Balance ›</span><b'+(tb<0?' class="neg"':'')+'>'+ugx(tb)+'</b></span><div><span class="label">Spent '+esc(S.pk==="day"?"today":"this month")+'</span><b>'+ugx(sm.out)+'</b></div></div></button>';
   }else{
     // Looking back: what went out, and what came in.
     const net=sm.got-sm.out;
@@ -2710,7 +2835,7 @@ function renderHome(){
   if(cats.length){
     const top=cats[0][1];
     h+='<section class="sec"><div class="row"><h2>Top spending</h2><button class="linkbtn" data-goto="insights">See all</button></div><div class="card topcats">'+
-      cats.slice(0,3).map(([c,val])=>{const b=S.pk==="month"?Number(S.cfg.budgets[c])||0:0,p=b?val/b*100:val/top*100,cls=b?(val>b?"over":val>b*.85?"near":""):"";
+      cats.slice(0,3).map(([c,val])=>{const b=S.pk==="month"&&Number(S.cfg.budgets[c])>0?Math.max(1,limitFor(c,S.month)):0,p=b?val/b*100:val/top*100,cls=b?(val>b?"over":val>b*.85?"near":""):"";
         return '<button class="tc" data-view="cat" data-arg="'+esc(c)+'"><i class="sw" style="background:'+(CATCOL[c]||"var(--accent)")+'"></i><span class="t">'+esc(short(CATNAME[c]||c))+'</span><span class="num">'+plain(val)+(b?'<small> / '+compact(b)+'</small>':'')+'</span>'+
           '<span class="meter"><i class="'+cls+'" style="width:'+Math.min(100,p).toFixed(1)+'%'+(cls?'':';background:'+(CATCOL[c]||"var(--accent)"))+'"></i></span></button>'}).join("")+'</div></section>';
   }
@@ -2722,15 +2847,18 @@ function renderHome(){
 function renderActivity(){
   const v=document.getElementById("v-activity");
   const f=[["all","All"],["expense","Spent"],["income","Received"],["transfer","Moves"]];
-  v.innerHTML='<h1 class="ptitle">'+esc(pLabel(true))+'</h1>'+(S.pk==="day"?daySummary(S.pd):'')+
+  // "All time" searches every entry, not just the day, month or year on screen.
+  const src=S.allTime?allTx():pTx();
+  v.innerHTML='<h1 class="ptitle">'+(S.allTime?"All time":esc(pLabel(true)))+'</h1>'+(S.pk==="day"&&!S.allTime?daySummary(S.pd):'')+
     '<input type="search" id="a-q" placeholder="Search notes, categories, accounts" value="'+esc(S.q)+'" aria-label="Search">'+
-    '<div class="chips">'+f.map(([k,l])=>'<button class="chip" data-filter="'+k+'" aria-pressed="'+(S.filter===k)+'">'+l+'</button>').join("")+'</div>'+
-    '<select id="a-cat" aria-label="Category"><option value="">All categories</option>'+[...allExp(),...INC].filter(([c])=>pTx().some(t=>t.cat===c)||S.catf===c).map(([c,n])=>'<option value="'+c+'"'+(S.catf===c?' selected':'')+'>'+esc(n)+'</option>').join("")+'</select>'+
+    '<div class="chips">'+f.map(([k,l])=>'<button class="chip" data-filter="'+k+'" aria-pressed="'+(S.filter===k)+'">'+l+'</button>').join("")+
+    '<button class="chip" data-alltime aria-pressed="'+!!S.allTime+'">🔎 All time</button></div>'+
+    '<select id="a-cat" aria-label="Category"><option value="">All categories</option>'+[...allExp(),...INC].filter(([c])=>src.some(t=>hasCat(t,c))||S.catf===c).map(([c,n])=>'<option value="'+c+'"'+(S.catf===c?' selected':'')+'>'+esc(n)+'</option>').join("")+'</select>'+
     '<div id="a-list">'+activityList(filteredActivity())+'</div>';
 }
 function filteredActivity(){
-  let list=sortTx(pTx()); if(S.filter!=="all")list=list.filter(t=>t.type===S.filter); if(S.catf)list=list.filter(t=>t.cat===S.catf);
-  const q=S.q.toLowerCase(); if(q)list=list.filter(t=>((t.note||"")+" "+(CATNAME[t.cat]||"")+" "+acctName(t.acct)+" "+(t.mood&&MOOD[t.mood]?MOOD[t.mood][2]:"")+(t.worth==="regret"?" regret":"")).toLowerCase().includes(q));
+  let list=sortTx(S.allTime?allTx():pTx()); if(S.filter!=="all")list=list.filter(t=>t.type===S.filter); if(S.catf)list=list.filter(t=>hasCat(t,S.catf));
+  const q=S.q.toLowerCase(); if(q)list=list.filter(t=>((t.note||"")+" "+txParts(t).map(p=>CATNAME[p.cat]||"").join(" ")+" "+acctName(t.acct)+" "+(t.mood&&MOOD[t.mood]?MOOD[t.mood][2]:"")+(t.worth==="regret"?" regret":"")).toLowerCase().includes(q));
   return list;
 }
 function activityList(list){
@@ -2779,7 +2907,7 @@ function futureOut(p){
   // Goals share the same savings, so they're reached one after another in the order listed, not all at once.
   const goals=(S.cfg.goals||[]).filter(g=>g.target>0);
   if(goals.length){let cum=0,cumB=0;h+='<div style="margin-top:12px"><div class="label" style="margin-bottom:4px">When you\'ll hit your goals'+(goals.length>1?' (one after another)':'')+'</div>'+goals.map(g=>{
-      const rem=g.target-(Number(g.saved)||0); if(rem<=0)return '<div class="goalline"><span>'+esc(g.name)+'</span><b>Reached 🎉</b></div>';
+      const rem=g.target-goalSaved(g); if(rem<=0)return '<div class="goalline"><span>'+esc(g.name)+'</span><b>Reached 🎉</b></div>';
       if(adj<=0)return '<div class="goalline"><span>'+esc(g.name)+'</span><span class="muted">Not at this pace</span></div>';
       cum+=rem; cumB+=rem; const mo=Math.ceil(cum/adj), mb=base>0?Math.ceil(cumB/base):Infinity, sooner=isFinite(mb)?mb-mo:null;
       return '<div class="goalline"><span>'+esc(g.name)+'</span><span><b>'+esc(mo>600?"Decades away":monthLabel(shiftMonth(cm,mo)))+'</b>'+(changed&&sooner>0?' <span class="pill">'+sooner+' mo sooner</span>':changed&&!isFinite(mb)?' <span class="pill">now possible</span>':'')+'</span></div>'}).join("")+'</div>'}
@@ -2809,7 +2937,7 @@ function riverModel(list,allCats){
     if(need>0){had+=need;ev.had+=need;l1["_draw|"+acct]=(l1["_draw|"+acct]||0)+need}};
   for(const t of list.slice().sort(byTime)){const a=Number(t.amount)||0,f=Number(t.fee)||0, ev={t,had:0,inc:{}};
     if(t.type==="income"){inc[t.cat]=(inc[t.cat]||0)+a;I+=a;pool.push({src:t.cat,left:a})}
-    else if(t.type==="expense"){spendA[t.acct]=(spendA[t.acct]||0)+a;flow[t.acct+"|"+t.cat]=(flow[t.acct+"|"+t.cat]||0)+a;O+=a;draw(t.acct,a,ev)}
+    else if(t.type==="expense"){spendA[t.acct]=(spendA[t.acct]||0)+a;for(const p of txParts(t))flow[t.acct+"|"+p.cat]=(flow[t.acct+"|"+p.cat]||0)+p.amount;O+=a;draw(t.acct,a,ev)}
     if(f){feeA[t.acct]=(feeA[t.acct]||0)+f;spendA[t.acct]=(spendA[t.acct]||0)+f;O+=f;draw(t.acct,f,ev)}
     if(t.type!=="transfer"||f)events.push(ev)}
   if(!O)return null;
@@ -2882,7 +3010,7 @@ function riverFull(){
   h+='<div class="card chart" style="padding:12px">'+riverSvg(md,{big:true,sel})+'</div><div class="say" style="margin:0">'+riverSay(md)+'</div>';
   if(S.pk==="day")h+=timeline(md);
   else h+='<p class="note">Spending is matched to income in the order it happened. To follow one day hour by hour, pick that day with the date button at the top.</p>';
-  if(sel){const tx=pTx().filter(t=>t.acct===sel||t.cat===sel||(sel==="_fees"&&Number(t.fee))).filter(t=>t.type!=="transfer"||sel==="_fees");
+  if(sel){const tx=pTx().filter(t=>t.acct===sel||hasCat(t,sel)||(sel==="_fees"&&Number(t.fee))).filter(t=>t.type!=="transfer"||sel==="_fees");
     if(tx.length)h+='<div><div class="row"><h2>'+esc(riverName(sel))+'</h2><button class="linkbtn" data-node="'+esc(sel)+'">Clear</button></div>'+txGroups(sortTx(tx).slice(0,40))+'</div>'}
   h+='<div class="group"><div class="label">Came in · '+ugx(md.T)+'</div><div class="list">'+md.left.map(([id,v])=>row(id,v,md.T)).join("")+'</div></div>';
   h+='<div class="group"><div class="label">Left from · '+ugx(md.O)+'</div><div class="list">'+md.mid.filter(m=>m[0]!=="_kept").map(([id,v])=>row(id,v,md.O)).join("")+'</div></div>';
@@ -2922,7 +3050,7 @@ function badges(st){
     ["🧘","Monk mode","Go 3 days in a row without spending",!!st&&st.noSpendBest>=3],
     ["🎯","On target","Finish a month within your budget",under],
     ["🛡️","Fee fighter","A month where charges were under 1% of spending",fight],
-    ["🏆","Goal getter","Reach a savings goal",(S.cfg.goals||[]).some(g=>g.target&&g.saved>=g.target)],
+    ["🏆","Goal getter","Reach a savings goal",(S.cfg.goals||[]).some(g=>g.target&&goalSaved(g)>=g.target)],
     ["💾","Safe keeper","Save a backup in the last 30 days",!!S.cfg.lastBackup&&Date.now()-S.cfg.lastBackup<30*864e5],
     ["🧠","Self-aware","Tag 20 spends with a feeling or verdict",tx.filter(t=>t.mood||t.worth).length>=20]];
 }
@@ -3023,8 +3151,8 @@ function barsFull(){
 
 // Breakdown ring: where the money went (or came from) in the period. Tap a slice or a name to see its entries.
 function catLabel(c){return c==="_fees"?"Mobile money & bank charges":CATNAME[c]||c}
-function catMatch(c){return c==="_fees"?t=>Number(t.fee)>0:t=>t.cat===c&&t.type!=="transfer"}
-function catAmt(c,t){return c==="_fees"?Number(t.fee)||0:Number(t.amount)||0}
+function catMatch(c){return c==="_fees"?t=>Number(t.fee)>0:t=>hasCat(t,c)&&t.type!=="transfer"}
+function catAmt(c,t){return c==="_fees"?Number(t.fee)||0:txParts(t).filter(p=>p.cat===c).reduce((a,p)=>a+p.amount,0)}
 function donutSvg(parts,tot,label){
   const R=56,W=20,C=2*Math.PI*R; let at=0,s='<svg viewBox="0 0 150 150" role="img" aria-label="'+esc(label)+'"><g transform="rotate(-90 75 75)">';
   for(const [c,v] of parts){const len=v/tot*C,gap=parts.length>1?Math.min(1.5,len*.3):0;
@@ -3034,7 +3162,7 @@ function donutSvg(parts,tot,label){
 function donutCard(){
   const list=pTx(), mode=S.donut||"out", by={};
   for(const t of list){if(mode==="in"){if(t.type==="income")by[t.cat]=(by[t.cat]||0)+(Number(t.amount)||0)}
-    else{if(t.type==="expense")by[t.cat]=(by[t.cat]||0)+(Number(t.amount)||0);if(Number(t.fee))by._fees=(by._fees||0)+Number(t.fee)}}
+    else{if(t.type==="expense")for(const p of txParts(t))by[p.cat]=(by[p.cat]||0)+p.amount;if(Number(t.fee))by._fees=(by._fees||0)+Number(t.fee)}}
   const parts=Object.entries(by).filter(p=>p[1]>0).sort((a,b)=>b[1]-a[1]), tot=parts.reduce((a,p)=>a+p[1],0);
   const tabs='<div class="chips" style="margin:0"><button class="chip" data-donut="out" aria-pressed="'+(mode==="out")+'">Spent</button><button class="chip" data-donut="in" aria-pressed="'+(mode==="in")+'">Received</button></div>';
   let h='<div class="card"><div class="row" style="margin-bottom:12px"><h2>Breakdown</h2>'+tabs+'</div>';
@@ -3129,19 +3257,32 @@ function renderPlan(){
 // Budgets are monthly. In year view they show the current month (or December of a past year), and the month is always named.
 function budgetMonth(){if(S.pk!=="year")return S.month;const y=S.pd.slice(0,4),now=monthKey(new Date());return now.startsWith(y)?now:y+"-12"}
 // One definition everywhere: spending in the categories you've set a limit for, against the sum of those limits.
-function budgetUse(k){const b=S.cfg.budgets, sm=summary(k); let tot=0,used=0;for(const [c,v] of Object.entries(b)){const n=Number(v)||0;if(n>0){tot+=n;used+=sm.byCat[c]||0}}return {tot,used,sm}}
+// Carry-over: for a category you switch it on for, what's left of its limit at the end of a month is added to next month's
+// limit. "under" carries only money left over; "both" also takes an overspend off next month. It counts from the month
+// you switched it on (S.cfg.carry[cat].from), and looks back three years at most.
+const _sumCache={at:0,m:{}};
+function sumOf(k){if(Date.now()-_sumCache.at>800){_sumCache.at=Date.now();_sumCache.m={}}return _sumCache.m[k]||(_sumCache.m[k]=summary(k))}
+function carryIn(c,k){
+  const base=Number(S.cfg.budgets[c])||0, cr=(S.cfg.carry||{})[c]; if(!base||!cr||!cr.from||k<=cr.from)return 0;
+  let m=cr.from<shiftMonth(k,-36)?shiftMonth(k,-36):cr.from, carry=0;
+  for(;m<k;m=shiftMonth(m,1)){const left=base+carry-(sumOf(m).byCat[c]||0);carry=cr.mode==="both"?left:Math.max(0,left)}
+  return Math.round(carry);
+}
+function limitFor(c,k){const base=Number(S.cfg.budgets[c])||0;return base>0?base+carryIn(c,k):0}
+function budgetUse(k){const b=S.cfg.budgets, sm=summary(k); let tot=0,used=0;for(const [c,v] of Object.entries(b)){const n=Number(v)||0;if(n>0){tot+=limitFor(c,k);used+=sm.byCat[c]||0}}return {tot,used,sm}}
 function planBudgets(){
   const k=budgetMonth(), b=S.cfg.budgets, {tot,used,sm}=budgetUse(k);
   // Only categories you gave a limit: spending figures listed alone looked like budgets you'd set.
-  const cats=allExp().filter(([c])=>Number(b[c])>0).sort((x,y)=>(sm.byCat[y[0]]||0)/b[y[0]]-(sm.byCat[x[0]]||0)/b[x[0]]);
+  const lim0=c=>Math.max(1,limitFor(c,k)), cats=allExp().filter(([c])=>Number(b[c])>0).sort((x,y)=>(sm.byCat[y[0]]||0)/lim0(y[0])-(sm.byCat[x[0]]||0)/lim0(x[0]));
   const free=allExp().filter(([c])=>!(Number(b[c])>0)).reduce((a,[c])=>a+(sm.byCat[c]||0),0);
   let h='<div class="card"><div class="label">Budgets for '+esc(parseIso(k+"-01").toLocaleDateString("en-GB",{month:"long",year:"numeric"}))+'</div>';
   if(tot){const left=tot-used,p=Math.min(100,used/tot*100);
     h+='<div class="big2" style="margin-top:4px">'+ugx(Math.abs(left))+'</div><div class="small muted">'+(left>=0?"left of "+ugx(tot):"over your "+ugx(tot)+" budget")+'</div><div class="meter" style="margin-top:10px"><i class="'+(left<0?"over":p>85?"near":"")+'" style="width:'+p.toFixed(1)+'%"></i></div>';
   }else h+='<p class="small muted" style="margin:6px 0 0">No limits yet. Set a monthly limit for the categories you want to keep an eye on.</p>';
   h+='</div>';
-  if(cats.length)h+='<div class="list">'+cats.map(([c,n])=>{const lim=Number(b[c])||0,s=sm.byCat[c]||0,p=lim?Math.min(100,s/lim*100):0,cls=lim?(s>lim?"over":s>lim*.85?"near":""):"";
-    return li({title:esc(n),sub:(s>lim?ugx(s-lim)+" over":ugx(lim-s)+" left"),val:'<span class="num">'+plain(s)+'</span><small class="muted" style="display:block;font-size:12px">of '+compact(lim)+'</small>',meter:'<div class="meter"><i class="'+cls+'" style="width:'+p.toFixed(1)+'%"></i></div>',view:"budgets"})}).join("")+'</div>';
+  if(cats.length)h+='<div class="list">'+cats.map(([c,n])=>{const lim=limitFor(c,k),ci=carryIn(c,k),s=sm.byCat[c]||0,p=lim>0?Math.min(100,s/lim*100):100,cls=s>lim?"over":s>lim*.85?"near":"";
+    const cin=ci?' · '+(ci>0?'+'+compact(ci)+' carried in':compact(-ci)+' overspent last month'):'';
+    return li({title:esc(n),sub:(s>lim?ugx(s-lim)+" over":ugx(lim-s)+" left")+cin,val:'<span class="num">'+plain(s)+'</span><small class="muted" style="display:block;font-size:12px">of '+compact(lim)+'</small>',meter:'<div class="meter"><i class="'+cls+'" style="width:'+p.toFixed(1)+'%"></i></div>',view:"budgets"})}).join("")+'</div>';
   if(tot&&free>0)h+='<p class="small muted" style="margin:-4px 4px 12px">Plus '+ugx(free)+' spent in categories with no limit.</p>';
   h+='<button class="btn ghost" data-view="budgets" style="width:100%">'+(tot?"Change limits or categories":"Set limits")+'</button>';
   return h+(activePlan()?planCard():'<div class="list">'+li({title:"Make money last",sub:"Spread your upkeep or any sum over the weeks it must cover",view:"plan"})+'</div>');
@@ -3164,8 +3305,9 @@ function planDebts(){
 }
 function planGoals(){
   const goals=S.cfg.goals||[];
-  let h=goals.length?'<div class="list">'+goals.map(g=>{const p=g.target?Math.min(100,g.saved/g.target*100):0;
-      return li({title:esc(g.name),sub:'<span class="num">'+plain(g.saved)+'</span> of '+compact(g.target),val:Math.round(p)+'%',meter:'<div class="meter"><i style="width:'+p.toFixed(1)+'%;background:var(--good)"></i></div>',view:"goal",arg:g.id})}).join("")+'</div>'
+  const bal=balances();
+  let h=goals.length?'<div class="list">'+goals.map(g=>{const sv=goalSaved(g,bal),w=goalWallet(g),p=g.target?Math.min(100,sv/g.target*100):0;
+      return li({title:esc(g.name),sub:'<span class="num">'+plain(sv)+'</span> of '+compact(g.target)+(w?' · in '+esc(w.name):''),val:Math.round(p)+'%',meter:'<div class="meter"><i style="width:'+p.toFixed(1)+'%;background:var(--good)"></i></div>',view:"goal",arg:g.id})}).join("")+'</div>'
     :'<div class="card empty" style="padding:20px"><b>No goals yet</b>A laptop, an emergency fund, school fees…</div>';
   return h+'<button class="btn" data-view="goal-new" style="width:100%">New goal</button>';
 }
@@ -3266,27 +3408,34 @@ function captureView(){
 }
 function backupView(){
   const last=S.cfg.lastBackup?new Date(S.cfg.lastBackup).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"never", v2=S.cfg.capUrl&&(S.cfg.scriptV||1)>=2;
-  let h='<div class="card"><div class="kv"><span>Entries on this phone</span><b>'+S.tx.size+'</b></div><div class="kv"><span>Last backup file</span><span>'+esc(last)+'</span></div>'+
+  let h='<div class="card"><div class="kv"><span>Entries on this phone</span><b>'+S.tx.size+'</b></div><div class="kv"><span>Stored in</span><span id="store-where">'+(DB.mode==="db"?"Phone database":"Phone storage (older kind)")+'</span></div><div class="kv"><span>Last backup file</span><span>'+esc(last)+'</span></div>'+
     '<div class="kv"><span>Copy in your Sheet</span><span>'+(v2?esc(S.cfg.cloudAt?ago(S.cfg.cloudAt):"not yet"):"off")+'</span></div></div>';
   h+=v2?'<p class="note">Sente saves a copy of everything to your Google Sheet each day you open it, so a lost phone or cleared browser can\'t wipe your records.</p>'
     :'<p class="note">'+(S.cfg.capUrl?'Update your Sheet script (Menu → Auto-capture) to keep an automatic daily copy in your Sheet.':'Turn on auto-capture to also keep an automatic daily copy in your Google Sheet.')+'</p>';
   h+='<div class="list">'+(v2?li({title:"Save to Sheet now",attr:' id="cloud-save"'})+li({title:"Restore from Sheet",sub:"Replaces what's on this phone with the copy in your Sheet",attr:' id="cloud-restore"'}):'')+
     li({title:"Save backup file",sub:"To Downloads; keep it on Google Drive",attr:' id="backup"'})+li({title:"Restore from backup file",attr:' id="restore"'})+li({title:"Export spreadsheet (CSV)",attr:' id="export"'})+'</div>';
-  return h;
+  setTimeout(paintStorage,0); return h;
+}
+// Fills in how much room Sente takes once the phone answers (it can take a moment).
+function paintStorage(){
+  if(!(navigator.storage&&navigator.storage.estimate))return;
+  navigator.storage.estimate().then(e=>{S.storeUse=e&&e.usage;const el=$("store-where");if(el&&S.storeUse)el.textContent=(DB.mode==="db"?"Phone database":"Phone storage (older kind)")+" · "+(S.storeUse/1048576).toFixed(1)+" MB"}).catch(()=>{});
 }
 function budgetsView(){
   const sm=summary(S.month);
   // A hidden category that still has a limit stays listed, so a limit is never kept out of sight.
   const rows=allExp().filter(([c])=>EXP.some(x=>x[0]===c)||Number(S.cfg.budgets[c])>0);
-  return '<p class="note">Set a monthly limit for the categories you want to watch. Leave the rest blank.</p><div class="card">'+rows.map(([c,n])=>{const b=Number(S.cfg.budgets[c])||0,s=sm.byCat[c]||0;
+  const cmode=c=>S.budDraft&&("carry:"+c) in S.budDraft?S.budDraft["carry:"+c]:((S.cfg.carry||{})[c]||{}).mode||"";
+  return '<p class="note">Set a monthly limit for the categories you want to watch. Leave the rest blank. With carry-over on, money you don\'t spend in a month is added to the next month\'s limit for that category.</p><div class="card">'+rows.map(([c,n])=>{const b=Number(S.cfg.budgets[c])||0,s=sm.byCat[c]||0,m=cmode(c);
     return '<div class="budrow"><div><div>'+esc(n)+'</div>'+(s?'<div class="small muted num">'+plain(s)+' spent this month</div>':'')+'</div>'+
-      '<input type="text" inputmode="decimal" data-bud="'+c+'" value="'+esc(S.budDraft&&c in S.budDraft?S.budDraft[c]:b?plain(b):"")+'" placeholder="No limit" aria-label="Monthly limit for '+esc(n)+'"></div>'}).join("")+
+      '<input type="text" inputmode="decimal" data-bud="'+c+'" value="'+esc(S.budDraft&&c in S.budDraft?S.budDraft[c]:b?plain(b):"")+'" placeholder="No limit" aria-label="Monthly limit for '+esc(n)+'">'+
+      '<select class="carrysel" data-carry="'+c+'" aria-label="Carry over for '+esc(n)+'"><option value=""'+(m?'':' selected')+'>No carry-over</option><option value="under"'+(m==="under"?' selected':'')+'>Carry over what\'s left</option><option value="both"'+(m==="both"?' selected':'')+'>Carry over what\'s left and any overspend</option></select></div>'}).join("")+
     '</div><div class="card"><label class="label" for="bud-newcat">Add a category</label><div class="addcat"><input id="bud-newcat" type="text" maxlength="40" placeholder="e.g. Gym, Printing, Gifts"><button class="btn ghost" id="bud-addcat" type="button">Add</button></div></div>'+
     '<button class="btn" id="save-budgets" style="width:100%">Save limits</button>'+
     '<div class="list" style="margin-top:12px">'+li({title:"Rename or hide categories",sub:"Change the names, hide the ones you never use",view:"cats"})+'</div>';
 }
 function catsView(){
-  const c=S.cfg.cats, hid=new Set(c.hidden), used=new Set(allTx().map(t=>t.cat));
+  const c=S.cfg.cats, hid=new Set(c.hidden), used=new Set(allTx().flatMap(t=>txParts(t).map(p=>p.cat)));
   return '<p class="note">Rename any category, or switch off the ones you don\'t use. A switched-off category keeps its past entries; it just isn\'t offered for new ones.</p><div class="card">'+
     allExp().map(([id,n])=>{const on=!hid.has(id), base=BASE_EXP.find(x=>x[0]===id);
       return '<div class="catrow'+(on?'':' off')+'"><input type="text" maxlength="40" data-catname="'+id+'" value="'+esc(n)+'" aria-label="Name for '+esc(n)+'"'+(base?' placeholder="'+esc(base[1])+'"':'')+'>'+
@@ -3317,17 +3466,42 @@ function debtView(id){
   h+='<button class="btn danger" data-debtdel="'+esc(id)+'"'+(tx.length?' disabled title="Has entries"':'')+'>'+(tx.length?"Has history, so it stays":"Remove this debt")+'</button>';
   return h;
 }
+// ---------- goals ----------
+// A goal can be kept in a savings wallet (MoKash savings, a SACCO, a "Laptop fund"): then what it has saved is that
+// wallet's balance, so it moves on its own as messages come in. A goal with no wallet is topped up by hand, as before.
+function goalWallet(g){return g&&g.acct?S.cfg.accounts.find(a=>a.id===g.acct&&!isDebt(a))||null:null}
+function goalSaved(g,bal){const w=goalWallet(g);return w?Math.max(0,Math.round((bal||balances())[w.id]||0)):Number(g&&g.saved)||0}
+// How fast the goal's wallet grew over the last 90 days, as an amount a month (null without a wallet or with too little history).
+function goalPace(g){
+  const w=goalWallet(g), f=firstDate(); if(!w||!f)return null;
+  const t0=today0(), days=Math.min(90,Math.round((t0-parseIso(f))/864e5)); if(days<14)return null;
+  const now=balancesAt(isoDate(t0),true)[w.id]||0, then=balancesAt(isoDate(addDays(t0,-days)),true)[w.id]||0;
+  return (now-then)/days*30.44;
+}
 function goalNewView(g){
   g=g||{};
+  // Savings wallets not already holding another goal, and this goal's own wallet.
+  const taken=new Set((S.cfg.goals||[]).filter(x=>x.id!==g.id&&x.acct).map(x=>x.acct));
+  const ws=wallets().filter(a=>(!spendable(a)&&!taken.has(a.id))||a.id===g.acct);
   return '<form id="goal-form" class="card" style="display:grid;gap:12px"'+(g.id?' data-goal="'+esc(g.id)+'"':'')+'><div class="field"><label for="goal-name">Goal</label><input type="text" id="goal-name" value="'+esc(g.name||"")+'" placeholder="e.g. New laptop"></div>'+
-    '<div class="field"><label for="goal-target">Target</label><input type="text" id="goal-target" inputmode="decimal" value="'+(g.target?plain(g.target):"")+'" placeholder="e.g. 3m"></div><button class="btn'+(g.id?' ghost':'')+'" type="submit">'+(g.id?"Save changes":"Add goal")+'</button></form>';
+    '<div class="field"><label for="goal-target">Target</label><input type="text" id="goal-target" inputmode="decimal" value="'+(g.target?plain(g.target):"")+'" placeholder="e.g. 3m"></div>'+
+    '<div class="field"><label for="goal-acct">Kept in</label><select id="goal-acct"><option value="">No wallet: I\'ll add money by hand</option>'+
+      ws.map(a=>'<option value="'+esc(a.id)+'"'+(g.acct===a.id?' selected':'')+'>'+esc(a.name)+' ('+ugx(balances()[a.id]||0)+')</option>').join("")+
+      '<option value="__new">＋ A new savings wallet for this goal</option></select>'+
+      '<div class="hint">With a wallet, the goal moves on its own as money goes in and out of it.</div></div>'+
+    '<button class="btn'+(g.id?' ghost':'')+'" type="submit">'+(g.id?"Save changes":"Add goal")+'</button></form>';
 }
 function goalView(id){
   const g=(S.cfg.goals||[]).find(x=>x.id===id); if(!g)return '<div class="card empty"><b>Not found</b></div>';
-  const p=g.target?Math.min(100,g.saved/g.target*100):0;
-  return '<div class="card"><div class="label">Saved</div><div class="big2" style="margin-top:4px">'+ugx(g.saved)+'</div><div class="small muted">of '+ugx(g.target)+' · '+Math.round(p)+'%</div><div class="meter" style="margin-top:10px"><i style="width:'+p.toFixed(1)+'%;background:var(--good)"></i></div></div>'+
-    '<form data-goalform="'+esc(g.id)+'" class="card" style="display:grid;gap:10px"><input type="text" inputmode="decimal" placeholder="Amount" aria-label="Amount"><div class="grid2"><button class="btn" type="submit" data-dir="1">Add</button><button class="btn ghost" type="submit" data-dir="-1">Take out</button></div></form>'+
-    goalNewView(g)+'<button class="btn danger" data-delgoal="'+esc(g.id)+'">Remove goal</button>';
+  const w=goalWallet(g), saved=goalSaved(g), p=g.target?Math.min(100,saved/g.target*100):0, left=Math.max(0,g.target-saved);
+  let h='<div class="card"><div class="label">Saved'+(w?' in '+esc(w.name):'')+'</div><div class="big2" style="margin-top:4px">'+ugx(saved)+'</div><div class="small muted">of '+ugx(g.target)+' · '+Math.round(p)+'%</div><div class="meter" style="margin-top:10px"><i style="width:'+p.toFixed(1)+'%;background:var(--good)"></i></div>';
+  if(w&&left>0){const pace=goalPace(g);
+    h+='<div class="small" style="margin-top:10px">'+(pace>0?'At your pace of '+ugx(pace)+' a month, you\'ll get there in about '+Math.ceil(left/pace)+' month'+(Math.ceil(left/pace)===1?'':'s')+'.':pace!=null?esc(w.name)+' hasn\'t grown over the last three months.':'Sente will show your pace once there\'s a few weeks of history.')+'</div>'}
+  h+='</div>';
+  if(w)h+='<p class="note">This goal follows '+esc(w.name)+'. Money you send there, from an SMS or a Move you log, counts toward it; money you take out comes off it.</p>'+
+    '<button class="btn" data-goalmove="'+esc(w.id)+'" style="width:100%">Move money to '+esc(w.name)+'</button>';
+  else h+='<form data-goalform="'+esc(g.id)+'" class="card" style="display:grid;gap:10px"><input type="text" inputmode="decimal" placeholder="Amount" aria-label="Amount"><div class="grid2"><button class="btn" type="submit" data-dir="1">Add</button><button class="btn ghost" type="submit" data-dir="-1">Take out</button></div></form>';
+  return h+goalNewView(g)+'<button class="btn danger" data-delgoal="'+esc(g.id)+'">Remove goal</button>';
 }
 function subNewView(s){
   s=s||{}; const usd=s.cur==="USD";
@@ -3373,7 +3547,7 @@ const VIEWS={
   wallets:[()=>"Wallets",walletsView], wallet:[a=>a==="new"?"Add a wallet":acctName(a),walletView], rate:[()=>"Dollar rate",rateView], time:[()=>"Your time",timeView], capture:[()=>"Auto-capture",captureView], backup:[()=>"Backup & export",backupView],
   budgets:[()=>"Budget limits",budgetsView], cats:[()=>"Your categories",catsView], "debt-new":[()=>"Add a debt",debtNewView], debt:[a=>acctName(a),debtView], "goal-new":[()=>"New goal",goalNewView],
   goal:[a=>((S.cfg.goals||[]).find(g=>g.id===a)||{}).name||"Goal",goalView], "sub-new":[()=>"Add a bill",subNewView], plan:[()=>"Make money last",planView], "job-new":[()=>"Add a job",()=>jobForm()],
-  job:[a=>((S.cfg.jobs||[]).find(j=>j.id===a)||{}).client||"Job",jobView], security:[()=>"PIN lock",securityView], theme:[()=>"Appearance",themeView], fonts:[()=>"Font & text size",fontsView], profile:[()=>"Profile",profileView], profedit:[()=>"Edit profile",profileEdit], avbuild:[()=>"Your avatar",avBuildView],
+  job:[a=>((S.cfg.jobs||[]).find(j=>j.id===a)||{}).client||"Job",jobView], security:[()=>"PIN lock",securityView], theme:[()=>"Personalise",themeView], fonts:[()=>"Font & text size",fontsView], profile:[()=>"Profile",profileView], profedit:[()=>"Edit profile",profileEdit], avbuild:[()=>"Your avatar",avBuildView],
   check:[()=>"To check",checkView], bills:[()=>"Bills",planBills], prefs:[()=>"Preferences",prefsView], hustle:[()=>"Hustle & jobs",planHustle],
   future:[()=>"Future you",()=>{const f=futureCard(),r=runwayCard();return f+r}], habits:[()=>"Habits & feelings",()=>(moodCard()+weekdayCard()+timeCard())||'<div class="card empty"><b>Keep logging</b>Your habits show up after a couple of weeks of entries.</div>'], remind:[()=>"Nightly reminder",remindView], cat:[a=>catLabel(a),catView], safe:[()=>"Safe to spend today",safeView], sub:[a=>((S.cfg.subs||[]).find(s=>s.id===a)||{}).name||"Bill",subView]};
 // Every full-screen layer (a page, the add sheet, the story) gets its own step in the phone's history,
@@ -3445,7 +3619,7 @@ function backup(){
 }
 function exportCsv(){
   const rows=[["date","type","category","amount_ugx","charge_ugx","account","to_account","note","mood","verdict"]];
-  sortTx(allTx()).forEach(t=>rows.push([t.date,t.type,CATNAME[t.cat]||t.cat,t.amount,t.fee||0,acctName(t.acct),t.toAcct?acctName(t.toAcct):"",t.note||"",t.mood&&MOOD[t.mood]?MOOD[t.mood][2]:"",t.worth||""]));
+  sortTx(allTx()).forEach(t=>rows.push([t.date,t.type,t.split&&t.split.length>1?t.split.map(p=>(CATNAME[p.cat]||p.cat)+" "+p.amount).join("; "):CATNAME[t.cat]||t.cat,t.amount,t.fee||0,acctName(t.acct),t.toAcct?acctName(t.toAcct):"",t.note||"",t.mood&&MOOD[t.mood]?MOOD[t.mood][2]:"",t.worth||""]));
   // A note starting with = + - or @ would run as a formula in Excel or Sheets: a leading apostrophe keeps it as text.
   download("sente-"+isoDate(new Date())+".csv",rows.map(r=>r.map(c=>{c=String(c);if(typeof c==="string"&&/^[=+\-@\t]/.test(c)&&isNaN(Number(c)))c="'"+c;return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(",")).join("\n"),"text/csv");
   toast("Spreadsheet saved to Downloads");
@@ -3454,7 +3628,7 @@ let restoreArmed=false;
 document.getElementById("restore-file").addEventListener("change",async e=>{
   const f=e.target.files[0]; e.target.value=""; if(!f)return;
   try{const r=JSON.parse(await f.text()); if(!r||r.app!=="sente")throw 0;
-    const res=applyRestore(r); if(!res)return;
+    const res=await applyRestore(r); if(!res)return;
     toast("Restored "+res.n+" entries"+(res.dropped?" ("+res.dropped+" damaged ones skipped)":""));
   }catch(_){toast("That file isn't a Sente backup. Nothing was changed.",null,true)}
 });
@@ -3503,7 +3677,7 @@ function setType(t){
   $("f-cats").innerHTML=shown.map(([c,n])=>'<button type="button" class="chip" data-cat="'+c+'" aria-pressed="'+(S.fcat===c)+'">'+esc(n)+'</button>').join("")+
     (t==="expense"?'<button type="button" class="chip" data-newcat aria-expanded="'+!$("newcat-box").hidden+'">＋ New</button>':'');
   if(t!=="expense")$("newcat-box").hidden=true;
-  amountHint(); newLoanField(); paintQuick();
+  amountHint(); newLoanField(); paintQuick(); if($("split-btn"))paintSplit();
 }
 // Your most repeated cash spends, one tap each, at the top of a new Spent entry.
 function paintQuick(){
@@ -3534,12 +3708,53 @@ function openSheet(id){
   // When it happened (editable), and when it reached Sente (fixed, for reference).
   const kt=t?knownTime(t):Date.now(); $("f-time").value=kt?hm(kt):"";
   const lg=t&&(t.at||t.arr); $("f-logged").hidden=!lg; $("f-logged").textContent=lg?(t.src==="sms"?"Message reached Sente ":"Logged ")+whenLabel(lg).replace(/^(Today|Yesterday)/,s=>s.toLowerCase())+".":"";
-  S.fcat=t&&t.cat?t.cat:"food"; S.fmood=t?t.mood||null:null; S.fworth=t?t.worth||null:null; setType(t?t.type:"expense"); paintMood();
+  S.fcat=t&&t.cat?t.cat:"food"; S.fmood=t?t.mood||null:null; S.fworth=t?t.worth||null:null;
+  S.fsplit=t&&t.type==="expense"&&t.split&&t.split.length>1?t.split.map(p=>({cat:p.cat,amount:plain(p.amount)})):null;
+  setType(t?t.type:"expense"); paintMood();
   $("orig-box").hidden=!(t&&t.sms); $("orig-box").open=false; $("orig-text").textContent=t&&t.sms||"";
   $("s-del").hidden=!t; $("s-del").classList.remove("armed"); $("s-del").textContent="Delete";
   $("sms-btn").hidden=!!t; $("sms-box").hidden=true; $("sms-text").value=""; $("sms-hint").className="hint"; $("sms-hint").textContent="Copy the SMS from your messages app, then paste it here.";
   $("more-box").open=!!t; if($("sheet-root").hidden)pushLayer("sheet"); $("sheet-root").hidden=false; setTimeout(()=>$("f-amount").focus(),60);
 }
+// ---------- split one payment across categories ----------
+// S.fsplit holds the parts while the Add sheet is open: [{cat, amount (as typed)}], or null for a single category.
+function paintSplit(){
+  const on=S.ftype==="expense"&&!!S.fsplit;
+  $("split-btn").hidden=S.ftype!=="expense"; $("split-btn").textContent=on?"Use one category":"✂️ Split across categories";
+  $("split-box").hidden=!on; $("f-cats").hidden=on; if(on)$("newcat-box").hidden=true;
+  if(!on)return;
+  const opts=c=>[...EXP,...(EXP.some(x=>x[0]===c)||!CATNAME[c]?[]:[[c,CATNAME[c]]])].map(([k,n])=>'<option value="'+k+'"'+(k===c?' selected':'')+'>'+esc(n)+'</option>').join("");
+  $("split-rows").innerHTML=S.fsplit.map((p,i)=>'<div class="splitrow"><select data-splitcat="'+i+'" aria-label="Category for part '+(i+1)+'">'+opts(p.cat)+'</select>'+
+    '<input type="text" inputmode="decimal" data-splitamt="'+i+'" value="'+esc(p.amount)+'" placeholder="the rest" aria-label="Amount for part '+(i+1)+'">'+
+    (S.fsplit.length>2?'<button type="button" data-splitdel="'+i+'" aria-label="Remove part '+(i+1)+'">✕</button>':'<span></span>')+'</div>').join("");
+  splitLeft();
+}
+// Reads the parts: one part left blank takes whatever is left of the amount.
+function splitParts(){
+  const total=parseAmt($("f-amount").value), list=S.fsplit.map(p=>({cat:p.cat,v:String(p.amount).trim()?parseAmt(p.amount):null}));
+  const blanks=list.filter(p=>p.v==null).length, typed=list.reduce((a,p)=>a+(p.v>0?p.v:0),0);
+  if(blanks===1&&total>typed)list.find(p=>p.v==null).v=total-typed;
+  return {total,list,sum:list.reduce((a,p)=>a+(p.v>0?p.v:0),0),bad:list.some(p=>p.v!=null&&(isNaN(p.v)||p.v<0))};
+}
+function splitLeft(){
+  const {total,sum,bad}=splitParts(), el=$("split-left"); if(!el)return;
+  if(bad){el.textContent="Check the amounts";el.style.color="var(--bad)";return}
+  if(!(total>0)){el.textContent="Type the total above first";el.style.color="var(--muted)";return}
+  const d=total-sum; el.textContent=Math.abs(d)<1?"Adds up ✓":d>0?ugx(d)+" still to share":ugx(-d)+" more than the total"; el.style.color=Math.abs(d)<1?"var(--good)":"var(--warn)";
+}
+$("split-btn").addEventListener("click",()=>{
+  if(S.fsplit){const big=splitParts().list.filter(p=>p.v>0).sort((a,b)=>b.v-a.v)[0]; if(big)S.fcat=big.cat; S.fsplit=null; setType("expense"); paintSplit(); return}
+  const amt=parseAmt($("f-amount").value), other=EXP.find(c=>c[0]!==S.fcat)||EXP[0];
+  S.fsplit=[{cat:S.fcat,amount:amt>0?plain(amt):""},{cat:other[0],amount:""}];
+  // With the total typed, the first part starts as the whole sum: type the second part and the first shrinks to match.
+  if(amt>0)S.fsplit[0].amount="";
+  paintSplit(); const f=$("split-rows").querySelector("input"); if(f)f.focus();
+});
+$("split-add").addEventListener("click",()=>{S.fsplit.push({cat:(EXP.find(c=>!S.fsplit.some(p=>p.cat===c[0]))||EXP[0])[0],amount:""});paintSplit();const all=$("split-rows").querySelectorAll("input");all[all.length-1].focus()});
+$("split-rows").addEventListener("input",e=>{const i=e.target.dataset.splitamt;if(i!=null){S.fsplit[i].amount=e.target.value;splitLeft()}});
+$("split-rows").addEventListener("change",e=>{const i=e.target.dataset.splitcat;if(i!=null){S.fsplit[i].cat=e.target.value;splitLeft()}});
+$("split-rows").addEventListener("click",e=>{const b=e.target.closest("[data-splitdel]");if(b){S.fsplit.splice(Number(b.dataset.splitdel),1);paintSplit()}});
+$("f-amount").addEventListener("input",()=>{if(S.fsplit)splitLeft()});
 function closeSheet(fromPop){if($("sheet-root").hidden)return;$("sheet-root").hidden=true;S.editing=null;dropLayer("sheet",fromPop)}
 $("f-amount").addEventListener("input",amountHint);
 $("f-acct").addEventListener("change",()=>{newLoanField();if(!$("newloan-field").hidden)$("f-newloan").focus()});
@@ -3562,6 +3777,8 @@ $("sms-btn").addEventListener("click",async()=>{
 });
 $("sms-text").addEventListener("input",e=>{if(e.target.value.trim())applySms(parseSms(e.target.value))});
 $("s-close").addEventListener("click",closeSheet); $("backdrop").addEventListener("click",closeSheet);
+// Spans that act as buttons inside a bigger button (Balance on Home) answer Enter and Space like buttons.
+document.addEventListener("keydown",e=>{const r=e.target.closest&&e.target.closest('span[role="button"][data-view]');if(r&&(e.key==="Enter"||e.key===" ")){e.preventDefault();e.stopPropagation();openView(r.dataset.view,r.dataset.arg)}});
 document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("drawer-root").hidden)closeDrawer();else if(!$("story").hidden)closeStory();else if(!$("sheet-root").hidden)closeSheet();else if(S.view)closeView()});
 $("sheet").addEventListener("submit",e=>{
   e.preventDefault(); e.stopPropagation();
@@ -3587,6 +3804,13 @@ $("sheet").addEventListener("submit",e=>{
   if(!t.at)delete t.at; if(!tm&&(!prev||prev.noTime||!knownTime(prev)))t.noTime=true;
   if(!prev&&!S.smsHash&&wallets().some(a=>a.id===t.acct))S.cfg.lastAcct=t.acct;
   if(S.ftype==="transfer"){t.toAcct=$("f-to").value;t.cat="transfer"}else t.cat=S.fcat;
+  if(S.ftype==="expense"&&S.fsplit){const sp=splitParts();
+    if(sp.bad||sp.list.some(p=>!(p.v>0))){toast("Give every part an amount, or remove the empty part");return}
+    if(Math.abs(sp.sum-amount)>=1){toast("The parts add up to "+ugx(sp.sum)+", not "+ugx(amount));return}
+    // Two parts in the same category become one.
+    const by={}; for(const p of sp.list)by[p.cat]=(by[p.cat]||0)+Math.round(p.v);
+    const list=Object.entries(by).map(([cat,a])=>({cat,amount:a})).sort((a,b)=>b.amount-a.amount);
+    t.cat=list[0].cat; if(list.length>1)t.split=list;}
   if(S.ftype==="expense"){if(S.fmood)t.mood=S.fmood;if(S.fworth)t.worth=S.fworth}
   // Keep the message links (fingerprints, printed balances, pairing) and mark it as edited so a re-read keeps your changes.
   if(prev){["src","smsHash","sms","smsBal","smsBalTo","pairHash","tid","num","via","reversal","arr"].forEach(k=>{if(prev[k]!=null)t[k]=prev[k]});if(prev.src==="sms")t.edited=true;
@@ -3639,7 +3863,7 @@ document.addEventListener("click",e=>{
   if((x=T("[data-dimeset]"))){S.cfg.dime=S.cfg.dime===false;saveCfg(S.cfg.dime?"Dime is back":"Dime is hidden");return}
   // Category switches only change the page until you tap Save.
   if((x=T("[data-catshow]"))){const on=x.getAttribute("aria-checked")!=="true";x.setAttribute("aria-checked",String(on));x.closest(".catrow").classList.toggle("off",!on);return}
-  if((x=T("[data-catdel]"))){const k=x.dataset.catdel,c=S.cfg.cats,i=c.custom.findIndex(q=>q.id===k);if(i<0||allTx().some(t=>t.cat===k))return;
+  if((x=T("[data-catdel]"))){const k=x.dataset.catdel,c=S.cfg.cats,i=c.custom.findIndex(q=>q.id===k);if(i<0||allTx().some(t=>hasCat(t,k)))return;
     if(x.dataset.armed!=="1"){x.dataset.armed="1";x.textContent="Tap again to remove it";return}
     const gone=c.custom.splice(i,1)[0],lim=S.cfg.budgets[k];delete S.cfg.budgets[k];applyCats(S.cfg);saveCfg();paintView();
     toast(gone.name+" removed · tap to undo",()=>{c.custom.splice(i,0,gone);if(lim)S.cfg.budgets[k]=lim;applyCats(S.cfg);saveCfg("Undone");if(S.view)paintView()});return}
@@ -3689,6 +3913,7 @@ document.addEventListener("click",e=>{
   if((x=T("#av-save"))){const me=S.cfg.me||(S.cfg.me={});me.av=Object.assign({},S.avDraft);me.pic="avatar";closeView();paintMenuBtn();saveCfg("Avatar saved");return}
   if((x=T("#p-nophoto"))){if(S.cfg.me){delete S.cfg.me.photo;if(S.cfg.me.pic==="photo")S.cfg.me.pic=""}persist();paintMenuBtn();paintView();toast("Photo removed");return}
   if((x=T("[data-filter]"))){S.filter=x.dataset.filter;renderActivity();return}
+  if((x=T("[data-alltime]"))){S.allTime=!S.allTime;renderActivity();const q=$("a-q");if(q&&S.q)q.focus();return}
   if((x=T("[data-donut]"))){S.donut=x.dataset.donut;render();return}
   if((x=T("[data-lockmin]"))){S.cfg.lockMin=Number(x.dataset.lockmin);saveCfg("Saved");if(S.view)paintView();return}
   if((x=T("[data-delsub]"))){if(x.dataset.armed!=="1"){x.dataset.armed="1";x.textContent="Tap again to remove";return}
@@ -3711,12 +3936,13 @@ document.addEventListener("click",e=>{
     if(x.dataset.jobpaid&&!(Number(j.amount)>0)){toast("Add the amount this job paid first (edit the job below)");return}
     if(x.dataset.jobpaid){const t={id:uid(),type:"income",amount:Number(j.amount)||0,fee:0,cat:"freelance",acct:$("j-wallet").value,date:isoDate(new Date()),note:(j.client||"Client")+(j.what?" · "+j.what:""),ts:Date.now()};S.tx.set(t.id,t);j.paidTx=t.id}
     j.status="paid";j.paidOn=isoDate(new Date());closeView();saveCfg("Nice one! "+ugx(j.amount)+" earned");return}
+  if((x=T("[data-goalmove]"))){const to=x.dataset.goalmove;closeAllViews();openSheet(null);setType("transfer");fillSelect($("f-to"),to);setAcct("f-to",to);return}
   if((x=T("[data-deljob]"))){if(x.dataset.armed!=="1"){x.dataset.armed="1";x.textContent="Tap again to remove";return}
     S.cfg.jobs=(S.cfg.jobs||[]).filter(j=>j.id!==x.dataset.deljob);closeView();saveCfg("Removed");return}
   if((x=T("[data-pin]"))){pinKey(x.dataset.pin);return}
   if((x=T("[data-pincancel]"))){hideLock();return}
   if((x=T("[data-pinforgot]"))){if(!LK.forgot){LK.forgot=true;paintLock("Tap Forgot? again to erase Sente on this phone."+(S.cfg.capUrl&&(S.cfg.scriptV||1)>=2?" You can restore from your Sheet after.":" Without a backup, your records will be gone."));return}
-    try{localStorage.removeItem(KEY)}catch(_){} location.reload();return}
+    eraseAll();return}
   if((x=T("[data-pinmode]"))){showLock(x.dataset.pinmode);return}
   if((x=T("[data-theme-set]"))){S.cfg.theme=x.dataset.themeSet;applyTheme();saveCfg();return}
   if((x=T("[data-font]"))){S.cfg.font=x.dataset.font;applyFont();saveCfg(fontNow()[1]);return}
@@ -3770,11 +3996,16 @@ document.addEventListener("click",e=>{
     const b={}; for(const inp of document.querySelectorAll("[data-bud]")){const n=parseAmt(inp.value||"0");if(isNaN(n)){toast("Check the limit for "+CATNAME[inp.dataset.bud]);inp.focus();return}if(n>0)b[inp.dataset.bud]=n}
     // Limits on categories not shown here (none today) are kept rather than wiped.
     for(const [c,v] of Object.entries(S.cfg.budgets))if(!document.querySelector('[data-bud="'+c+'"]')&&CATNAME[c])b[c]=v;
-    S.cfg.budgets=b; S.budDraft=null; closeView(); saveCfg("Limits saved"); return}
+    // Carry-over counts from this month when first switched on; one left as it was keeps its start.
+    const old=S.cfg.carry||{}, carry={}, cm=monthKey(new Date());
+    for(const [c,v] of Object.entries(old))if(!document.querySelector('[data-carry="'+c+'"]'))carry[c]=v;
+    for(const sel of document.querySelectorAll("[data-carry]")){const c=sel.dataset.carry,m=sel.value;if(!m||!b[c])continue;carry[c]={mode:m,from:old[c]&&old[c].from?old[c].from:cm}}
+    S.cfg.budgets=b; S.cfg.carry=carry; S.budDraft=null; closeView(); saveCfg("Limits saved"); return}
   if(id==="bud-addcat"){const nm=$("bud-newcat").value;
     if(!nm.trim()){toast("Type a name for the category");$("bud-newcat").focus();return}
     // Limits typed so far stay in their boxes while the list redraws.
     S.budDraft={}; for(const inp of document.querySelectorAll("[data-bud]"))S.budDraft[inp.dataset.bud]=inp.value;
+    for(const sel of document.querySelectorAll("[data-carry]"))S.budDraft["carry:"+sel.dataset.carry]=sel.value;
     const c=addCat(nm); saveCfg(); paintView(); toast(CATNAME[c]+" added. Give it a limit, then Save");
     const inp=document.querySelector('[data-bud="'+c+'"]'); if(inp)inp.focus(); return}
   if(id==="save-cats"){const c=S.cfg.cats, names={}, hidden=[];
@@ -3810,8 +4041,11 @@ document.addEventListener("submit",e=>{
     S.cfg.subs=sid?(S.cfg.subs||[]).map(x=>x.id===sid?Object.assign({},x,data):x):[...(S.cfg.subs||[]),Object.assign({id:uid()},data)]; closeView(); saveCfg(sid?"Bill saved":"Bill added"); return}
   if(form.id==="goal-form"){const name=$("goal-name").value.trim(),target=parseAmt($("goal-target").value);
     if(!name||!(target>0)){toast("Add a goal name and a target");return}
-    const gid=form.dataset.goal;
-    S.cfg.goals=gid?(S.cfg.goals||[]).map(g=>g.id===gid?Object.assign({},g,{name:name.slice(0,40),target}):g):[...(S.cfg.goals||[]),{id:uid(),name:name.slice(0,40),target,saved:0}]; if(!gid)closeView(); saveCfg(gid?"Goal saved":"Goal added"); return}
+    const gid=form.dataset.goal; let acct=$("goal-acct")?$("goal-acct").value:"";
+    if(acct==="__new"){const a={id:"a"+uid(),name:name.slice(0,40),opening:0,save:true};S.cfg.accounts.push(a);acct=a.id}
+    const set={name:name.slice(0,40),target}; if(acct)set.acct=acct;
+    S.cfg.goals=gid?(S.cfg.goals||[]).map(g=>{if(g.id!==gid)return g;const n=Object.assign({},g,set);if(!acct)delete n.acct;return n}):[...(S.cfg.goals||[]),Object.assign({id:uid(),saved:0},set)];
+    if(!gid)closeView(); saveCfg(gid?"Goal saved":acct?"Goal added. It follows "+acctName(acct)+" from now on":"Goal added"); return}
   if(form.id==="debt-form"){const name=$("debt-name").value.trim(),amt=parseAmt($("debt-amt").value||"0"),kind=$("debt-kind").value,w=$("debt-wallet").value;
     // Blank is a slip; a typed 0 is fine (someone you're about to lend to, logged with + → Move).
     if(!name||isNaN(amt)||amt<0||$("debt-amt").value.trim()===""){toast("Add who and how much is owed now (0 if nothing yet)");return}
@@ -3848,21 +4082,26 @@ const SEEN="sente.seen";
 function unlocked(){return !$("lock")||$("lock").hidden}
 function markSeen(){if(!unlocked())return;try{localStorage.setItem(SEEN,String(Date.now()))}catch(_){}}
 function awayTooLong(){let s=0;try{s=Number(localStorage.getItem(SEEN))||0}catch(_){}return !s||Date.now()-s>lockAfter()*60e3}
-load(); if(S.cfg.me&&S.cfg.me.pic===undefined)S.cfg.me.pic=S.cfg.me.photo?"photo":""; applyTheme(); applyFont(); go("home"); setTimeout(checkAvatars,1200); if(S.cfg.pin&&awayTooLong())showLock("unlock"); else markSeen(); fetchRate(); fetchCapture();
+// Reading the database takes a moment, so everything that needs your data waits for it.
+const ready=load().catch(()=>{DB.mode="local";loadLocal()}).then(()=>{
+  if(S.cfg.me&&S.cfg.me.pic===undefined)S.cfg.me.pic=S.cfg.me.photo?"photo":""; applyTheme(); applyFont(); go("home"); setTimeout(checkAvatars,1200);
+  if(S.cfg.pin&&awayTooLong())showLock("unlock"); else markSeen(); fetchRate(); fetchCapture(); paintStorage();
+});
 setInterval(()=>{if(document.visibilityState==="visible")markSeen()},15e3);
 window.addEventListener("pagehide",markSeen);
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="hidden"){markSeen();return}
+  if(DB.mode==="loading")return;
   if(S.cfg.pin&&unlocked()&&awayTooLong())showLock("unlock"); else markSeen();
   // A new month can bring a new palette.
   if(S.cfg.palMonthly)applyTheme();
   fetchRate();fetchCapture()});
 // The nightly reminder opens Sente on the Add screen (?add=1).
-if(new URLSearchParams(location.search).get("add")){history.replaceState(null,"",location.pathname);openSheet(null)}
+ready.then(()=>{if(new URLSearchParams(location.search).get("add")){history.replaceState(null,"",location.pathname);openSheet(null)}});
 // "Share to Sente" from Google Messages arrives as ?text=... (see share_target in the manifest).
-(function(){const sp=new URLSearchParams(location.search),shared=sp.get("text")||sp.get("title");
+ready.then(()=>{const sp=new URLSearchParams(location.search),shared=sp.get("text")||sp.get("title");
   if(!shared)return; history.replaceState(null,"",location.pathname);
-  openSheet(null); $("sms-box").hidden=false;$("more-box").open=true; $("sms-text").value=shared; applySms(parseSms(shared))})();
+  openSheet(null); $("sms-box").hidden=false;$("more-box").open=true; $("sms-text").value=shared; applySms(parseSms(shared))});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 // Updates: check for a new version on start and whenever Sente comes back to the screen. When one is ready it takes over,
 // and the page reloads once so you see it straight away (only if you're not in the middle of typing an entry).
