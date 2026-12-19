@@ -3418,7 +3418,7 @@ function captureView(){
         '<div class="label" style="margin-bottom:6px">Read messages already on your phone</div><div class="chips">'+[[30,"Last 30 days"],[90,"90 days"],[365,"A year"]].map(([d,l])=>'<button class="chip" data-phonepast="'+d+'">'+l+'</button>').join("")+'</div>'
       :'<p class="small" style="margin:4px 0 10px">Allow Sente to read SMS and every money message comes in on its own. Sente only keeps messages that mention UGX; other texts are left alone.</p><button class="btn" id="phone-allow" style="width:100%">Allow SMS access</button>')+'</div>';
     h+='<p class="note">The Google Sheet below is optional now. Keep it if you want Sente\'s daily copy of your data there.</p>';
-  }else h+='<p class="note">MacroDroid sends each MoMo and Airtel SMS to your own Google Sheet; Sente collects them whenever you open it. On Android, the <a href="setup.html#android" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600">Sente app ↗</a> reads them on the phone itself, with no Sheet or MacroDroid.</p>';
+  }else h+='<p class="note">MacroDroid sends each MoMo and Airtel SMS to your own Google Sheet; Sente collects them whenever you open it.</p>';
   if(S.restoreFound)h+='<div class="card gap"><b>Backup found in your Sheet</b><p class="small" style="margin:4px 0 10px">'+S.restoreFound.n+' entries, saved '+esc(ago(Date.parse(S.restoreFound.at)))+'.</p><button class="btn" id="cloud-restore" style="width:100%"><span class="t"><div>Restore it</div></span></button></div>';
   if(on){
     h+='<div class="card">'+(err?'<div class="say" style="margin:0 0 10px">⚠️ '+esc(err)+'</div>':'')+
