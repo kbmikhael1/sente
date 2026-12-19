@@ -1627,6 +1627,35 @@ function splitMsgs(raw){
     if(whole&&full){segs.push(cur);cur=ln}else{cur=cur?cur+" "+ln:ln;if(whole)full=true}}
   segs.push(cur); return segs;
 }
+// ---------- Sente for Android: messages straight from the phone ----------
+// Inside the Sente Android app, window.SenteAndroid reads MoMo, Airtel and bank SMS on the phone itself: no Sheet, no MacroDroid.
+// The app keeps each new money message in a queue (even while Sente is closed); Sente reads the queue, saves the entries,
+// and only then tells the app to clear what it saved.
+function inApp(){try{return !!(window.SenteAndroid&&window.SenteAndroid.version)}catch(_){return false}}
+function phoneOn(){try{return inApp()&&!!window.SenteAndroid.hasSmsPermission()}catch(_){return false}}
+function fetchPhone(){
+  if(!phoneOn()||DB.mode==="loading")return 0;
+  let rows=[]; try{rows=JSON.parse(window.SenteAndroid.peekMessages())||[]}catch(_){rows=[]}
+  S.cfg.phoneChecked=Date.now();
+  if(!rows.length)return 0;
+  const n=retryUnread()+ingest(rows), last=Math.max(0,...rows.map(r=>Number(r.id)||0));
+  S.cfg.capLastAt=Math.max(S.cfg.capLastAt||0,...rows.map(r=>Date.parse(r.at)||0));
+  persistNow().then(ok=>{if(ok!==false)try{window.SenteAndroid.ackMessages(last)}catch(_){}});
+  render(); if(S.view)paintView();
+  if(n)toast(S.cfg.autoAdd?"Added "+n+" from your messages":"📥 "+n+" new from your messages");
+  return n;
+}
+// Reads money messages already on the phone from the last few days (dupes of ones Sente already has are skipped).
+function readPast(days){
+  if(!phoneOn()){toast("Allow SMS access first");return}
+  let rows=[]; try{rows=JSON.parse(window.SenteAndroid.readInbox(Date.now()-days*864e5))||[]}catch(_){rows=[]}
+  const n=ingest(rows); S.cfg.phonePastAt=Date.now(); persist(); render(); if(S.view)paintView();
+  toast(rows.length?"Read "+rows.length+" money messages · "+(n?n+" new":"nothing new"):"No money messages found in that time");
+}
+// The app calls this when a message arrives while Sente is open, and after you answer the SMS permission question.
+window.senteSms=why=>{if(DB.mode==="loading")return;
+  if(why==="permission"){if(phoneOn()){toast("Sente can now read your money messages");if(!S.cfg.phonePastAt)readPast(90)}else toast("Sente can't read messages without SMS access. You can allow it later under Menu → Auto-capture.")}
+  fetchPhone(); if(S.view&&S.view.kind==="capture")paintView()};
 function retryUnread(){
   const u=S.cfg.capUnread||[]; if(!u.length)return 0;
   S.cfg.capUnread=[]; return ingest(u);
@@ -2696,7 +2725,7 @@ function renderDrawer(){
   $("drawer").innerHTML='<div class="dhead"><div class="brand">Sente<i>.</i></div><button class="iconbtn" id="drawer-close" aria-label="Close menu">✕</button></div>'+
     '<button class="dprof" data-dv="profile">'+avatar(48)+'<span class="t"><b>'+(me.name?esc(me.name):"Set up your profile")+'</b><small>'+(me.name?"View profile":"Your name, photo and badges")+'</small></span><span class="chev" aria-hidden="true">›</span></button>'+
     grp("Your money",[it("Wallets",'data-dv="wallets"',esc(compact(totalBal()))),it("Hustle & jobs",'data-dv="hustle"')])+
-    grp("Settings",[it("Auto-capture",'data-dv="capture"',S.cfg.capUrl?(S.cfg.capError?"Needs attention":"On"):"Off"),
+    grp("Settings",[it("Auto-capture",'data-dv="capture"',phoneOn()?"On":S.cfg.capUrl?(S.cfg.capError?"Needs attention":"On"):"Off"),
       it("Personalise",'data-dv="theme"',esc(S.cfg.palMonthly?"Monthly":PALETTES[paletteNow()].name)),
       it("PIN lock",'data-dv="security"',S.cfg.pin?"On":"Off"),
       it("Backup & export",'data-dv="backup"'),
@@ -2730,7 +2759,7 @@ function drawerAct(x){
   else if(d.dact==="sms")fromDrawer(()=>{openSheet(null);$("sms-btn").click()});
   else if(d.dact==="move")fromDrawer(()=>{openSheet(null);setType("transfer")});
   else if(d.dact==="story")fromDrawer(()=>openStory(S.month));
-  else if(d.dact==="check"){closeDrawer();if(!S.cfg.capUrl){toast("Auto-capture is off. Set it up under Menu → Auto-capture.");return}toast("Checking your messages…");fetchCapture({force:true})}
+  else if(d.dact==="check"){closeDrawer();if(phoneOn()){const n=fetchPhone();if(!n)toast("No new messages");if(!S.cfg.capUrl)return}if(!S.cfg.capUrl){toast("Auto-capture is off. Set it up under Menu → Auto-capture.");return}toast("Checking your messages…");fetchCapture({force:true})}
 }
 function renderStatus(){
   const el=document.getElementById("status");
@@ -3382,7 +3411,14 @@ function rateView(){
 function captureView(){
   if(!S.cfg.capKey){S.cfg.capKey=randomKey();persist()}
   const on=!!S.cfg.capUrl, err=S.cfg.capError, un=S.cfg.capUnread||[], needUp=on&&(S.cfg.scriptV||1)<2;
-  let h='<p class="note">MacroDroid sends each MoMo and Airtel SMS to your own Google Sheet; Sente collects them whenever you open it.</p>';
+  let h='';
+  if(inApp()){const ok=phoneOn();
+    h+='<div class="card'+(ok?'':' gap')+'"><b>'+(ok?'Reading messages on this phone ✓':'Read messages on this phone')+'</b>'+
+      (ok?'<div class="kv" style="margin-top:8px"><span>Last message read</span><span>'+esc(ago(S.cfg.capLastAt))+'</span></div><p class="small muted" style="margin:6px 0 10px">Every MoMo, Airtel and bank SMS that mentions UGX comes in on its own, even while Sente is closed. MacroDroid and the Sheet aren\'t needed for this any more.</p>'+
+        '<div class="label" style="margin-bottom:6px">Read messages already on your phone</div><div class="chips">'+[[30,"Last 30 days"],[90,"90 days"],[365,"A year"]].map(([d,l])=>'<button class="chip" data-phonepast="'+d+'">'+l+'</button>').join("")+'</div>'
+      :'<p class="small" style="margin:4px 0 10px">Allow Sente to read SMS and every money message comes in on its own. Sente only keeps messages that mention UGX; other texts are left alone.</p><button class="btn" id="phone-allow" style="width:100%">Allow SMS access</button>')+'</div>';
+    h+='<p class="note">The Google Sheet below is optional now. Keep it if you want Sente\'s daily copy of your data there.</p>';
+  }else h+='<p class="note">MacroDroid sends each MoMo and Airtel SMS to your own Google Sheet; Sente collects them whenever you open it. On Android, the <a href="setup.html#android" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600">Sente app ↗</a> reads them on the phone itself, with no Sheet or MacroDroid.</p>';
   if(S.restoreFound)h+='<div class="card gap"><b>Backup found in your Sheet</b><p class="small" style="margin:4px 0 10px">'+S.restoreFound.n+' entries, saved '+esc(ago(Date.parse(S.restoreFound.at)))+'.</p><button class="btn" id="cloud-restore" style="width:100%"><span class="t"><div>Restore it</div></span></button></div>';
   if(on){
     h+='<div class="card">'+(err?'<div class="say" style="margin:0 0 10px">⚠️ '+esc(err)+'</div>':'')+
@@ -3610,19 +3646,19 @@ async function fetchRate(o){
 
 // ---------- files ----------
 function download(name,text,type){
-  const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+  if(inApp()){let ok=false;try{ok=window.SenteAndroid.saveFile(name,type||"application/octet-stream",text)}catch(_){}if(!ok)toast("Couldn't save the file on this phone",null,true);return ok}
+  const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);return true;
 }
 function backup(){
-  S.cfg.lastBackup=Date.now();
-  download("sente-backup-"+isoDate(new Date())+".json",JSON.stringify({app:"sente",v:1,saved:new Date().toISOString(),tx:allTx(),cfg:S.cfg},null,1),"application/json");
+  const prev=S.cfg.lastBackup; S.cfg.lastBackup=Date.now();
+  if(!download("sente-backup-"+isoDate(new Date())+".json",JSON.stringify({app:"sente",v:1,saved:new Date().toISOString(),tx:allTx(),cfg:S.cfg},null,1),"application/json")){S.cfg.lastBackup=prev;return}
   saveCfg("Backup file saved to Downloads");
 }
 function exportCsv(){
   const rows=[["date","type","category","amount_ugx","charge_ugx","account","to_account","note","mood","verdict"]];
   sortTx(allTx()).forEach(t=>rows.push([t.date,t.type,t.split&&t.split.length>1?t.split.map(p=>(CATNAME[p.cat]||p.cat)+" "+p.amount).join("; "):CATNAME[t.cat]||t.cat,t.amount,t.fee||0,acctName(t.acct),t.toAcct?acctName(t.toAcct):"",t.note||"",t.mood&&MOOD[t.mood]?MOOD[t.mood][2]:"",t.worth||""]));
   // A note starting with = + - or @ would run as a formula in Excel or Sheets: a leading apostrophe keeps it as text.
-  download("sente-"+isoDate(new Date())+".csv",rows.map(r=>r.map(c=>{c=String(c);if(typeof c==="string"&&/^[=+\-@\t]/.test(c)&&isNaN(Number(c)))c="'"+c;return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(",")).join("\n"),"text/csv");
-  toast("Spreadsheet saved to Downloads");
+  if(download("sente-"+isoDate(new Date())+".csv",rows.map(r=>r.map(c=>{c=String(c);if(typeof c==="string"&&/^[=+\-@\t]/.test(c)&&isNaN(Number(c)))c="'"+c;return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(",")).join("\n"),"text/csv"))toast("Spreadsheet saved to Downloads");
 }
 let restoreArmed=false;
 document.getElementById("restore-file").addEventListener("change",async e=>{
@@ -3937,6 +3973,8 @@ document.addEventListener("click",e=>{
     if(x.dataset.jobpaid){const t={id:uid(),type:"income",amount:Number(j.amount)||0,fee:0,cat:"freelance",acct:$("j-wallet").value,date:isoDate(new Date()),note:(j.client||"Client")+(j.what?" · "+j.what:""),ts:Date.now()};S.tx.set(t.id,t);j.paidTx=t.id}
     j.status="paid";j.paidOn=isoDate(new Date());closeView();saveCfg("Nice one! "+ugx(j.amount)+" earned");return}
   if((x=T("[data-goalmove]"))){const to=x.dataset.goalmove;closeAllViews();openSheet(null);setType("transfer");fillSelect($("f-to"),to);setAcct("f-to",to);return}
+  if((x=T("[data-phonepast]"))){readPast(Number(x.dataset.phonepast));return}
+  if((x=T("#phone-allow"))){try{window.SenteAndroid.askSmsPermission()}catch(_){}return}
   if((x=T("[data-deljob]"))){if(x.dataset.armed!=="1"){x.dataset.armed="1";x.textContent="Tap again to remove";return}
     S.cfg.jobs=(S.cfg.jobs||[]).filter(j=>j.id!==x.dataset.deljob);closeView();saveCfg("Removed");return}
   if((x=T("[data-pin]"))){pinKey(x.dataset.pin);return}
@@ -4085,7 +4123,7 @@ function awayTooLong(){let s=0;try{s=Number(localStorage.getItem(SEEN))||0}catch
 // Reading the database takes a moment, so everything that needs your data waits for it.
 const ready=load().catch(()=>{DB.mode="local";loadLocal()}).then(()=>{
   if(S.cfg.me&&S.cfg.me.pic===undefined)S.cfg.me.pic=S.cfg.me.photo?"photo":""; applyTheme(); applyFont(); go("home"); setTimeout(checkAvatars,1200);
-  if(S.cfg.pin&&awayTooLong())showLock("unlock"); else markSeen(); fetchRate(); fetchCapture(); paintStorage();
+  if(S.cfg.pin&&awayTooLong())showLock("unlock"); else markSeen(); fetchRate(); fetchCapture(); fetchPhone(); paintStorage();
 });
 setInterval(()=>{if(document.visibilityState==="visible")markSeen()},15e3);
 window.addEventListener("pagehide",markSeen);
@@ -4095,7 +4133,7 @@ document.addEventListener("visibilitychange",()=>{
   if(S.cfg.pin&&unlocked()&&awayTooLong())showLock("unlock"); else markSeen();
   // A new month can bring a new palette.
   if(S.cfg.palMonthly)applyTheme();
-  fetchRate();fetchCapture()});
+  fetchRate();fetchCapture();fetchPhone()});
 // The nightly reminder opens Sente on the Add screen (?add=1).
 ready.then(()=>{if(new URLSearchParams(location.search).get("add")){history.replaceState(null,"",location.pathname);openSheet(null)}});
 // "Share to Sente" from Google Messages arrives as ?text=... (see share_target in the manifest).
