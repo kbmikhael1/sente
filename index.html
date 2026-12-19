@@ -743,7 +743,7 @@ const RATE_SRC=[
   {name:"Currency API",url:"https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json",pick:j=>j.usd&&{rate:j.usd.ugx,date:j.date}}];
 const BOU_URL="https://www.bou.or.ug/bouwebsite/FinancialMarkets/";
 const KEY="sente.v1";
-const APP_VERSION="30 (17 Dec 2026)";
+const APP_VERSION="31 (19 Dec 2026)";
 const S = { tx:new Map(), cfg:clone(DEFAULT_CFG), storageOk:true,
   tab:"home", month:monthKey(new Date()), filter:"all", q:"", editing:null, ftype:"expense", fcat:"food", fmood:null, fworth:null,
   delArmed:false, smsBal:null, smsHash:null, fromInbox:null, inboxOpen:false, capBusy:false, cut:0, extra:0, proj:null,
@@ -870,28 +870,126 @@ function cleanData(r){
     t.ts=Number(t.ts)||parseIso(t.date).getTime(); tx.push(t)}
   return {tx,cfg};
 }
-function load(){
-  let raw=null; try{raw=localStorage.getItem(KEY)}catch(e){S.storageOk=false;return}
-  if(!raw)return;
-  try{const r=JSON.parse(raw), c=cleanData(r); S.tx=new Map(c.tx.map(t=>[t.id,t])); S.cfg=c.cfg;
-    // Older versions threw away messages they couldn't read: fetch the whole Sheet once more. Fingerprints stop duplicates.
-    if(!r.cfg||r.cfg.capV!==2){S.cfg.capSince=0;S.cfg.capSeen=[];S.cfg.capV=2}
-    // Inbox items used to hold the raw reading; they now hold the entry ready to add.
-    S.cfg.inbox=(S.cfg.inbox||[]).map(i=>i&&i.t?i:(i&&i.p&&i.p.amount?{id:i.id,hash:i.hash,text:i.text,at:i.at,t:txFromSms(i.p,i.text,i.at)}:null)).filter(Boolean)}
-  // Unreadable: keep a copy so nothing is lost, start fresh, and say so.
-  catch(e){try{localStorage.setItem(KEY+".unreadable."+Date.now(),raw)}catch(_){} S.loadBroken=true}
+// Since version 31 everything lives in the phone browser's own database (IndexedDB). Each entry is its own record,
+// so a save writes only what changed, and there's no 5 MB ceiling. The first open of version 31 copies the old store
+// across, reads the copy back to check it, and only then switches over. The old store is kept 30 days as a fallback.
+const DB_NAME="sente", DB_V=1, MOVED="sente.movedToDb";
+// mode: "loading" until Sente has read your data (nothing is saved before that), "db" on the database,
+// "local" if the database can't be used on this phone (Sente then keeps using the old store, as before).
+const DB={db:null,mode:"loading",written:new Map(),cfgJson:null,chain:Promise.resolve(true),movedAt:null};
+function idbReq(r){return new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+function idbDone(tr){return new Promise((ok,no)=>{tr.oncomplete=()=>ok();tr.onerror=()=>no(tr.error||new Error("write failed"));tr.onabort=()=>no(tr.error||new Error("write stopped"))})}
+function openDb(){
+  return new Promise((ok,no)=>{let r;try{r=indexedDB.open(DB_NAME,DB_V)}catch(e){no(e);return}
+    r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains("tx"))db.createObjectStore("tx",{keyPath:"id"});if(!db.objectStoreNames.contains("kv"))db.createObjectStore("kv")};
+    r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error("blocked"))});
+}
+async function readDb(db){
+  const tr=db.transaction(["tx","kv"],"readonly"),kv=tr.objectStore("kv");
+  const [tx,cfg,meta]=await Promise.all([idbReq(tr.objectStore("tx").getAll()),idbReq(kv.get("cfg")),idbReq(kv.get("meta"))]);
+  return {tx:tx||[],cfg,meta};
+}
+// Puts the whole data set in one go: either all of it lands, or none of it does.
+async function writeAll(db,tx,cfg,meta){
+  const tr=db.transaction(["tx","kv"],"readwrite"),st=tr.objectStore("tx"),kv=tr.objectStore("kv");
+  st.clear(); for(const t of tx)st.put(t); kv.put(cfg,"cfg"); kv.put(meta,"meta");
+  await idbDone(tr);
+}
+// Checks and repairs saved data, then puts it in place (see cleanData).
+function useData(r){
+  const c=cleanData(r); S.tx=new Map(c.tx.map(t=>[t.id,t])); S.cfg=c.cfg;
+  // Older versions threw away messages they couldn't read: fetch the whole Sheet once more. Fingerprints stop duplicates.
+  if(!r.cfg||r.cfg.capV!==2){S.cfg.capSince=0;S.cfg.capSeen=[];S.cfg.capV=2}
+  // Inbox items used to hold the raw reading; they now hold the entry ready to add.
+  S.cfg.inbox=(S.cfg.inbox||[]).map(i=>i&&i.t?i:(i&&i.p&&i.p.amount?{id:i.id,hash:i.hash,text:i.text,at:i.at,t:txFromSms(i.p,i.text,i.at)}:null)).filter(Boolean);
+}
+// The old store (localStorage): read it, and if it can't be read, keep a copy so nothing is lost.
+function loadLocal(){
+  let raw=null; try{raw=localStorage.getItem(KEY)}catch(e){S.storageOk=false;return false}
+  if(!raw)return false;
+  try{useData(JSON.parse(raw));return true}
+  catch(e){try{localStorage.setItem(KEY+".unreadable."+Date.now(),raw)}catch(_){} S.loadBroken=true;return false}
+}
+const plainCopy=o=>JSON.parse(JSON.stringify(o));
+function markWritten(){DB.written=new Map(allTx().map(t=>[t.id,JSON.stringify(t)]));DB.cfgJson=JSON.stringify(S.cfg)}
+async function load(){
+  let db=null; try{db=await openDb()}catch(_){db=null}
+  if(db){
+    try{
+      const d=await readDb(db);
+      if(d.meta&&d.cfg){
+        // Already on the database.
+        try{useData({tx:d.tx,cfg:d.cfg})}catch(_){S.loadBroken=true}
+        DB.db=db;DB.mode="db";DB.movedAt=d.meta.movedAt||null;markWritten();retireOldStore();return;
+      }
+      // First open on the database: bring your records over from the old store.
+      let moved=null; try{moved=Number(localStorage.getItem(MOVED))||null}catch(_){}
+      const had=loadLocal();
+      // The database was emptied (by the phone or a cleared browser) after an earlier move: what loaded is the older copy.
+      if(moved&&had)S.dbReset=moved;
+      if(S.loadBroken){DB.mode="local";return}
+      const tx=allTx().map(plainCopy), cfg=plainCopy(S.cfg), meta={movedAt:Date.now(),from:had?"phone store":"new",n:tx.length,v:APP_VERSION};
+      await writeAll(db,tx,cfg,meta);
+      // Read the copy back and compare it entry by entry before switching over.
+      const back=await readDb(db), ids=new Set(back.tx.map(t=>t.id));
+      if(!back.meta||!back.cfg||back.tx.length!==tx.length||tx.some(t=>!ids.has(t.id)))throw new Error("copy didn't match");
+      DB.db=db;DB.mode="db";DB.movedAt=meta.movedAt;markWritten();
+      try{localStorage.setItem(MOVED,String(meta.movedAt))}catch(_){}
+      return;
+    }catch(_){ /* fall through to the old store */ }
+  }
+  // No database on this phone (or the copy failed): carry on with the old store exactly as before, and try again next time.
+  DB.mode="local"; if(!S.tx.size&&!S.loadBroken)loadLocal();
+}
+// The old store is removed 30 days after the move, once a backup has been made since (a file or the copy in your Sheet).
+function retireOldStore(){
+  try{if(!DB.movedAt||!localStorage.getItem(KEY))return;
+    const backed=Math.max(Number(S.cfg.lastBackup)||0,Number(S.cfg.cloudAt)||0);
+    if(Date.now()-DB.movedAt>30*864e5&&backed>DB.movedAt)localStorage.removeItem(KEY)}catch(_){}
 }
 const SAVE_FAIL="Sente couldn't save that: your phone may be full, or in private browsing. Free up some space and try again.";
+function saveFailed(){S.storageOk=false;S.saveFailAt=Date.now();toast(SAVE_FAIL,null,true);renderStatus()}
+// Saves your data. On the database, only entries that changed since the last save are written, in one go, in the background.
 function persist(){
-  try{localStorage.setItem(KEY,JSON.stringify({v:1,tx:allTx(),cfg:S.cfg}));S.storageOk=true;return true}
-  catch(e){S.storageOk=false;S.saveFailAt=Date.now();toast(SAVE_FAIL,null,true);return false}
+  if(DB.mode==="loading")return false;
+  if(DB.mode==="local"){
+    try{localStorage.setItem(KEY,JSON.stringify({v:1,tx:allTx(),cfg:S.cfg}));S.storageOk=true;return true}
+    catch(e){saveFailed();return false}
+  }
+  persistNow(); return true;
+}
+// The same, for when the caller must know it landed (a restore): resolves true once written, false if it failed.
+function persistNow(){
+  if(DB.mode!=="db")return Promise.resolve(persist());
+  const p=DB.chain.then(flush); DB.chain=p.catch(()=>false); return p;
+}
+async function flush(){
+  const put=[],seen=new Set();
+  for(const t of S.tx.values()){const j=JSON.stringify(t);seen.add(t.id);if(DB.written.get(t.id)!==j)put.push([t.id,j])}
+  const gone=[...DB.written.keys()].filter(id=>!seen.has(id)), cj=JSON.stringify(S.cfg), cfgCh=cj!==DB.cfgJson;
+  if(!put.length&&!gone.length&&!cfgCh)return true;
+  try{
+    const tr=DB.db.transaction(["tx","kv"],"readwrite"),st=tr.objectStore("tx");
+    for(const [,j] of put)st.put(JSON.parse(j)); for(const id of gone)st.delete(id); if(cfgCh)tr.objectStore("kv").put(JSON.parse(cj),"cfg");
+    await idbDone(tr);
+    for(const [id,j] of put)DB.written.set(id,j); for(const id of gone)DB.written.delete(id); if(cfgCh)DB.cfgJson=cj;
+    if(!S.storageOk){S.storageOk=true;renderStatus()}
+    return true;
+  }catch(e){saveFailed();return false}
+}
+// "Forgot PIN": erases Sente on this phone, both stores.
+async function eraseAll(){
+  try{if(DB.db)DB.db.close()}catch(_){}
+  try{await new Promise(r=>{const q=indexedDB.deleteDatabase(DB_NAME);q.onsuccess=q.onerror=q.onblocked=()=>r()})}catch(_){}
+  try{localStorage.removeItem(KEY);localStorage.removeItem(MOVED)}catch(_){}
+  location.reload();
 }
 // Puts restored data in place only once it has been checked, shown and saved; otherwise everything stays as it was.
-function applyRestore(r,keep){
+async function applyRestore(r,keep){
   const c=cleanData(r), before={tx:S.tx,cfg:S.cfg};
   S.tx=new Map(c.tx.map(t=>[t.id,t])); S.cfg=Object.assign(c.cfg,keep||{});
   try{render()}catch(err){S.tx=before.tx;S.cfg=before.cfg;applyCats(S.cfg);render();throw err}
-  if(!persist()){S.tx=before.tx;S.cfg=before.cfg;applyCats(S.cfg);render();toast("That backup is too big to save on this phone. Nothing was changed.",null,true);return null}
+  if(!(await persistNow())){S.tx=before.tx;S.cfg=before.cfg;applyCats(S.cfg);render();toast("That backup couldn't be saved on this phone. Nothing was changed.",null,true);return null}
   return {n:c.tx.length,dropped:r.tx.length-c.tx.length};
 }
 function saveTx(t){S.tx.set(t.id,t);persist();render()}
@@ -1559,7 +1657,7 @@ async function cloudFetch(){const r=await fetch(capLink()+"&action=restore",{cac
 async function cloudPeek(){try{const d=await cloudFetch();if(d&&d.tx.length){S.restoreFound={n:d.tx.length,at:d.at};toast("Found a backup with "+d.tx.length+" entries in your Sheet");if(S.view)paintView();render()}}catch(_){}}
 async function cloudRestore(){
   try{const d=await cloudFetch(); if(!d){toast("No copy in your Sheet yet");return}
-    const res=applyRestore(d,{capUrl:S.cfg.capUrl,capKey:S.cfg.capKey}); if(!res)return;
+    const res=await applyRestore(d,{capUrl:S.cfg.capUrl,capKey:S.cfg.capKey}); if(!res)return;
     S.restoreFound=null; closeView(); render(); toast("Restored "+res.n+" entries from your Sheet"+(res.dropped?" ("+res.dropped+" damaged ones skipped)":""));
   }catch(_){toast("Couldn't read the copy in your Sheet. Nothing was changed.",null,true)}
 }
@@ -2623,6 +2721,7 @@ function drawerAct(x){
 function renderStatus(){
   const el=document.getElementById("status");
   if(S.loadBroken){el.hidden=false;el.textContent="Your saved records couldn't be read. A copy was kept on this phone; restore a backup file (Menu → Backup & export) or from your Sheet.";return}
+  if(S.dbReset){el.hidden=false;el.innerHTML='<span>Sente\'s storage on this phone was cleared, so it loaded your older copy from '+esc(new Date(S.dbReset).toLocaleDateString("en-GB",{day:"numeric",month:"short"}))+'. A newer copy may be in your Sheet or a backup file.</span><button class="linkbtn" data-view="backup">Restore</button>';return}
   if(!S.storageOk){el.hidden=false;el.textContent="Sente can't save on this phone right now: it may be full, or in private browsing. Free up some space.";return}
   const last=S.cfg.lastBackup?new Date(S.cfg.lastBackup):null, days=last?(Date.now()-last)/864e5:Infinity;
   if(S.tx.size>=10&&days>30){el.hidden=false;el.innerHTML='<span>'+(last?"Last backup was "+Math.floor(days)+" days ago.":"You haven't backed up yet.")+'</span><button class="linkbtn" data-view="backup">Back up</button>';return}
@@ -3280,13 +3379,18 @@ function captureView(){
 }
 function backupView(){
   const last=S.cfg.lastBackup?new Date(S.cfg.lastBackup).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"never", v2=S.cfg.capUrl&&(S.cfg.scriptV||1)>=2;
-  let h='<div class="card"><div class="kv"><span>Entries on this phone</span><b>'+S.tx.size+'</b></div><div class="kv"><span>Last backup file</span><span>'+esc(last)+'</span></div>'+
+  let h='<div class="card"><div class="kv"><span>Entries on this phone</span><b>'+S.tx.size+'</b></div><div class="kv"><span>Stored in</span><span id="store-where">'+(DB.mode==="db"?"Phone database":"Phone storage (older kind)")+'</span></div><div class="kv"><span>Last backup file</span><span>'+esc(last)+'</span></div>'+
     '<div class="kv"><span>Copy in your Sheet</span><span>'+(v2?esc(S.cfg.cloudAt?ago(S.cfg.cloudAt):"not yet"):"off")+'</span></div></div>';
   h+=v2?'<p class="note">Sente saves a copy of everything to your Google Sheet each day you open it, so a lost phone or cleared browser can\'t wipe your records.</p>'
     :'<p class="note">'+(S.cfg.capUrl?'Update your Sheet script (Menu → Auto-capture) to keep an automatic daily copy in your Sheet.':'Turn on auto-capture to also keep an automatic daily copy in your Google Sheet.')+'</p>';
   h+='<div class="list">'+(v2?li({title:"Save to Sheet now",attr:' id="cloud-save"'})+li({title:"Restore from Sheet",sub:"Replaces what's on this phone with the copy in your Sheet",attr:' id="cloud-restore"'}):'')+
     li({title:"Save backup file",sub:"To Downloads; keep it on Google Drive",attr:' id="backup"'})+li({title:"Restore from backup file",attr:' id="restore"'})+li({title:"Export spreadsheet (CSV)",attr:' id="export"'})+'</div>';
-  return h;
+  setTimeout(paintStorage,0); return h;
+}
+// Fills in how much room Sente takes once the phone answers (it can take a moment).
+function paintStorage(){
+  if(!(navigator.storage&&navigator.storage.estimate))return;
+  navigator.storage.estimate().then(e=>{S.storeUse=e&&e.usage;const el=$("store-where");if(el&&S.storeUse)el.textContent=(DB.mode==="db"?"Phone database":"Phone storage (older kind)")+" · "+(S.storeUse/1048576).toFixed(1)+" MB"}).catch(()=>{});
 }
 function budgetsView(){
   const sm=summary(S.month);
@@ -3468,7 +3572,7 @@ let restoreArmed=false;
 document.getElementById("restore-file").addEventListener("change",async e=>{
   const f=e.target.files[0]; e.target.value=""; if(!f)return;
   try{const r=JSON.parse(await f.text()); if(!r||r.app!=="sente")throw 0;
-    const res=applyRestore(r); if(!res)return;
+    const res=await applyRestore(r); if(!res)return;
     toast("Restored "+res.n+" entries"+(res.dropped?" ("+res.dropped+" damaged ones skipped)":""));
   }catch(_){toast("That file isn't a Sente backup. Nothing was changed.",null,true)}
 });
@@ -3733,7 +3837,7 @@ document.addEventListener("click",e=>{
   if((x=T("[data-pin]"))){pinKey(x.dataset.pin);return}
   if((x=T("[data-pincancel]"))){hideLock();return}
   if((x=T("[data-pinforgot]"))){if(!LK.forgot){LK.forgot=true;paintLock("Tap Forgot? again to erase Sente on this phone."+(S.cfg.capUrl&&(S.cfg.scriptV||1)>=2?" You can restore from your Sheet after.":" Without a backup, your records will be gone."));return}
-    try{localStorage.removeItem(KEY)}catch(_){} location.reload();return}
+    eraseAll();return}
   if((x=T("[data-pinmode]"))){showLock(x.dataset.pinmode);return}
   if((x=T("[data-theme-set]"))){S.cfg.theme=x.dataset.themeSet;applyTheme();saveCfg();return}
   if((x=T("[data-font]"))){S.cfg.font=x.dataset.font;applyFont();saveCfg(fontNow()[1]);return}
@@ -3865,21 +3969,26 @@ const SEEN="sente.seen";
 function unlocked(){return !$("lock")||$("lock").hidden}
 function markSeen(){if(!unlocked())return;try{localStorage.setItem(SEEN,String(Date.now()))}catch(_){}}
 function awayTooLong(){let s=0;try{s=Number(localStorage.getItem(SEEN))||0}catch(_){}return !s||Date.now()-s>lockAfter()*60e3}
-load(); if(S.cfg.me&&S.cfg.me.pic===undefined)S.cfg.me.pic=S.cfg.me.photo?"photo":""; applyTheme(); applyFont(); go("home"); setTimeout(checkAvatars,1200); if(S.cfg.pin&&awayTooLong())showLock("unlock"); else markSeen(); fetchRate(); fetchCapture();
+// Reading the database takes a moment, so everything that needs your data waits for it.
+const ready=load().catch(()=>{DB.mode="local";loadLocal()}).then(()=>{
+  if(S.cfg.me&&S.cfg.me.pic===undefined)S.cfg.me.pic=S.cfg.me.photo?"photo":""; applyTheme(); applyFont(); go("home"); setTimeout(checkAvatars,1200);
+  if(S.cfg.pin&&awayTooLong())showLock("unlock"); else markSeen(); fetchRate(); fetchCapture(); paintStorage();
+});
 setInterval(()=>{if(document.visibilityState==="visible")markSeen()},15e3);
 window.addEventListener("pagehide",markSeen);
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="hidden"){markSeen();return}
+  if(DB.mode==="loading")return;
   if(S.cfg.pin&&unlocked()&&awayTooLong())showLock("unlock"); else markSeen();
   // A new month can bring a new palette.
   if(S.cfg.palMonthly)applyTheme();
   fetchRate();fetchCapture()});
 // The nightly reminder opens Sente on the Add screen (?add=1).
-if(new URLSearchParams(location.search).get("add")){history.replaceState(null,"",location.pathname);openSheet(null)}
+ready.then(()=>{if(new URLSearchParams(location.search).get("add")){history.replaceState(null,"",location.pathname);openSheet(null)}});
 // "Share to Sente" from Google Messages arrives as ?text=... (see share_target in the manifest).
-(function(){const sp=new URLSearchParams(location.search),shared=sp.get("text")||sp.get("title");
+ready.then(()=>{const sp=new URLSearchParams(location.search),shared=sp.get("text")||sp.get("title");
   if(!shared)return; history.replaceState(null,"",location.pathname);
-  openSheet(null); $("sms-box").hidden=false;$("more-box").open=true; $("sms-text").value=shared; applySms(parseSms(shared))})();
+  openSheet(null); $("sms-box").hidden=false;$("more-box").open=true; $("sms-text").value=shared; applySms(parseSms(shared))});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 // Updates: check for a new version on start and whenever Sente comes back to the screen. When one is ready it takes over,
 // and the page reloads once so you see it straight away (only if you're not in the middle of typing an entry).
