@@ -156,6 +156,7 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:6px 0 2px}
 .addcat{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px}
 .budrow{display:grid;grid-template-columns:1fr 130px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .budrow:last-child{border-bottom:0}
+.budrow .carrysel{grid-column:1/-1;font-size:13px;padding:6px 8px;color:var(--muted)}
 .budrow .meter{margin-top:6px;height:6px}
 .goal{display:grid;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
 .goal:last-child{border-bottom:0}
@@ -864,6 +865,8 @@ function cleanData(r){
   if(cfg.plan&&(typeof cfg.plan!=="object"||!cfg.plan.start||!cfg.plan.end||!(Number(cfg.plan.amount)>0)))cfg.plan=null;
   // Your own categories must be known before entries are checked, or their entries would fall back to "Other".
   const ct=cfg.cats; ct.custom=(Array.isArray(ct.custom)?ct.custom:[]).filter(x=>x&&typeof x.id==="string"&&/^c_/.test(x.id)&&typeof x.name==="string"&&x.name.trim());
+  if(!cfg.carry||typeof cfg.carry!=="object"||Array.isArray(cfg.carry))cfg.carry={};
+  for(const [c,v] of Object.entries(cfg.carry))if(!v||!/^(under|both)$/.test(v.mode)||!/^\d{4}-\d{2}$/.test(v.from||""))delete cfg.carry[c];
   ct.hidden=(Array.isArray(ct.hidden)?ct.hidden:[]).filter(h=>typeof h==="string"&&h!=="other"); if(!ct.names||typeof ct.names!=="object"||Array.isArray(ct.names))ct.names={};
   applyCats(cfg);
   const tx=[], ids=new Set(), num=v=>typeof v==="string"?parseAmt(v):Number(v);
@@ -2832,7 +2835,7 @@ function renderHome(){
   if(cats.length){
     const top=cats[0][1];
     h+='<section class="sec"><div class="row"><h2>Top spending</h2><button class="linkbtn" data-goto="insights">See all</button></div><div class="card topcats">'+
-      cats.slice(0,3).map(([c,val])=>{const b=S.pk==="month"?Number(S.cfg.budgets[c])||0:0,p=b?val/b*100:val/top*100,cls=b?(val>b?"over":val>b*.85?"near":""):"";
+      cats.slice(0,3).map(([c,val])=>{const b=S.pk==="month"&&Number(S.cfg.budgets[c])>0?Math.max(1,limitFor(c,S.month)):0,p=b?val/b*100:val/top*100,cls=b?(val>b?"over":val>b*.85?"near":""):"";
         return '<button class="tc" data-view="cat" data-arg="'+esc(c)+'"><i class="sw" style="background:'+(CATCOL[c]||"var(--accent)")+'"></i><span class="t">'+esc(short(CATNAME[c]||c))+'</span><span class="num">'+plain(val)+(b?'<small> / '+compact(b)+'</small>':'')+'</span>'+
           '<span class="meter"><i class="'+cls+'" style="width:'+Math.min(100,p).toFixed(1)+'%'+(cls?'':';background:'+(CATCOL[c]||"var(--accent)"))+'"></i></span></button>'}).join("")+'</div></section>';
   }
@@ -3254,19 +3257,32 @@ function renderPlan(){
 // Budgets are monthly. In year view they show the current month (or December of a past year), and the month is always named.
 function budgetMonth(){if(S.pk!=="year")return S.month;const y=S.pd.slice(0,4),now=monthKey(new Date());return now.startsWith(y)?now:y+"-12"}
 // One definition everywhere: spending in the categories you've set a limit for, against the sum of those limits.
-function budgetUse(k){const b=S.cfg.budgets, sm=summary(k); let tot=0,used=0;for(const [c,v] of Object.entries(b)){const n=Number(v)||0;if(n>0){tot+=n;used+=sm.byCat[c]||0}}return {tot,used,sm}}
+// Carry-over: for a category you switch it on for, what's left of its limit at the end of a month is added to next month's
+// limit. "under" carries only money left over; "both" also takes an overspend off next month. It counts from the month
+// you switched it on (S.cfg.carry[cat].from), and looks back three years at most.
+const _sumCache={at:0,m:{}};
+function sumOf(k){if(Date.now()-_sumCache.at>800){_sumCache.at=Date.now();_sumCache.m={}}return _sumCache.m[k]||(_sumCache.m[k]=summary(k))}
+function carryIn(c,k){
+  const base=Number(S.cfg.budgets[c])||0, cr=(S.cfg.carry||{})[c]; if(!base||!cr||!cr.from||k<=cr.from)return 0;
+  let m=cr.from<shiftMonth(k,-36)?shiftMonth(k,-36):cr.from, carry=0;
+  for(;m<k;m=shiftMonth(m,1)){const left=base+carry-(sumOf(m).byCat[c]||0);carry=cr.mode==="both"?left:Math.max(0,left)}
+  return Math.round(carry);
+}
+function limitFor(c,k){const base=Number(S.cfg.budgets[c])||0;return base>0?base+carryIn(c,k):0}
+function budgetUse(k){const b=S.cfg.budgets, sm=summary(k); let tot=0,used=0;for(const [c,v] of Object.entries(b)){const n=Number(v)||0;if(n>0){tot+=limitFor(c,k);used+=sm.byCat[c]||0}}return {tot,used,sm}}
 function planBudgets(){
   const k=budgetMonth(), b=S.cfg.budgets, {tot,used,sm}=budgetUse(k);
   // Only categories you gave a limit: spending figures listed alone looked like budgets you'd set.
-  const cats=allExp().filter(([c])=>Number(b[c])>0).sort((x,y)=>(sm.byCat[y[0]]||0)/b[y[0]]-(sm.byCat[x[0]]||0)/b[x[0]]);
+  const lim0=c=>Math.max(1,limitFor(c,k)), cats=allExp().filter(([c])=>Number(b[c])>0).sort((x,y)=>(sm.byCat[y[0]]||0)/lim0(y[0])-(sm.byCat[x[0]]||0)/lim0(x[0]));
   const free=allExp().filter(([c])=>!(Number(b[c])>0)).reduce((a,[c])=>a+(sm.byCat[c]||0),0);
   let h='<div class="card"><div class="label">Budgets for '+esc(parseIso(k+"-01").toLocaleDateString("en-GB",{month:"long",year:"numeric"}))+'</div>';
   if(tot){const left=tot-used,p=Math.min(100,used/tot*100);
     h+='<div class="big2" style="margin-top:4px">'+ugx(Math.abs(left))+'</div><div class="small muted">'+(left>=0?"left of "+ugx(tot):"over your "+ugx(tot)+" budget")+'</div><div class="meter" style="margin-top:10px"><i class="'+(left<0?"over":p>85?"near":"")+'" style="width:'+p.toFixed(1)+'%"></i></div>';
   }else h+='<p class="small muted" style="margin:6px 0 0">No limits yet. Set a monthly limit for the categories you want to keep an eye on.</p>';
   h+='</div>';
-  if(cats.length)h+='<div class="list">'+cats.map(([c,n])=>{const lim=Number(b[c])||0,s=sm.byCat[c]||0,p=lim?Math.min(100,s/lim*100):0,cls=lim?(s>lim?"over":s>lim*.85?"near":""):"";
-    return li({title:esc(n),sub:(s>lim?ugx(s-lim)+" over":ugx(lim-s)+" left"),val:'<span class="num">'+plain(s)+'</span><small class="muted" style="display:block;font-size:12px">of '+compact(lim)+'</small>',meter:'<div class="meter"><i class="'+cls+'" style="width:'+p.toFixed(1)+'%"></i></div>',view:"budgets"})}).join("")+'</div>';
+  if(cats.length)h+='<div class="list">'+cats.map(([c,n])=>{const lim=limitFor(c,k),ci=carryIn(c,k),s=sm.byCat[c]||0,p=lim>0?Math.min(100,s/lim*100):100,cls=s>lim?"over":s>lim*.85?"near":"";
+    const cin=ci?' · '+(ci>0?'+'+compact(ci)+' carried in':compact(-ci)+' overspent last month'):'';
+    return li({title:esc(n),sub:(s>lim?ugx(s-lim)+" over":ugx(lim-s)+" left")+cin,val:'<span class="num">'+plain(s)+'</span><small class="muted" style="display:block;font-size:12px">of '+compact(lim)+'</small>',meter:'<div class="meter"><i class="'+cls+'" style="width:'+p.toFixed(1)+'%"></i></div>',view:"budgets"})}).join("")+'</div>';
   if(tot&&free>0)h+='<p class="small muted" style="margin:-4px 4px 12px">Plus '+ugx(free)+' spent in categories with no limit.</p>';
   h+='<button class="btn ghost" data-view="budgets" style="width:100%">'+(tot?"Change limits or categories":"Set limits")+'</button>';
   return h+(activePlan()?planCard():'<div class="list">'+li({title:"Make money last",sub:"Spread your upkeep or any sum over the weeks it must cover",view:"plan"})+'</div>');
@@ -3409,9 +3425,11 @@ function budgetsView(){
   const sm=summary(S.month);
   // A hidden category that still has a limit stays listed, so a limit is never kept out of sight.
   const rows=allExp().filter(([c])=>EXP.some(x=>x[0]===c)||Number(S.cfg.budgets[c])>0);
-  return '<p class="note">Set a monthly limit for the categories you want to watch. Leave the rest blank.</p><div class="card">'+rows.map(([c,n])=>{const b=Number(S.cfg.budgets[c])||0,s=sm.byCat[c]||0;
+  const cmode=c=>S.budDraft&&("carry:"+c) in S.budDraft?S.budDraft["carry:"+c]:((S.cfg.carry||{})[c]||{}).mode||"";
+  return '<p class="note">Set a monthly limit for the categories you want to watch. Leave the rest blank. With carry-over on, money you don\'t spend in a month is added to the next month\'s limit for that category.</p><div class="card">'+rows.map(([c,n])=>{const b=Number(S.cfg.budgets[c])||0,s=sm.byCat[c]||0,m=cmode(c);
     return '<div class="budrow"><div><div>'+esc(n)+'</div>'+(s?'<div class="small muted num">'+plain(s)+' spent this month</div>':'')+'</div>'+
-      '<input type="text" inputmode="decimal" data-bud="'+c+'" value="'+esc(S.budDraft&&c in S.budDraft?S.budDraft[c]:b?plain(b):"")+'" placeholder="No limit" aria-label="Monthly limit for '+esc(n)+'"></div>'}).join("")+
+      '<input type="text" inputmode="decimal" data-bud="'+c+'" value="'+esc(S.budDraft&&c in S.budDraft?S.budDraft[c]:b?plain(b):"")+'" placeholder="No limit" aria-label="Monthly limit for '+esc(n)+'">'+
+      '<select class="carrysel" data-carry="'+c+'" aria-label="Carry over for '+esc(n)+'"><option value=""'+(m?'':' selected')+'>No carry-over</option><option value="under"'+(m==="under"?' selected':'')+'>Carry over what\'s left</option><option value="both"'+(m==="both"?' selected':'')+'>Carry over what\'s left and any overspend</option></select></div>'}).join("")+
     '</div><div class="card"><label class="label" for="bud-newcat">Add a category</label><div class="addcat"><input id="bud-newcat" type="text" maxlength="40" placeholder="e.g. Gym, Printing, Gifts"><button class="btn ghost" id="bud-addcat" type="button">Add</button></div></div>'+
     '<button class="btn" id="save-budgets" style="width:100%">Save limits</button>'+
     '<div class="list" style="margin-top:12px">'+li({title:"Rename or hide categories",sub:"Change the names, hide the ones you never use",view:"cats"})+'</div>';
@@ -3978,11 +3996,16 @@ document.addEventListener("click",e=>{
     const b={}; for(const inp of document.querySelectorAll("[data-bud]")){const n=parseAmt(inp.value||"0");if(isNaN(n)){toast("Check the limit for "+CATNAME[inp.dataset.bud]);inp.focus();return}if(n>0)b[inp.dataset.bud]=n}
     // Limits on categories not shown here (none today) are kept rather than wiped.
     for(const [c,v] of Object.entries(S.cfg.budgets))if(!document.querySelector('[data-bud="'+c+'"]')&&CATNAME[c])b[c]=v;
-    S.cfg.budgets=b; S.budDraft=null; closeView(); saveCfg("Limits saved"); return}
+    // Carry-over counts from this month when first switched on; one left as it was keeps its start.
+    const old=S.cfg.carry||{}, carry={}, cm=monthKey(new Date());
+    for(const [c,v] of Object.entries(old))if(!document.querySelector('[data-carry="'+c+'"]'))carry[c]=v;
+    for(const sel of document.querySelectorAll("[data-carry]")){const c=sel.dataset.carry,m=sel.value;if(!m||!b[c])continue;carry[c]={mode:m,from:old[c]&&old[c].from?old[c].from:cm}}
+    S.cfg.budgets=b; S.cfg.carry=carry; S.budDraft=null; closeView(); saveCfg("Limits saved"); return}
   if(id==="bud-addcat"){const nm=$("bud-newcat").value;
     if(!nm.trim()){toast("Type a name for the category");$("bud-newcat").focus();return}
     // Limits typed so far stay in their boxes while the list redraws.
     S.budDraft={}; for(const inp of document.querySelectorAll("[data-bud]"))S.budDraft[inp.dataset.bud]=inp.value;
+    for(const sel of document.querySelectorAll("[data-carry]"))S.budDraft["carry:"+sel.dataset.carry]=sel.value;
     const c=addCat(nm); saveCfg(); paintView(); toast(CATNAME[c]+" added. Give it a limit, then Save");
     const inp=document.querySelector('[data-bud="'+c+'"]'); if(inp)inp.focus(); return}
   if(id==="save-cats"){const c=S.cfg.cats, names={}, hidden=[];
