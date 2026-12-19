@@ -2197,7 +2197,7 @@ function brightSpots(){
   const t0=isoDate(new Date()), list=allTx(), today=list.filter(t=>t.date===t0), st=streaks()||{logCur:0}, nm=firstName(), out=[];
   if(today.some(t=>t.type==="income"))out.push(["party","Money came in today"+(nm?", "+nm:"")+"! Let's make it count."]);
   if(st.logCur>=3)out.push(["party",st.logCur+" days of logging in a row! Rough patch or not, you keep showing up."]);
-  const g=(S.cfg.goals||[]).find(g=>g.target&&g.saved>0&&g.saved<g.target); if(g)out.push(["happy","You've saved "+Math.round(g.saved/g.target*100)+"% of "+g.name+" already. Little by little!"]);
+  const g=(S.cfg.goals||[]).find(g=>g.target&&goalSaved(g)>0&&goalSaved(g)<g.target); if(g)out.push(["happy","You've saved "+Math.round(goalSaved(g)/g.target*100)+"% of "+g.name+" already. Little by little!"]);
   if(today.length)out.push(["happy","Thanks for logging today"+(nm?", "+nm:"")+". Knowing where it goes is how we turn this around."]);
   if(new Date().getHours()>=12&&!today.some(t=>t.type==="expense"))out.push(["happy","Nothing spent yet today. That helps a lot!"]);
   return out;
@@ -2631,7 +2631,7 @@ function profileView(){
   S.profDraft=null; const me=S.cfg.me||{}, st=streaks()||{logCur:0,logBest:0}, tx=allTx(), f=firstDate(), t0=today0();
   const days=f?Math.round((t0-parseIso(f))/864e5)+1:0, {out}=dailyMaps(), first=new Date(t0.getFullYear(),t0.getMonth(),1);
   let ns=0; if(f)for(let d=first;d<=t0;d=addDays(d,1)){const iso=isoDate(d);if(iso>=f&&!out[iso])ns++}
-  const goals=(S.cfg.goals||[]).filter(g=>g.target&&g.saved>=g.target).length;
+  const goals=(S.cfg.goals||[]).filter(g=>g.target&&goalSaved(g)>=g.target).length;
   let h='<div class="card profhead">'+avatar(104)+'<h2>'+(me.name?esc(me.name):"Your profile")+'</h2>'+
     (me.about?'<p class="muted">'+esc(me.about)+'</p>':'')+(me.goal?'<p class="pgoal">🎯 '+esc(me.goal)+'</p>':'')+
     '<p class="small muted">'+(f?"Tracking since "+parseIso(f).toLocaleDateString("en-GB",{month:"long",year:"numeric"}):"No entries yet")+'</p>'+
@@ -2904,7 +2904,7 @@ function futureOut(p){
   // Goals share the same savings, so they're reached one after another in the order listed, not all at once.
   const goals=(S.cfg.goals||[]).filter(g=>g.target>0);
   if(goals.length){let cum=0,cumB=0;h+='<div style="margin-top:12px"><div class="label" style="margin-bottom:4px">When you\'ll hit your goals'+(goals.length>1?' (one after another)':'')+'</div>'+goals.map(g=>{
-      const rem=g.target-(Number(g.saved)||0); if(rem<=0)return '<div class="goalline"><span>'+esc(g.name)+'</span><b>Reached 🎉</b></div>';
+      const rem=g.target-goalSaved(g); if(rem<=0)return '<div class="goalline"><span>'+esc(g.name)+'</span><b>Reached 🎉</b></div>';
       if(adj<=0)return '<div class="goalline"><span>'+esc(g.name)+'</span><span class="muted">Not at this pace</span></div>';
       cum+=rem; cumB+=rem; const mo=Math.ceil(cum/adj), mb=base>0?Math.ceil(cumB/base):Infinity, sooner=isFinite(mb)?mb-mo:null;
       return '<div class="goalline"><span>'+esc(g.name)+'</span><span><b>'+esc(mo>600?"Decades away":monthLabel(shiftMonth(cm,mo)))+'</b>'+(changed&&sooner>0?' <span class="pill">'+sooner+' mo sooner</span>':changed&&!isFinite(mb)?' <span class="pill">now possible</span>':'')+'</span></div>'}).join("")+'</div>'}
@@ -3047,7 +3047,7 @@ function badges(st){
     ["🧘","Monk mode","Go 3 days in a row without spending",!!st&&st.noSpendBest>=3],
     ["🎯","On target","Finish a month within your budget",under],
     ["🛡️","Fee fighter","A month where charges were under 1% of spending",fight],
-    ["🏆","Goal getter","Reach a savings goal",(S.cfg.goals||[]).some(g=>g.target&&g.saved>=g.target)],
+    ["🏆","Goal getter","Reach a savings goal",(S.cfg.goals||[]).some(g=>g.target&&goalSaved(g)>=g.target)],
     ["💾","Safe keeper","Save a backup in the last 30 days",!!S.cfg.lastBackup&&Date.now()-S.cfg.lastBackup<30*864e5],
     ["🧠","Self-aware","Tag 20 spends with a feeling or verdict",tx.filter(t=>t.mood||t.worth).length>=20]];
 }
@@ -3289,8 +3289,9 @@ function planDebts(){
 }
 function planGoals(){
   const goals=S.cfg.goals||[];
-  let h=goals.length?'<div class="list">'+goals.map(g=>{const p=g.target?Math.min(100,g.saved/g.target*100):0;
-      return li({title:esc(g.name),sub:'<span class="num">'+plain(g.saved)+'</span> of '+compact(g.target),val:Math.round(p)+'%',meter:'<div class="meter"><i style="width:'+p.toFixed(1)+'%;background:var(--good)"></i></div>',view:"goal",arg:g.id})}).join("")+'</div>'
+  const bal=balances();
+  let h=goals.length?'<div class="list">'+goals.map(g=>{const sv=goalSaved(g,bal),w=goalWallet(g),p=g.target?Math.min(100,sv/g.target*100):0;
+      return li({title:esc(g.name),sub:'<span class="num">'+plain(sv)+'</span> of '+compact(g.target)+(w?' · in '+esc(w.name):''),val:Math.round(p)+'%',meter:'<div class="meter"><i style="width:'+p.toFixed(1)+'%;background:var(--good)"></i></div>',view:"goal",arg:g.id})}).join("")+'</div>'
     :'<div class="card empty" style="padding:20px"><b>No goals yet</b>A laptop, an emergency fund, school fees…</div>';
   return h+'<button class="btn" data-view="goal-new" style="width:100%">New goal</button>';
 }
@@ -3447,17 +3448,42 @@ function debtView(id){
   h+='<button class="btn danger" data-debtdel="'+esc(id)+'"'+(tx.length?' disabled title="Has entries"':'')+'>'+(tx.length?"Has history, so it stays":"Remove this debt")+'</button>';
   return h;
 }
+// ---------- goals ----------
+// A goal can be kept in a savings wallet (MoKash savings, a SACCO, a "Laptop fund"): then what it has saved is that
+// wallet's balance, so it moves on its own as messages come in. A goal with no wallet is topped up by hand, as before.
+function goalWallet(g){return g&&g.acct?S.cfg.accounts.find(a=>a.id===g.acct&&!isDebt(a))||null:null}
+function goalSaved(g,bal){const w=goalWallet(g);return w?Math.max(0,Math.round((bal||balances())[w.id]||0)):Number(g&&g.saved)||0}
+// How fast the goal's wallet grew over the last 90 days, as an amount a month (null without a wallet or with too little history).
+function goalPace(g){
+  const w=goalWallet(g), f=firstDate(); if(!w||!f)return null;
+  const t0=today0(), days=Math.min(90,Math.round((t0-parseIso(f))/864e5)); if(days<14)return null;
+  const now=balancesAt(isoDate(t0),true)[w.id]||0, then=balancesAt(isoDate(addDays(t0,-days)),true)[w.id]||0;
+  return (now-then)/days*30.44;
+}
 function goalNewView(g){
   g=g||{};
+  // Savings wallets not already holding another goal, and this goal's own wallet.
+  const taken=new Set((S.cfg.goals||[]).filter(x=>x.id!==g.id&&x.acct).map(x=>x.acct));
+  const ws=wallets().filter(a=>(!spendable(a)&&!taken.has(a.id))||a.id===g.acct);
   return '<form id="goal-form" class="card" style="display:grid;gap:12px"'+(g.id?' data-goal="'+esc(g.id)+'"':'')+'><div class="field"><label for="goal-name">Goal</label><input type="text" id="goal-name" value="'+esc(g.name||"")+'" placeholder="e.g. New laptop"></div>'+
-    '<div class="field"><label for="goal-target">Target</label><input type="text" id="goal-target" inputmode="decimal" value="'+(g.target?plain(g.target):"")+'" placeholder="e.g. 3m"></div><button class="btn'+(g.id?' ghost':'')+'" type="submit">'+(g.id?"Save changes":"Add goal")+'</button></form>';
+    '<div class="field"><label for="goal-target">Target</label><input type="text" id="goal-target" inputmode="decimal" value="'+(g.target?plain(g.target):"")+'" placeholder="e.g. 3m"></div>'+
+    '<div class="field"><label for="goal-acct">Kept in</label><select id="goal-acct"><option value="">No wallet: I\'ll add money by hand</option>'+
+      ws.map(a=>'<option value="'+esc(a.id)+'"'+(g.acct===a.id?' selected':'')+'>'+esc(a.name)+' ('+ugx(balances()[a.id]||0)+')</option>').join("")+
+      '<option value="__new">＋ A new savings wallet for this goal</option></select>'+
+      '<div class="hint">With a wallet, the goal moves on its own as money goes in and out of it.</div></div>'+
+    '<button class="btn'+(g.id?' ghost':'')+'" type="submit">'+(g.id?"Save changes":"Add goal")+'</button></form>';
 }
 function goalView(id){
   const g=(S.cfg.goals||[]).find(x=>x.id===id); if(!g)return '<div class="card empty"><b>Not found</b></div>';
-  const p=g.target?Math.min(100,g.saved/g.target*100):0;
-  return '<div class="card"><div class="label">Saved</div><div class="big2" style="margin-top:4px">'+ugx(g.saved)+'</div><div class="small muted">of '+ugx(g.target)+' · '+Math.round(p)+'%</div><div class="meter" style="margin-top:10px"><i style="width:'+p.toFixed(1)+'%;background:var(--good)"></i></div></div>'+
-    '<form data-goalform="'+esc(g.id)+'" class="card" style="display:grid;gap:10px"><input type="text" inputmode="decimal" placeholder="Amount" aria-label="Amount"><div class="grid2"><button class="btn" type="submit" data-dir="1">Add</button><button class="btn ghost" type="submit" data-dir="-1">Take out</button></div></form>'+
-    goalNewView(g)+'<button class="btn danger" data-delgoal="'+esc(g.id)+'">Remove goal</button>';
+  const w=goalWallet(g), saved=goalSaved(g), p=g.target?Math.min(100,saved/g.target*100):0, left=Math.max(0,g.target-saved);
+  let h='<div class="card"><div class="label">Saved'+(w?' in '+esc(w.name):'')+'</div><div class="big2" style="margin-top:4px">'+ugx(saved)+'</div><div class="small muted">of '+ugx(g.target)+' · '+Math.round(p)+'%</div><div class="meter" style="margin-top:10px"><i style="width:'+p.toFixed(1)+'%;background:var(--good)"></i></div>';
+  if(w&&left>0){const pace=goalPace(g);
+    h+='<div class="small" style="margin-top:10px">'+(pace>0?'At your pace of '+ugx(pace)+' a month, you\'ll get there in about '+Math.ceil(left/pace)+' month'+(Math.ceil(left/pace)===1?'':'s')+'.':pace!=null?esc(w.name)+' hasn\'t grown over the last three months.':'Sente will show your pace once there\'s a few weeks of history.')+'</div>'}
+  h+='</div>';
+  if(w)h+='<p class="note">This goal follows '+esc(w.name)+'. Money you send there, from an SMS or a Move you log, counts toward it; money you take out comes off it.</p>'+
+    '<button class="btn" data-goalmove="'+esc(w.id)+'" style="width:100%">Move money to '+esc(w.name)+'</button>';
+  else h+='<form data-goalform="'+esc(g.id)+'" class="card" style="display:grid;gap:10px"><input type="text" inputmode="decimal" placeholder="Amount" aria-label="Amount"><div class="grid2"><button class="btn" type="submit" data-dir="1">Add</button><button class="btn ghost" type="submit" data-dir="-1">Take out</button></div></form>';
+  return h+goalNewView(g)+'<button class="btn danger" data-delgoal="'+esc(g.id)+'">Remove goal</button>';
 }
 function subNewView(s){
   s=s||{}; const usd=s.cur==="USD";
@@ -3892,6 +3918,7 @@ document.addEventListener("click",e=>{
     if(x.dataset.jobpaid&&!(Number(j.amount)>0)){toast("Add the amount this job paid first (edit the job below)");return}
     if(x.dataset.jobpaid){const t={id:uid(),type:"income",amount:Number(j.amount)||0,fee:0,cat:"freelance",acct:$("j-wallet").value,date:isoDate(new Date()),note:(j.client||"Client")+(j.what?" · "+j.what:""),ts:Date.now()};S.tx.set(t.id,t);j.paidTx=t.id}
     j.status="paid";j.paidOn=isoDate(new Date());closeView();saveCfg("Nice one! "+ugx(j.amount)+" earned");return}
+  if((x=T("[data-goalmove]"))){const to=x.dataset.goalmove;closeAllViews();openSheet(null);setType("transfer");fillSelect($("f-to"),to);setAcct("f-to",to);return}
   if((x=T("[data-deljob]"))){if(x.dataset.armed!=="1"){x.dataset.armed="1";x.textContent="Tap again to remove";return}
     S.cfg.jobs=(S.cfg.jobs||[]).filter(j=>j.id!==x.dataset.deljob);closeView();saveCfg("Removed");return}
   if((x=T("[data-pin]"))){pinKey(x.dataset.pin);return}
@@ -3991,8 +4018,11 @@ document.addEventListener("submit",e=>{
     S.cfg.subs=sid?(S.cfg.subs||[]).map(x=>x.id===sid?Object.assign({},x,data):x):[...(S.cfg.subs||[]),Object.assign({id:uid()},data)]; closeView(); saveCfg(sid?"Bill saved":"Bill added"); return}
   if(form.id==="goal-form"){const name=$("goal-name").value.trim(),target=parseAmt($("goal-target").value);
     if(!name||!(target>0)){toast("Add a goal name and a target");return}
-    const gid=form.dataset.goal;
-    S.cfg.goals=gid?(S.cfg.goals||[]).map(g=>g.id===gid?Object.assign({},g,{name:name.slice(0,40),target}):g):[...(S.cfg.goals||[]),{id:uid(),name:name.slice(0,40),target,saved:0}]; if(!gid)closeView(); saveCfg(gid?"Goal saved":"Goal added"); return}
+    const gid=form.dataset.goal; let acct=$("goal-acct")?$("goal-acct").value:"";
+    if(acct==="__new"){const a={id:"a"+uid(),name:name.slice(0,40),opening:0,save:true};S.cfg.accounts.push(a);acct=a.id}
+    const set={name:name.slice(0,40),target}; if(acct)set.acct=acct;
+    S.cfg.goals=gid?(S.cfg.goals||[]).map(g=>{if(g.id!==gid)return g;const n=Object.assign({},g,set);if(!acct)delete n.acct;return n}):[...(S.cfg.goals||[]),Object.assign({id:uid(),saved:0},set)];
+    if(!gid)closeView(); saveCfg(gid?"Goal saved":acct?"Goal added. It follows "+acctName(acct)+" from now on":"Goal added"); return}
   if(form.id==="debt-form"){const name=$("debt-name").value.trim(),amt=parseAmt($("debt-amt").value||"0"),kind=$("debt-kind").value,w=$("debt-wallet").value;
     // Blank is a slip; a typed 0 is fine (someone you're about to lend to, logged with + → Move).
     if(!name||isNaN(amt)||amt<0||$("debt-amt").value.trim()===""){toast("Add who and how much is owed now (0 if nothing yet)");return}
