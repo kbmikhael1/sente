@@ -300,6 +300,7 @@ details.card[open]>summary::after{transform:rotate(90deg)}
 #more-box>summary::-webkit-details-marker{display:none}
 #more-box[open]>summary{margin-bottom:12px}
 #more-box .in2{display:grid;gap:14px}
+.morefonts>summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accent);padding:6px 2px;margin-bottom:12px}
 
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);
   padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -405,7 +406,9 @@ button.hero{display:block;width:100%;text-align:left;border:0;font:inherit;curso
 .hero .why{font-size:12.5px;opacity:.72}
 .hero .split{margin-top:18px;gap:0;border-top:1px solid rgba(255,255,255,.16);padding-top:14px}
 .hero .split div{background:none;border-radius:0;padding:0}
-.hero .split div+div{padding-left:16px;border-left:1px solid rgba(255,255,255,.16)}
+.hero .split div+div,.hero .split span+div{padding-left:16px;border-left:1px solid rgba(255,255,255,.16)}
+.hero .split .tapbal{display:block;min-width:0;overflow-wrap:anywhere;border-radius:10px;cursor:pointer}
+.hero .split .tapbal:active{background:rgba(255,255,255,.08)}
 .hero .split b{font-size:15.5px;margin-top:3px}
 .hero .split b.neg{color:#FFB4A8}
 .alertrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:13px 16px;color:var(--fg);margin-top:-8px}
@@ -775,7 +778,8 @@ function parseAmt(s){
 }
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function dayLabel(iso){const t=isoDate(new Date()),y=isoDate(new Date(Date.now()-864e5));if(iso===t)return"Today";if(iso===y)return"Yesterday";
-  return parseIso(iso).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}
+  const d=parseIso(iso), o={weekday:"short",day:"numeric",month:"short"}; if(d.getFullYear()!==new Date().getFullYear())o.year="numeric";
+  return d.toLocaleDateString("en-GB",o)}
 function acctName(id){const a=S.cfg.accounts.find(x=>x.id===id);return a?a.name:"Removed account"}
 function short(name){return String(name).split(/ \(| &/)[0]}
 // Times: every entry carries ts (when it happened) and, from now on, at (when it was logged in Sente).
@@ -1908,14 +1912,16 @@ function applyTheme(){
   try{document.querySelectorAll('meta[name="theme-color"]').forEach(m=>m.setAttribute("content",p[0]))}catch(_){}
 }
 try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if((S.cfg.theme||"auto")==="auto")applyTheme()})}catch(_){}
+// Personalise: everything about how Sente looks and feels, on one page. Light or dark first, since it's changed most.
 function themeView(){
-  const t=S.cfg.theme||"auto", cur=paletteNow(), dark=darkNow();
-  let h='<div class="group"><div class="label">Colours</div><div class="palgrid">'+PAL_KEYS.map(k=>{const P=PALETTES[k],c=P[dark?"dark":"light"];
+  const t=S.cfg.theme||"auto", cur=paletteNow(), dark=darkNow(), me=S.cfg.me||{};
+  let h='<div class="group"><div class="label">Light or dark</div><div class="list">'+[["auto","Follow my phone"],["light","Light"],["dark","Dark"]].map(([k,l])=>li({title:l,val:t===k?'<b style="color:var(--accent)">✓</b>':'',attr:' data-theme-set="'+k+'"'})).join("")+'</div></div>';
+  h+='<div class="group"><div class="label">Colours</div><div class="palgrid">'+PAL_KEYS.map(k=>{const P=PALETTES[k],c=P[dark?"dark":"light"];
     return '<button class="pal" data-palette="'+k+'" aria-pressed="'+(!S.cfg.palMonthly&&cur===k)+'"><span class="sw"><i style="background:'+c[10]+'"></i><i style="background:'+c[6]+'"></i><i style="background:'+c[9]+'"></i><i style="background:'+c[2]+'"></i></span><b>'+esc(P.name)+'</b><small>'+esc(P.note)+'</small></button>'}).join("")+'</div></div>';
   h+='<div class="list">'+li({title:"Change with the month",sub:S.cfg.palMonthly?"This month: "+esc(PALETTES[cur].name)+". A new palette each month.":"A fresh palette each month, in turn",val:'<span class="chip" style="padding:5px 10px" aria-pressed="'+!!S.cfg.palMonthly+'">'+(S.cfg.palMonthly?"On":"Off")+'</span>',attr:' data-palmonthly'})+'</div>';
-  h+='<div class="list">'+li({title:"Font & text size",sub:esc(fontNow()[1])+" · "+Math.round((Number(S.cfg.textScale)||1)*100)+"%",view:"fonts"})+'</div>';
+  h+='<div class="group"><div class="label">Text and you</div><div class="list">'+li({title:"Font & text size",sub:esc(fontNow()[1])+" · "+Math.round((Number(S.cfg.textScale)||1)*100)+"%",view:"fonts"})+
+    li({title:"Your avatar",sub:me.av?"Face, hair, clothes and the suits you've earned":"Build a look for your profile",view:"avbuild"})+'</div></div>';
   h+='<div class="card"><div class="switchrow"><span><b>Show Dime</b><small>Sente\'s coin buddy. He reacts to how your day is going.</small></span><button type="button" class="switch" role="switch" aria-checked="'+(S.cfg.dime!==false)+'" aria-label="Show Dime" data-dimeset><i></i></button></div></div>';
-  h+='<div class="group"><div class="label">Light or dark</div><div class="list">'+[["auto","Follow my phone"],["light","Light"],["dark","Dark"]].map(([k,l])=>li({title:l,val:t===k?'<b style="color:var(--accent)">✓</b>':'',attr:' data-theme-set="'+k+'"'})).join("")+'</div></div>';
   return h;
 }
 // Wherever this copy of Sente is hosted (yours, or someone else's copy of the template).
@@ -2152,6 +2158,7 @@ const FONTS=[["nunito","Nunito","wght@400..900","Round and friendly (default)"],
   ["lexend","Lexend","wght@400..800","Made for easy reading"],["sora","Sora","wght@400..800","Wide and techy"],["figtree","Figtree","wght@400..800","Friendly and clean"],
   ["urbanist","Urbanist","wght@400..800","Tall and elegant"],["comfortaa","Comfortaa","wght@400..700","Very round"],["atkinson","Atkinson Hyperlegible","wght@400;700","Easiest to tell letters apart"],
   ["space","Space Grotesk","wght@400..700","Quirky"],["lora","Lora","wght@400..700","Book-like serif"],["merriweather","Merriweather","wght@400;700;900","Classic serif"]];
+const FONT_PICKS=["nunito","jakarta","inter","lexend","atkinson","lora"];
 const fontUrl=list=>"https://fonts.googleapis.com/css2?"+list.map(F=>"family="+F[1].replace(/ /g,"+")+":"+F[2]).join("&")+"&display=swap";
 function fontNow(){return FONTS.find(F=>F[0]===S.cfg.font)||FONTS[0]}
 function applyFont(){
@@ -2167,8 +2174,12 @@ function fontsView(){
   let h='<div class="card"><div class="row"><b>Text size</b><b class="num" id="ts-l">'+z+'%</b></div>'+
     '<input type="range" id="ts" min="85" max="130" step="5" value="'+z+'" aria-label="Text size" style="width:100%;margin-top:10px">'+
     '<div class="row small muted"><span>Smaller</span><span>Bigger</span></div></div>';
-  h+='<div class="group"><div class="label">Font</div><div class="list">'+FONTS.map(F=>'<button class="li fontrow" data-font="'+F[0]+'" aria-pressed="'+(F[0]===cur)+'" style="font-family:\''+F[1]+'\',system-ui,sans-serif">'+
-    '<span class="t"><div style="font-weight:700;font-size:16.5px">'+esc(F[1])+'</div><small>'+esc(F[3])+' · UGX 25,000 lunch</small></span>'+(F[0]===cur?'<b style="color:var(--accent)">✓</b>':'')+'</button>').join("")+'</div></div>';
+  // Six easy-to-read picks up front (and yours, if it's another); the rest stay one tap away.
+  const row=F=>'<button class="li fontrow" data-font="'+F[0]+'" aria-pressed="'+(F[0]===cur)+'" style="font-family:\''+F[1]+'\',system-ui,sans-serif">'+
+    '<span class="t"><div style="font-weight:700;font-size:16.5px">'+esc(F[1])+'</div><small>'+esc(F[3])+' · UGX 25,000 lunch</small></span>'+(F[0]===cur?'<b style="color:var(--accent)">✓</b>':'')+'</button>';
+  const top=FONTS.filter(F=>FONT_PICKS.includes(F[0])||F[0]===cur), rest=FONTS.filter(F=>!top.includes(F));
+  h+='<div class="group"><div class="label">Font</div><div class="list">'+top.map(row).join("")+'</div></div>'+
+    '<details class="morefonts"><summary>More fonts ('+rest.length+')</summary><div class="list" style="margin-top:8px">'+rest.map(row).join("")+'</div></details>';
   return h+'<p class="note">Fonts download once with internet. Offline, Sente uses your phone\'s own font until then.</p>';
 }// ---------- avatars ----------
 // A human avatar you build yourself: skin, hair, face, extras, clothes. Suits (knight, king, astronaut...) are earned with milestones.
@@ -2574,7 +2585,7 @@ function renderDrawer(){
     '<button class="dprof" data-dv="profile">'+avatar(48)+'<span class="t"><b>'+(me.name?esc(me.name):"Set up your profile")+'</b><small>'+(me.name?"View profile":"Your name, photo and badges")+'</small></span><span class="chev" aria-hidden="true">›</span></button>'+
     grp("Your money",[it("Wallets",'data-dv="wallets"',esc(compact(totalBal()))),it("Hustle & jobs",'data-dv="hustle"')])+
     grp("Settings",[it("Auto-capture",'data-dv="capture"',S.cfg.capUrl?(S.cfg.capError?"Needs attention":"On"):"Off"),
-      it("Appearance",'data-dv="theme"',esc(S.cfg.palMonthly?"Monthly":PALETTES[paletteNow()].name)),
+      it("Personalise",'data-dv="theme"',esc(S.cfg.palMonthly?"Monthly":PALETTES[paletteNow()].name)),
       it("PIN lock",'data-dv="security"',S.cfg.pin?"On":"Off"),
       it("Backup & export",'data-dv="backup"'),
       it("Preferences",'data-dv="prefs"')])+
@@ -2694,7 +2705,7 @@ function renderHome(){
     const dm=dimeMood(), dz=dimeSvg(dm);
     h='<button class="hero'+(dz?' hasdime':'')+'" data-view="safe">'+dimeSpot(dm,dz)+'<div class="label">Safe to spend today</div><div class="big">'+ugx(Math.max(0,sf.v))+'</div>'+
       '<div class="why">'+esc(sf.sub)+' · How?</div>'+
-      '<div class="split"><div><span class="label">Balance</span><b'+(tb<0?' class="neg"':'')+'>'+ugx(tb)+'</b></div><div><span class="label">Spent '+esc(S.pk==="day"?"today":"this month")+'</span><b>'+ugx(sm.out)+'</b></div></div></button>';
+      '<div class="split"><span class="tapbal" role="button" tabindex="0" data-view="wallets" aria-label="Balance '+esc(ugx(tb))+'. Open wallets"><span class="label">Balance ›</span><b'+(tb<0?' class="neg"':'')+'>'+ugx(tb)+'</b></span><div><span class="label">Spent '+esc(S.pk==="day"?"today":"this month")+'</span><b>'+ugx(sm.out)+'</b></div></div></button>';
   }else{
     // Looking back: what went out, and what came in.
     const net=sm.got-sm.out;
@@ -2722,14 +2733,17 @@ function renderHome(){
 function renderActivity(){
   const v=document.getElementById("v-activity");
   const f=[["all","All"],["expense","Spent"],["income","Received"],["transfer","Moves"]];
-  v.innerHTML='<h1 class="ptitle">'+esc(pLabel(true))+'</h1>'+(S.pk==="day"?daySummary(S.pd):'')+
+  // "All time" searches every entry, not just the day, month or year on screen.
+  const src=S.allTime?allTx():pTx();
+  v.innerHTML='<h1 class="ptitle">'+(S.allTime?"All time":esc(pLabel(true)))+'</h1>'+(S.pk==="day"&&!S.allTime?daySummary(S.pd):'')+
     '<input type="search" id="a-q" placeholder="Search notes, categories, accounts" value="'+esc(S.q)+'" aria-label="Search">'+
-    '<div class="chips">'+f.map(([k,l])=>'<button class="chip" data-filter="'+k+'" aria-pressed="'+(S.filter===k)+'">'+l+'</button>').join("")+'</div>'+
-    '<select id="a-cat" aria-label="Category"><option value="">All categories</option>'+[...allExp(),...INC].filter(([c])=>pTx().some(t=>t.cat===c)||S.catf===c).map(([c,n])=>'<option value="'+c+'"'+(S.catf===c?' selected':'')+'>'+esc(n)+'</option>').join("")+'</select>'+
+    '<div class="chips">'+f.map(([k,l])=>'<button class="chip" data-filter="'+k+'" aria-pressed="'+(S.filter===k)+'">'+l+'</button>').join("")+
+    '<button class="chip" data-alltime aria-pressed="'+!!S.allTime+'">🔎 All time</button></div>'+
+    '<select id="a-cat" aria-label="Category"><option value="">All categories</option>'+[...allExp(),...INC].filter(([c])=>src.some(t=>t.cat===c||(t.split||[]).some(p=>p.cat===c))||S.catf===c).map(([c,n])=>'<option value="'+c+'"'+(S.catf===c?' selected':'')+'>'+esc(n)+'</option>').join("")+'</select>'+
     '<div id="a-list">'+activityList(filteredActivity())+'</div>';
 }
 function filteredActivity(){
-  let list=sortTx(pTx()); if(S.filter!=="all")list=list.filter(t=>t.type===S.filter); if(S.catf)list=list.filter(t=>t.cat===S.catf);
+  let list=sortTx(S.allTime?allTx():pTx()); if(S.filter!=="all")list=list.filter(t=>t.type===S.filter); if(S.catf)list=list.filter(t=>t.cat===S.catf||(t.split||[]).some(p=>p.cat===S.catf));
   const q=S.q.toLowerCase(); if(q)list=list.filter(t=>((t.note||"")+" "+(CATNAME[t.cat]||"")+" "+acctName(t.acct)+" "+(t.mood&&MOOD[t.mood]?MOOD[t.mood][2]:"")+(t.worth==="regret"?" regret":"")).toLowerCase().includes(q));
   return list;
 }
@@ -3373,7 +3387,7 @@ const VIEWS={
   wallets:[()=>"Wallets",walletsView], wallet:[a=>a==="new"?"Add a wallet":acctName(a),walletView], rate:[()=>"Dollar rate",rateView], time:[()=>"Your time",timeView], capture:[()=>"Auto-capture",captureView], backup:[()=>"Backup & export",backupView],
   budgets:[()=>"Budget limits",budgetsView], cats:[()=>"Your categories",catsView], "debt-new":[()=>"Add a debt",debtNewView], debt:[a=>acctName(a),debtView], "goal-new":[()=>"New goal",goalNewView],
   goal:[a=>((S.cfg.goals||[]).find(g=>g.id===a)||{}).name||"Goal",goalView], "sub-new":[()=>"Add a bill",subNewView], plan:[()=>"Make money last",planView], "job-new":[()=>"Add a job",()=>jobForm()],
-  job:[a=>((S.cfg.jobs||[]).find(j=>j.id===a)||{}).client||"Job",jobView], security:[()=>"PIN lock",securityView], theme:[()=>"Appearance",themeView], fonts:[()=>"Font & text size",fontsView], profile:[()=>"Profile",profileView], profedit:[()=>"Edit profile",profileEdit], avbuild:[()=>"Your avatar",avBuildView],
+  job:[a=>((S.cfg.jobs||[]).find(j=>j.id===a)||{}).client||"Job",jobView], security:[()=>"PIN lock",securityView], theme:[()=>"Personalise",themeView], fonts:[()=>"Font & text size",fontsView], profile:[()=>"Profile",profileView], profedit:[()=>"Edit profile",profileEdit], avbuild:[()=>"Your avatar",avBuildView],
   check:[()=>"To check",checkView], bills:[()=>"Bills",planBills], prefs:[()=>"Preferences",prefsView], hustle:[()=>"Hustle & jobs",planHustle],
   future:[()=>"Future you",()=>{const f=futureCard(),r=runwayCard();return f+r}], habits:[()=>"Habits & feelings",()=>(moodCard()+weekdayCard()+timeCard())||'<div class="card empty"><b>Keep logging</b>Your habits show up after a couple of weeks of entries.</div>'], remind:[()=>"Nightly reminder",remindView], cat:[a=>catLabel(a),catView], safe:[()=>"Safe to spend today",safeView], sub:[a=>((S.cfg.subs||[]).find(s=>s.id===a)||{}).name||"Bill",subView]};
 // Every full-screen layer (a page, the add sheet, the story) gets its own step in the phone's history,
@@ -3562,6 +3576,8 @@ $("sms-btn").addEventListener("click",async()=>{
 });
 $("sms-text").addEventListener("input",e=>{if(e.target.value.trim())applySms(parseSms(e.target.value))});
 $("s-close").addEventListener("click",closeSheet); $("backdrop").addEventListener("click",closeSheet);
+// Spans that act as buttons inside a bigger button (Balance on Home) answer Enter and Space like buttons.
+document.addEventListener("keydown",e=>{const r=e.target.closest&&e.target.closest('span[role="button"][data-view]');if(r&&(e.key==="Enter"||e.key===" ")){e.preventDefault();e.stopPropagation();openView(r.dataset.view,r.dataset.arg)}});
 document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("drawer-root").hidden)closeDrawer();else if(!$("story").hidden)closeStory();else if(!$("sheet-root").hidden)closeSheet();else if(S.view)closeView()});
 $("sheet").addEventListener("submit",e=>{
   e.preventDefault(); e.stopPropagation();
@@ -3689,6 +3705,7 @@ document.addEventListener("click",e=>{
   if((x=T("#av-save"))){const me=S.cfg.me||(S.cfg.me={});me.av=Object.assign({},S.avDraft);me.pic="avatar";closeView();paintMenuBtn();saveCfg("Avatar saved");return}
   if((x=T("#p-nophoto"))){if(S.cfg.me){delete S.cfg.me.photo;if(S.cfg.me.pic==="photo")S.cfg.me.pic=""}persist();paintMenuBtn();paintView();toast("Photo removed");return}
   if((x=T("[data-filter]"))){S.filter=x.dataset.filter;renderActivity();return}
+  if((x=T("[data-alltime]"))){S.allTime=!S.allTime;renderActivity();const q=$("a-q");if(q&&S.q)q.focus();return}
   if((x=T("[data-donut]"))){S.donut=x.dataset.donut;render();return}
   if((x=T("[data-lockmin]"))){S.cfg.lockMin=Number(x.dataset.lockmin);saveCfg("Saved");if(S.view)paintView();return}
   if((x=T("[data-delsub]"))){if(x.dataset.armed!=="1"){x.dataset.armed="1";x.textContent="Tap again to remove";return}
