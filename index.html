@@ -300,6 +300,9 @@ details.card[open]>summary::after{transform:rotate(90deg)}
 #more-box>summary::-webkit-details-marker{display:none}
 #more-box[open]>summary{margin-bottom:12px}
 #more-box .in2{display:grid;gap:14px}
+.splitrows{display:grid;gap:8px}
+.splitrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:8px;align-items:center}
+.splitrow button{background:none;border:0;color:var(--muted);font-size:18px;padding:4px 6px}
 .morefonts>summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accent);padding:6px 2px;margin-bottom:12px}
 
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);
@@ -651,7 +654,9 @@ nav.tabs button{font-weight:800}
     </div>
     <details class="orig" id="orig-box" hidden><summary>From this message</summary><p id="orig-text"></p></details>
     <div class="field" id="cat-field"><label>Category</label><div class="chips" id="f-cats"></div>
-      <div class="addcat" id="newcat-box" hidden><input id="f-newcat" type="text" maxlength="40" placeholder="Name the new category" aria-label="New category name"><button type="button" class="btn ghost" id="f-addcat">Add</button></div></div>
+      <div class="addcat" id="newcat-box" hidden><input id="f-newcat" type="text" maxlength="40" placeholder="Name the new category" aria-label="New category name"><button type="button" class="btn ghost" id="f-addcat">Add</button></div>
+      <div id="split-box" hidden><div id="split-rows" class="splitrows"></div><div class="row" style="margin-top:6px"><button type="button" class="linkbtn" id="split-add">＋ Another part</button><span class="small" id="split-left"></span></div></div>
+      <button type="button" class="linkbtn" id="split-btn" style="margin-top:6px">✂️ Split across categories</button></div>
     <div class="grid2">
       <div class="field"><label for="f-acct-pick" id="f-acct-label">Paid from</label><select id="f-acct" hidden tabindex="-1" aria-hidden="true"></select><select id="f-acct-pick"></select><select id="f-acct-debt" class="debtpick" hidden aria-label="Which loan or debt"></select></div>
       <div class="field" id="to-field" hidden><label for="f-to-pick">Moved to</label><select id="f-to" hidden tabindex="-1" aria-hidden="true"></select><select id="f-to-pick"></select><select id="f-to-debt" class="debtpick" hidden aria-label="Which loan or debt"></select></div>
@@ -817,7 +822,7 @@ function shiftPeriod(n){
 function sumList(list){
   let spent=0,got=0,fees=0; const byCat={};
   for(const t of list){const amt=Number(t.amount)||0;fees+=Number(t.fee)||0;
-    if(t.type==="expense"){spent+=amt;byCat[t.cat]=(byCat[t.cat]||0)+amt}else if(t.type==="income")got+=amt}
+    if(t.type==="expense"){spent+=amt;for(const p of parts(t))byCat[p.cat]=(byCat[p.cat]||0)+p.amount}else if(t.type==="income")got+=amt}
   return {spent,got,fees,out:spent+fees,byCat};
 }
 // Spending buckets for the period's bar chart: days of a month, or months of a year.
@@ -830,6 +835,9 @@ function buckets(){
 }
 function sortTx(a){return a.sort((x,y)=>x.date<y.date?1:x.date>y.date?-1:(y.ts||0)-(x.ts||0))}
 function subMonthly(s){return s.cur==="USD"?(Number(s.amount)||0)*(Number(S.cfg.usdRate)||0):(Number(s.amount)||0)}
+// The categories an entry counts toward. A split spend (one payment, several categories) counts each part in its own category.
+function parts(t){return t.type==="expense"&&Array.isArray(t.split)&&t.split.length>1?t.split:[{cat:t.cat,amount:Number(t.amount)||0}]}
+function hasCat(t,c){return t.cat===c||(Array.isArray(t.split)&&t.split.some(p=>p.cat===c))}
 function outOf(t){return (t.type==="expense"?Number(t.amount)||0:0)+(Number(t.fee)||0)}
 function inOf(t){return t.type==="income"?Number(t.amount)||0:0}
 function firstDate(){let m=null;for(const t of S.tx.values())if(t.date&&(!m||t.date<m))m=t.date;return m}
@@ -867,6 +875,9 @@ function cleanData(r){
     if(!t.id||ids.has(t.id))t.id=uid(); ids.add(t.id);
     if(!t.cat||!CATNAME[t.cat])t.cat=t.type==="transfer"?"transfer":t.type==="income"?"other_in":"other";
     if(t.mood&&!MOOD[t.mood])delete t.mood;
+    // A split must be two or more real parts that add up to the amount; anything else is dropped and the entry keeps its main category.
+    if(t.split!=null){const sp=Array.isArray(t.split)&&t.type==="expense"?t.split.filter(p=>p&&CATNAME[p.cat]&&Number(p.amount)>0).map(p=>({cat:p.cat,amount:Math.round(Number(p.amount))})):[];
+      if(sp.length>1&&Math.abs(sp.reduce((a,p)=>a+p.amount,0)-t.amount)<1)t.split=sp;else delete t.split}
     t.ts=Number(t.ts)||parseIso(t.date).getTime(); tx.push(t)}
   return {tx,cfg};
 }
@@ -1015,7 +1026,7 @@ function summary(k){
   for(const t of monthTx(k)){
     const amt=Number(t.amount)||0, fee=Number(t.fee)||0, d=Number(t.date.slice(8,10))-1;
     fees+=fee; if(fee)byDay[d]+=fee;
-    if(t.type==="expense"){spent+=amt;byCat[t.cat]=(byCat[t.cat]||0)+amt;byDay[d]+=amt}
+    if(t.type==="expense"){spent+=amt;for(const p of parts(t))byCat[p.cat]=(byCat[p.cat]||0)+p.amount;byDay[d]+=amt}
     else if(t.type==="income")got+=amt;
   }
   return {spent,got,fees,out:spent+fees,byCat,byDay};
@@ -1045,7 +1056,7 @@ function dayModel(iso){
   for(const t of list){const a=Number(t.amount)||0,f=Number(t.fee)||0,inW=W.has(t.acct);
     if(inW&&f)m.fees+=f;
     if(t.type==="income"){if(inW){m.inc+=a;m.incN++;m.incCat[t.cat]=(m.incCat[t.cat]||0)+a}}
-    else if(t.type==="expense"){m.spentN++;m.spentCat[t.cat]=(m.spentCat[t.cat]||0)+a;if(inW)m.spent+=a;else m.credit+=a;
+    else if(t.type==="expense"){m.spentN++;for(const p of parts(t))m.spentCat[p.cat]=(m.spentCat[p.cat]||0)+p.amount;if(inW)m.spent+=a;else m.credit+=a;
       if(t.worth==="regret")m.regret++; if(!m.big||a>Number(m.big.amount))m.big=t}
     else if(t.type==="transfer"){const toW=W.has(t.toAcct);
       if(inW&&toW){m.moved+=a;m.moveN++;if(sav(t.toAcct)&&!sav(t.acct))m.toSave+=a;if(sav(t.acct)&&!sav(t.toAcct))m.fromSave+=a}
@@ -1741,7 +1752,7 @@ function gapAction(kind,acct){
 function favourites(){
   const since=isoDate(addDays(today0(),-90)), m={};
   const bills=new Set((S.cfg.subs||[]).map(s=>s.name.toLowerCase()));
-  for(const t of S.tx.values()){if(t.type!=="expense"||t.src==="sms"||t.src==="gap"||!t.date||t.date<since||["subs","rent","utilities","loans"].includes(t.cat)||bills.has((t.note||"").toLowerCase()))continue;
+  for(const t of S.tx.values()){if(t.type!=="expense"||t.split||t.src==="sms"||t.src==="gap"||!t.date||t.date<since||["subs","rent","utilities","loans"].includes(t.cat)||bills.has((t.note||"").toLowerCase()))continue;
     const k=t.cat+"|"+t.amount+"|"+t.acct+"|"+(t.note||"").toLowerCase().trim();
     const e=m[k]||(m[k]={cat:t.cat,amount:t.amount,acct:t.acct,note:t.note||"",n:0,last:0});e.n++;e.last=Math.max(e.last,t.ts||0)}
   return Object.values(m).filter(e=>e.n>=2).sort((a,b)=>b.n-a.n||b.last-a.last).slice(0,8);
@@ -2735,7 +2746,8 @@ function txRow(t){
   const isIn=t.type==="income", isTr=t.type==="transfer";
   const title=t.note||CATNAME[t.cat]||"Transaction";
   const tags=(t.mood&&MOOD[t.mood]?MOOD[t.mood][1]+" ":"")+(t.worth==="regret"?"👎 ":t.worth==="worth"?"👍 ":"");
-  const kt=knownTime(t), sub=(kt?hm(kt)+" · ":"")+tags+(isTr?acctName(t.acct)+" → "+acctName(t.toAcct):(t.note?CATNAME[t.cat]+" · ":"")+acctName(t.acct));
+  const sp=t.type==="expense"&&t.split&&t.split.length>1?"Split: "+t.split.map(p=>short(CATNAME[p.cat]||p.cat)).join(", "):null;
+  const kt=knownTime(t), sub=(kt?hm(kt)+" · ":"")+tags+(isTr?acctName(t.acct)+" → "+acctName(t.toAcct):sp?sp+" · "+acctName(t.acct):(t.note?CATNAME[t.cat]+" · ":"")+acctName(t.acct));
   const ini=isTr?"⇄":(CATNAME[t.cat]||"?").charAt(0);
   const amt=(isIn?"+":isTr?"":"−")+plain(t.amount);
   const fee=Number(t.fee)?'<small>+'+plain(t.fee)+' charge</small>':"";
@@ -2838,12 +2850,12 @@ function renderActivity(){
     '<input type="search" id="a-q" placeholder="Search notes, categories, accounts" value="'+esc(S.q)+'" aria-label="Search">'+
     '<div class="chips">'+f.map(([k,l])=>'<button class="chip" data-filter="'+k+'" aria-pressed="'+(S.filter===k)+'">'+l+'</button>').join("")+
     '<button class="chip" data-alltime aria-pressed="'+!!S.allTime+'">🔎 All time</button></div>'+
-    '<select id="a-cat" aria-label="Category"><option value="">All categories</option>'+[...allExp(),...INC].filter(([c])=>src.some(t=>t.cat===c||(t.split||[]).some(p=>p.cat===c))||S.catf===c).map(([c,n])=>'<option value="'+c+'"'+(S.catf===c?' selected':'')+'>'+esc(n)+'</option>').join("")+'</select>'+
+    '<select id="a-cat" aria-label="Category"><option value="">All categories</option>'+[...allExp(),...INC].filter(([c])=>src.some(t=>hasCat(t,c))||S.catf===c).map(([c,n])=>'<option value="'+c+'"'+(S.catf===c?' selected':'')+'>'+esc(n)+'</option>').join("")+'</select>'+
     '<div id="a-list">'+activityList(filteredActivity())+'</div>';
 }
 function filteredActivity(){
-  let list=sortTx(S.allTime?allTx():pTx()); if(S.filter!=="all")list=list.filter(t=>t.type===S.filter); if(S.catf)list=list.filter(t=>t.cat===S.catf||(t.split||[]).some(p=>p.cat===S.catf));
-  const q=S.q.toLowerCase(); if(q)list=list.filter(t=>((t.note||"")+" "+(CATNAME[t.cat]||"")+" "+acctName(t.acct)+" "+(t.mood&&MOOD[t.mood]?MOOD[t.mood][2]:"")+(t.worth==="regret"?" regret":"")).toLowerCase().includes(q));
+  let list=sortTx(S.allTime?allTx():pTx()); if(S.filter!=="all")list=list.filter(t=>t.type===S.filter); if(S.catf)list=list.filter(t=>hasCat(t,S.catf));
+  const q=S.q.toLowerCase(); if(q)list=list.filter(t=>((t.note||"")+" "+parts(t).map(p=>CATNAME[p.cat]||"").join(" ")+" "+acctName(t.acct)+" "+(t.mood&&MOOD[t.mood]?MOOD[t.mood][2]:"")+(t.worth==="regret"?" regret":"")).toLowerCase().includes(q));
   return list;
 }
 function activityList(list){
@@ -2922,7 +2934,7 @@ function riverModel(list,allCats){
     if(need>0){had+=need;ev.had+=need;l1["_draw|"+acct]=(l1["_draw|"+acct]||0)+need}};
   for(const t of list.slice().sort(byTime)){const a=Number(t.amount)||0,f=Number(t.fee)||0, ev={t,had:0,inc:{}};
     if(t.type==="income"){inc[t.cat]=(inc[t.cat]||0)+a;I+=a;pool.push({src:t.cat,left:a})}
-    else if(t.type==="expense"){spendA[t.acct]=(spendA[t.acct]||0)+a;flow[t.acct+"|"+t.cat]=(flow[t.acct+"|"+t.cat]||0)+a;O+=a;draw(t.acct,a,ev)}
+    else if(t.type==="expense"){spendA[t.acct]=(spendA[t.acct]||0)+a;for(const p of parts(t))flow[t.acct+"|"+p.cat]=(flow[t.acct+"|"+p.cat]||0)+p.amount;O+=a;draw(t.acct,a,ev)}
     if(f){feeA[t.acct]=(feeA[t.acct]||0)+f;spendA[t.acct]=(spendA[t.acct]||0)+f;O+=f;draw(t.acct,f,ev)}
     if(t.type!=="transfer"||f)events.push(ev)}
   if(!O)return null;
@@ -2995,7 +3007,7 @@ function riverFull(){
   h+='<div class="card chart" style="padding:12px">'+riverSvg(md,{big:true,sel})+'</div><div class="say" style="margin:0">'+riverSay(md)+'</div>';
   if(S.pk==="day")h+=timeline(md);
   else h+='<p class="note">Spending is matched to income in the order it happened. To follow one day hour by hour, pick that day with the date button at the top.</p>';
-  if(sel){const tx=pTx().filter(t=>t.acct===sel||t.cat===sel||(sel==="_fees"&&Number(t.fee))).filter(t=>t.type!=="transfer"||sel==="_fees");
+  if(sel){const tx=pTx().filter(t=>t.acct===sel||hasCat(t,sel)||(sel==="_fees"&&Number(t.fee))).filter(t=>t.type!=="transfer"||sel==="_fees");
     if(tx.length)h+='<div><div class="row"><h2>'+esc(riverName(sel))+'</h2><button class="linkbtn" data-node="'+esc(sel)+'">Clear</button></div>'+txGroups(sortTx(tx).slice(0,40))+'</div>'}
   h+='<div class="group"><div class="label">Came in · '+ugx(md.T)+'</div><div class="list">'+md.left.map(([id,v])=>row(id,v,md.T)).join("")+'</div></div>';
   h+='<div class="group"><div class="label">Left from · '+ugx(md.O)+'</div><div class="list">'+md.mid.filter(m=>m[0]!=="_kept").map(([id,v])=>row(id,v,md.O)).join("")+'</div></div>';
@@ -3136,8 +3148,8 @@ function barsFull(){
 
 // Breakdown ring: where the money went (or came from) in the period. Tap a slice or a name to see its entries.
 function catLabel(c){return c==="_fees"?"Mobile money & bank charges":CATNAME[c]||c}
-function catMatch(c){return c==="_fees"?t=>Number(t.fee)>0:t=>t.cat===c&&t.type!=="transfer"}
-function catAmt(c,t){return c==="_fees"?Number(t.fee)||0:Number(t.amount)||0}
+function catMatch(c){return c==="_fees"?t=>Number(t.fee)>0:t=>hasCat(t,c)&&t.type!=="transfer"}
+function catAmt(c,t){return c==="_fees"?Number(t.fee)||0:parts(t).filter(p=>p.cat===c).reduce((a,p)=>a+p.amount,0)}
 function donutSvg(parts,tot,label){
   const R=56,W=20,C=2*Math.PI*R; let at=0,s='<svg viewBox="0 0 150 150" role="img" aria-label="'+esc(label)+'"><g transform="rotate(-90 75 75)">';
   for(const [c,v] of parts){const len=v/tot*C,gap=parts.length>1?Math.min(1.5,len*.3):0;
@@ -3147,7 +3159,7 @@ function donutSvg(parts,tot,label){
 function donutCard(){
   const list=pTx(), mode=S.donut||"out", by={};
   for(const t of list){if(mode==="in"){if(t.type==="income")by[t.cat]=(by[t.cat]||0)+(Number(t.amount)||0)}
-    else{if(t.type==="expense")by[t.cat]=(by[t.cat]||0)+(Number(t.amount)||0);if(Number(t.fee))by._fees=(by._fees||0)+Number(t.fee)}}
+    else{if(t.type==="expense")for(const p of parts(t))by[p.cat]=(by[p.cat]||0)+p.amount;if(Number(t.fee))by._fees=(by._fees||0)+Number(t.fee)}}
   const parts=Object.entries(by).filter(p=>p[1]>0).sort((a,b)=>b[1]-a[1]), tot=parts.reduce((a,p)=>a+p[1],0);
   const tabs='<div class="chips" style="margin:0"><button class="chip" data-donut="out" aria-pressed="'+(mode==="out")+'">Spent</button><button class="chip" data-donut="in" aria-pressed="'+(mode==="in")+'">Received</button></div>';
   let h='<div class="card"><div class="row" style="margin-bottom:12px"><h2>Breakdown</h2>'+tabs+'</div>';
@@ -3404,7 +3416,7 @@ function budgetsView(){
     '<div class="list" style="margin-top:12px">'+li({title:"Rename or hide categories",sub:"Change the names, hide the ones you never use",view:"cats"})+'</div>';
 }
 function catsView(){
-  const c=S.cfg.cats, hid=new Set(c.hidden), used=new Set(allTx().map(t=>t.cat));
+  const c=S.cfg.cats, hid=new Set(c.hidden), used=new Set(allTx().flatMap(t=>parts(t).map(p=>p.cat)));
   return '<p class="note">Rename any category, or switch off the ones you don\'t use. A switched-off category keeps its past entries; it just isn\'t offered for new ones.</p><div class="card">'+
     allExp().map(([id,n])=>{const on=!hid.has(id), base=BASE_EXP.find(x=>x[0]===id);
       return '<div class="catrow'+(on?'':' off')+'"><input type="text" maxlength="40" data-catname="'+id+'" value="'+esc(n)+'" aria-label="Name for '+esc(n)+'"'+(base?' placeholder="'+esc(base[1])+'"':'')+'>'+
@@ -3563,7 +3575,7 @@ function backup(){
 }
 function exportCsv(){
   const rows=[["date","type","category","amount_ugx","charge_ugx","account","to_account","note","mood","verdict"]];
-  sortTx(allTx()).forEach(t=>rows.push([t.date,t.type,CATNAME[t.cat]||t.cat,t.amount,t.fee||0,acctName(t.acct),t.toAcct?acctName(t.toAcct):"",t.note||"",t.mood&&MOOD[t.mood]?MOOD[t.mood][2]:"",t.worth||""]));
+  sortTx(allTx()).forEach(t=>rows.push([t.date,t.type,t.split&&t.split.length>1?t.split.map(p=>(CATNAME[p.cat]||p.cat)+" "+p.amount).join("; "):CATNAME[t.cat]||t.cat,t.amount,t.fee||0,acctName(t.acct),t.toAcct?acctName(t.toAcct):"",t.note||"",t.mood&&MOOD[t.mood]?MOOD[t.mood][2]:"",t.worth||""]));
   // A note starting with = + - or @ would run as a formula in Excel or Sheets: a leading apostrophe keeps it as text.
   download("sente-"+isoDate(new Date())+".csv",rows.map(r=>r.map(c=>{c=String(c);if(typeof c==="string"&&/^[=+\-@\t]/.test(c)&&isNaN(Number(c)))c="'"+c;return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(",")).join("\n"),"text/csv");
   toast("Spreadsheet saved to Downloads");
@@ -3621,7 +3633,7 @@ function setType(t){
   $("f-cats").innerHTML=shown.map(([c,n])=>'<button type="button" class="chip" data-cat="'+c+'" aria-pressed="'+(S.fcat===c)+'">'+esc(n)+'</button>').join("")+
     (t==="expense"?'<button type="button" class="chip" data-newcat aria-expanded="'+!$("newcat-box").hidden+'">＋ New</button>':'');
   if(t!=="expense")$("newcat-box").hidden=true;
-  amountHint(); newLoanField(); paintQuick();
+  amountHint(); newLoanField(); paintQuick(); if($("split-btn"))paintSplit();
 }
 // Your most repeated cash spends, one tap each, at the top of a new Spent entry.
 function paintQuick(){
@@ -3652,12 +3664,53 @@ function openSheet(id){
   // When it happened (editable), and when it reached Sente (fixed, for reference).
   const kt=t?knownTime(t):Date.now(); $("f-time").value=kt?hm(kt):"";
   const lg=t&&(t.at||t.arr); $("f-logged").hidden=!lg; $("f-logged").textContent=lg?(t.src==="sms"?"Message reached Sente ":"Logged ")+whenLabel(lg).replace(/^(Today|Yesterday)/,s=>s.toLowerCase())+".":"";
-  S.fcat=t&&t.cat?t.cat:"food"; S.fmood=t?t.mood||null:null; S.fworth=t?t.worth||null:null; setType(t?t.type:"expense"); paintMood();
+  S.fcat=t&&t.cat?t.cat:"food"; S.fmood=t?t.mood||null:null; S.fworth=t?t.worth||null:null;
+  S.fsplit=t&&t.type==="expense"&&t.split&&t.split.length>1?t.split.map(p=>({cat:p.cat,amount:plain(p.amount)})):null;
+  setType(t?t.type:"expense"); paintMood();
   $("orig-box").hidden=!(t&&t.sms); $("orig-box").open=false; $("orig-text").textContent=t&&t.sms||"";
   $("s-del").hidden=!t; $("s-del").classList.remove("armed"); $("s-del").textContent="Delete";
   $("sms-btn").hidden=!!t; $("sms-box").hidden=true; $("sms-text").value=""; $("sms-hint").className="hint"; $("sms-hint").textContent="Copy the SMS from your messages app, then paste it here.";
   $("more-box").open=!!t; if($("sheet-root").hidden)pushLayer("sheet"); $("sheet-root").hidden=false; setTimeout(()=>$("f-amount").focus(),60);
 }
+// ---------- split one payment across categories ----------
+// S.fsplit holds the parts while the Add sheet is open: [{cat, amount (as typed)}], or null for a single category.
+function paintSplit(){
+  const on=S.ftype==="expense"&&!!S.fsplit;
+  $("split-btn").hidden=S.ftype!=="expense"; $("split-btn").textContent=on?"Use one category":"✂️ Split across categories";
+  $("split-box").hidden=!on; $("f-cats").hidden=on; if(on)$("newcat-box").hidden=true;
+  if(!on)return;
+  const opts=c=>[...EXP,...(EXP.some(x=>x[0]===c)||!CATNAME[c]?[]:[[c,CATNAME[c]]])].map(([k,n])=>'<option value="'+k+'"'+(k===c?' selected':'')+'>'+esc(n)+'</option>').join("");
+  $("split-rows").innerHTML=S.fsplit.map((p,i)=>'<div class="splitrow"><select data-splitcat="'+i+'" aria-label="Category for part '+(i+1)+'">'+opts(p.cat)+'</select>'+
+    '<input type="text" inputmode="decimal" data-splitamt="'+i+'" value="'+esc(p.amount)+'" placeholder="the rest" aria-label="Amount for part '+(i+1)+'">'+
+    (S.fsplit.length>2?'<button type="button" data-splitdel="'+i+'" aria-label="Remove part '+(i+1)+'">✕</button>':'<span></span>')+'</div>').join("");
+  splitLeft();
+}
+// Reads the parts: one part left blank takes whatever is left of the amount.
+function splitParts(){
+  const total=parseAmt($("f-amount").value), list=S.fsplit.map(p=>({cat:p.cat,v:String(p.amount).trim()?parseAmt(p.amount):null}));
+  const blanks=list.filter(p=>p.v==null).length, typed=list.reduce((a,p)=>a+(p.v>0?p.v:0),0);
+  if(blanks===1&&total>typed)list.find(p=>p.v==null).v=total-typed;
+  return {total,list,sum:list.reduce((a,p)=>a+(p.v>0?p.v:0),0),bad:list.some(p=>p.v!=null&&(isNaN(p.v)||p.v<0))};
+}
+function splitLeft(){
+  const {total,sum,bad}=splitParts(), el=$("split-left"); if(!el)return;
+  if(bad){el.textContent="Check the amounts";el.style.color="var(--bad)";return}
+  if(!(total>0)){el.textContent="Type the total above first";el.style.color="var(--muted)";return}
+  const d=total-sum; el.textContent=Math.abs(d)<1?"Adds up ✓":d>0?ugx(d)+" still to share":ugx(-d)+" more than the total"; el.style.color=Math.abs(d)<1?"var(--good)":"var(--warn)";
+}
+$("split-btn").addEventListener("click",()=>{
+  if(S.fsplit){const big=splitParts().list.filter(p=>p.v>0).sort((a,b)=>b.v-a.v)[0]; if(big)S.fcat=big.cat; S.fsplit=null; setType("expense"); paintSplit(); return}
+  const amt=parseAmt($("f-amount").value), other=EXP.find(c=>c[0]!==S.fcat)||EXP[0];
+  S.fsplit=[{cat:S.fcat,amount:amt>0?plain(amt):""},{cat:other[0],amount:""}];
+  // With the total typed, the first part starts as the whole sum: type the second part and the first shrinks to match.
+  if(amt>0)S.fsplit[0].amount="";
+  paintSplit(); const f=$("split-rows").querySelector("input"); if(f)f.focus();
+});
+$("split-add").addEventListener("click",()=>{S.fsplit.push({cat:(EXP.find(c=>!S.fsplit.some(p=>p.cat===c[0]))||EXP[0])[0],amount:""});paintSplit();const all=$("split-rows").querySelectorAll("input");all[all.length-1].focus()});
+$("split-rows").addEventListener("input",e=>{const i=e.target.dataset.splitamt;if(i!=null){S.fsplit[i].amount=e.target.value;splitLeft()}});
+$("split-rows").addEventListener("change",e=>{const i=e.target.dataset.splitcat;if(i!=null){S.fsplit[i].cat=e.target.value;splitLeft()}});
+$("split-rows").addEventListener("click",e=>{const b=e.target.closest("[data-splitdel]");if(b){S.fsplit.splice(Number(b.dataset.splitdel),1);paintSplit()}});
+$("f-amount").addEventListener("input",()=>{if(S.fsplit)splitLeft()});
 function closeSheet(fromPop){if($("sheet-root").hidden)return;$("sheet-root").hidden=true;S.editing=null;dropLayer("sheet",fromPop)}
 $("f-amount").addEventListener("input",amountHint);
 $("f-acct").addEventListener("change",()=>{newLoanField();if(!$("newloan-field").hidden)$("f-newloan").focus()});
@@ -3707,6 +3760,13 @@ $("sheet").addEventListener("submit",e=>{
   if(!t.at)delete t.at; if(!tm&&(!prev||prev.noTime||!knownTime(prev)))t.noTime=true;
   if(!prev&&!S.smsHash&&wallets().some(a=>a.id===t.acct))S.cfg.lastAcct=t.acct;
   if(S.ftype==="transfer"){t.toAcct=$("f-to").value;t.cat="transfer"}else t.cat=S.fcat;
+  if(S.ftype==="expense"&&S.fsplit){const sp=splitParts();
+    if(sp.bad||sp.list.some(p=>!(p.v>0))){toast("Give every part an amount, or remove the empty part");return}
+    if(Math.abs(sp.sum-amount)>=1){toast("The parts add up to "+ugx(sp.sum)+", not "+ugx(amount));return}
+    // Two parts in the same category become one.
+    const by={}; for(const p of sp.list)by[p.cat]=(by[p.cat]||0)+Math.round(p.v);
+    const list=Object.entries(by).map(([cat,a])=>({cat,amount:a})).sort((a,b)=>b.amount-a.amount);
+    t.cat=list[0].cat; if(list.length>1)t.split=list;}
   if(S.ftype==="expense"){if(S.fmood)t.mood=S.fmood;if(S.fworth)t.worth=S.fworth}
   // Keep the message links (fingerprints, printed balances, pairing) and mark it as edited so a re-read keeps your changes.
   if(prev){["src","smsHash","sms","smsBal","smsBalTo","pairHash","tid","num","via","reversal","arr"].forEach(k=>{if(prev[k]!=null)t[k]=prev[k]});if(prev.src==="sms")t.edited=true;
@@ -3759,7 +3819,7 @@ document.addEventListener("click",e=>{
   if((x=T("[data-dimeset]"))){S.cfg.dime=S.cfg.dime===false;saveCfg(S.cfg.dime?"Dime is back":"Dime is hidden");return}
   // Category switches only change the page until you tap Save.
   if((x=T("[data-catshow]"))){const on=x.getAttribute("aria-checked")!=="true";x.setAttribute("aria-checked",String(on));x.closest(".catrow").classList.toggle("off",!on);return}
-  if((x=T("[data-catdel]"))){const k=x.dataset.catdel,c=S.cfg.cats,i=c.custom.findIndex(q=>q.id===k);if(i<0||allTx().some(t=>t.cat===k))return;
+  if((x=T("[data-catdel]"))){const k=x.dataset.catdel,c=S.cfg.cats,i=c.custom.findIndex(q=>q.id===k);if(i<0||allTx().some(t=>hasCat(t,k)))return;
     if(x.dataset.armed!=="1"){x.dataset.armed="1";x.textContent="Tap again to remove it";return}
     const gone=c.custom.splice(i,1)[0],lim=S.cfg.budgets[k];delete S.cfg.budgets[k];applyCats(S.cfg);saveCfg();paintView();
     toast(gone.name+" removed · tap to undo",()=>{c.custom.splice(i,0,gone);if(lim)S.cfg.budgets[k]=lim;applyCats(S.cfg);saveCfg("Undone");if(S.view)paintView()});return}
