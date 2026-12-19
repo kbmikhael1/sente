@@ -823,7 +823,7 @@ function shiftPeriod(n){
 function sumList(list){
   let spent=0,got=0,fees=0; const byCat={};
   for(const t of list){const amt=Number(t.amount)||0;fees+=Number(t.fee)||0;
-    if(t.type==="expense"){spent+=amt;for(const p of parts(t))byCat[p.cat]=(byCat[p.cat]||0)+p.amount}else if(t.type==="income")got+=amt}
+    if(t.type==="expense"){spent+=amt;for(const p of txParts(t))byCat[p.cat]=(byCat[p.cat]||0)+p.amount}else if(t.type==="income")got+=amt}
   return {spent,got,fees,out:spent+fees,byCat};
 }
 // Spending buckets for the period's bar chart: days of a month, or months of a year.
@@ -837,7 +837,7 @@ function buckets(){
 function sortTx(a){return a.sort((x,y)=>x.date<y.date?1:x.date>y.date?-1:(y.ts||0)-(x.ts||0))}
 function subMonthly(s){return s.cur==="USD"?(Number(s.amount)||0)*(Number(S.cfg.usdRate)||0):(Number(s.amount)||0)}
 // The categories an entry counts toward. A split spend (one payment, several categories) counts each part in its own category.
-function parts(t){return t.type==="expense"&&Array.isArray(t.split)&&t.split.length>1?t.split:[{cat:t.cat,amount:Number(t.amount)||0}]}
+function txParts(t){return t.type==="expense"&&Array.isArray(t.split)&&t.split.length>1?t.split:[{cat:t.cat,amount:Number(t.amount)||0}]}
 function hasCat(t,c){return t.cat===c||(Array.isArray(t.split)&&t.split.some(p=>p.cat===c))}
 function outOf(t){return (t.type==="expense"?Number(t.amount)||0:0)+(Number(t.fee)||0)}
 function inOf(t){return t.type==="income"?Number(t.amount)||0:0}
@@ -1029,7 +1029,7 @@ function summary(k){
   for(const t of monthTx(k)){
     const amt=Number(t.amount)||0, fee=Number(t.fee)||0, d=Number(t.date.slice(8,10))-1;
     fees+=fee; if(fee)byDay[d]+=fee;
-    if(t.type==="expense"){spent+=amt;for(const p of parts(t))byCat[p.cat]=(byCat[p.cat]||0)+p.amount;byDay[d]+=amt}
+    if(t.type==="expense"){spent+=amt;for(const p of txParts(t))byCat[p.cat]=(byCat[p.cat]||0)+p.amount;byDay[d]+=amt}
     else if(t.type==="income")got+=amt;
   }
   return {spent,got,fees,out:spent+fees,byCat,byDay};
@@ -1059,7 +1059,7 @@ function dayModel(iso){
   for(const t of list){const a=Number(t.amount)||0,f=Number(t.fee)||0,inW=W.has(t.acct);
     if(inW&&f)m.fees+=f;
     if(t.type==="income"){if(inW){m.inc+=a;m.incN++;m.incCat[t.cat]=(m.incCat[t.cat]||0)+a}}
-    else if(t.type==="expense"){m.spentN++;for(const p of parts(t))m.spentCat[p.cat]=(m.spentCat[p.cat]||0)+p.amount;if(inW)m.spent+=a;else m.credit+=a;
+    else if(t.type==="expense"){m.spentN++;for(const p of txParts(t))m.spentCat[p.cat]=(m.spentCat[p.cat]||0)+p.amount;if(inW)m.spent+=a;else m.credit+=a;
       if(t.worth==="regret")m.regret++; if(!m.big||a>Number(m.big.amount))m.big=t}
     else if(t.type==="transfer"){const toW=W.has(t.toAcct);
       if(inW&&toW){m.moved+=a;m.moveN++;if(sav(t.toAcct)&&!sav(t.acct))m.toSave+=a;if(sav(t.acct)&&!sav(t.toAcct))m.fromSave+=a}
@@ -2858,7 +2858,7 @@ function renderActivity(){
 }
 function filteredActivity(){
   let list=sortTx(S.allTime?allTx():pTx()); if(S.filter!=="all")list=list.filter(t=>t.type===S.filter); if(S.catf)list=list.filter(t=>hasCat(t,S.catf));
-  const q=S.q.toLowerCase(); if(q)list=list.filter(t=>((t.note||"")+" "+parts(t).map(p=>CATNAME[p.cat]||"").join(" ")+" "+acctName(t.acct)+" "+(t.mood&&MOOD[t.mood]?MOOD[t.mood][2]:"")+(t.worth==="regret"?" regret":"")).toLowerCase().includes(q));
+  const q=S.q.toLowerCase(); if(q)list=list.filter(t=>((t.note||"")+" "+txParts(t).map(p=>CATNAME[p.cat]||"").join(" ")+" "+acctName(t.acct)+" "+(t.mood&&MOOD[t.mood]?MOOD[t.mood][2]:"")+(t.worth==="regret"?" regret":"")).toLowerCase().includes(q));
   return list;
 }
 function activityList(list){
@@ -2937,7 +2937,7 @@ function riverModel(list,allCats){
     if(need>0){had+=need;ev.had+=need;l1["_draw|"+acct]=(l1["_draw|"+acct]||0)+need}};
   for(const t of list.slice().sort(byTime)){const a=Number(t.amount)||0,f=Number(t.fee)||0, ev={t,had:0,inc:{}};
     if(t.type==="income"){inc[t.cat]=(inc[t.cat]||0)+a;I+=a;pool.push({src:t.cat,left:a})}
-    else if(t.type==="expense"){spendA[t.acct]=(spendA[t.acct]||0)+a;for(const p of parts(t))flow[t.acct+"|"+p.cat]=(flow[t.acct+"|"+p.cat]||0)+p.amount;O+=a;draw(t.acct,a,ev)}
+    else if(t.type==="expense"){spendA[t.acct]=(spendA[t.acct]||0)+a;for(const p of txParts(t))flow[t.acct+"|"+p.cat]=(flow[t.acct+"|"+p.cat]||0)+p.amount;O+=a;draw(t.acct,a,ev)}
     if(f){feeA[t.acct]=(feeA[t.acct]||0)+f;spendA[t.acct]=(spendA[t.acct]||0)+f;O+=f;draw(t.acct,f,ev)}
     if(t.type!=="transfer"||f)events.push(ev)}
   if(!O)return null;
@@ -3152,7 +3152,7 @@ function barsFull(){
 // Breakdown ring: where the money went (or came from) in the period. Tap a slice or a name to see its entries.
 function catLabel(c){return c==="_fees"?"Mobile money & bank charges":CATNAME[c]||c}
 function catMatch(c){return c==="_fees"?t=>Number(t.fee)>0:t=>hasCat(t,c)&&t.type!=="transfer"}
-function catAmt(c,t){return c==="_fees"?Number(t.fee)||0:parts(t).filter(p=>p.cat===c).reduce((a,p)=>a+p.amount,0)}
+function catAmt(c,t){return c==="_fees"?Number(t.fee)||0:txParts(t).filter(p=>p.cat===c).reduce((a,p)=>a+p.amount,0)}
 function donutSvg(parts,tot,label){
   const R=56,W=20,C=2*Math.PI*R; let at=0,s='<svg viewBox="0 0 150 150" role="img" aria-label="'+esc(label)+'"><g transform="rotate(-90 75 75)">';
   for(const [c,v] of parts){const len=v/tot*C,gap=parts.length>1?Math.min(1.5,len*.3):0;
@@ -3162,7 +3162,7 @@ function donutSvg(parts,tot,label){
 function donutCard(){
   const list=pTx(), mode=S.donut||"out", by={};
   for(const t of list){if(mode==="in"){if(t.type==="income")by[t.cat]=(by[t.cat]||0)+(Number(t.amount)||0)}
-    else{if(t.type==="expense")for(const p of parts(t))by[p.cat]=(by[p.cat]||0)+p.amount;if(Number(t.fee))by._fees=(by._fees||0)+Number(t.fee)}}
+    else{if(t.type==="expense")for(const p of txParts(t))by[p.cat]=(by[p.cat]||0)+p.amount;if(Number(t.fee))by._fees=(by._fees||0)+Number(t.fee)}}
   const parts=Object.entries(by).filter(p=>p[1]>0).sort((a,b)=>b[1]-a[1]), tot=parts.reduce((a,p)=>a+p[1],0);
   const tabs='<div class="chips" style="margin:0"><button class="chip" data-donut="out" aria-pressed="'+(mode==="out")+'">Spent</button><button class="chip" data-donut="in" aria-pressed="'+(mode==="in")+'">Received</button></div>';
   let h='<div class="card"><div class="row" style="margin-bottom:12px"><h2>Breakdown</h2>'+tabs+'</div>';
@@ -3435,7 +3435,7 @@ function budgetsView(){
     '<div class="list" style="margin-top:12px">'+li({title:"Rename or hide categories",sub:"Change the names, hide the ones you never use",view:"cats"})+'</div>';
 }
 function catsView(){
-  const c=S.cfg.cats, hid=new Set(c.hidden), used=new Set(allTx().flatMap(t=>parts(t).map(p=>p.cat)));
+  const c=S.cfg.cats, hid=new Set(c.hidden), used=new Set(allTx().flatMap(t=>txParts(t).map(p=>p.cat)));
   return '<p class="note">Rename any category, or switch off the ones you don\'t use. A switched-off category keeps its past entries; it just isn\'t offered for new ones.</p><div class="card">'+
     allExp().map(([id,n])=>{const on=!hid.has(id), base=BASE_EXP.find(x=>x[0]===id);
       return '<div class="catrow'+(on?'':' off')+'"><input type="text" maxlength="40" data-catname="'+id+'" value="'+esc(n)+'" aria-label="Name for '+esc(n)+'"'+(base?' placeholder="'+esc(base[1])+'"':'')+'>'+
